@@ -66,6 +66,11 @@ for (const [id, pet] of Object.entries(PETS)) {
     "I'm full! Thank you!", 'Mmm, thank you!',
   ];
   filled.forEach(l => sentences(l).forEach(x => found.add(x)));
+  // the steps a friend reads out in a Play/Care pop-up ("Big loud voice"):
+  // short labels with no full stop, so the sentence scan above skips them
+  for (const m of readFileSync('lib/petTasks.ts', 'utf8').matchAll(/steps: \[([^\]]*)\]/g)) {
+    for (const q of m[1].matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) found.add(q[1].replace(/\\'/g, "'"));
+  }
   // sentences the voice robot heard this friend say with no recording
   // (scripts/voice-miss-check.mjs writes them as "[shelly] ...")
   if (existsSync('voice/misses.json')) {
