@@ -121,6 +121,7 @@ export const JUMP_LINKS: { group: string; items: { href: string; label: string }
     { href: '/go/daily-quests', label: "Today's grown-up quests pop-up (2-year-old)" },
     { href: '/go/new-friend', label: 'New friend unlocked pop-up' },
     { href: '/go/land-done', label: 'Land finished party' },
+    { href: '/go/level-complete', label: '"Level complete!" party at the end of a game level' },
     { href: '/go/land/dragons-cave', label: "A land's quest sheet (Dragon's Cave)" },
     { href: '/go/feelings?land=dragons-cave', label: 'Feelings check-in after a land (tap Worried for the breathing bubble)' },
     { href: '/go/break', label: 'Break reminder (movement quest)' },
@@ -250,6 +251,7 @@ export function planJump(parts: string[], q: Record<string, string | undefined>)
     if (!(years > 0)) plan.ageMonths = 26;
   } else if (what === 'new-friend') { plan.newFriend = true; plan.scratch = true; }
   else if (what === 'land-done') { plan.landDone = true; plan.scratch = true; }
+  else if (what === 'level-complete') { plan.path = '/play/level-complete'; }
   // ── talking, feelings and breaks (thread "Add talking, sensory and feelings features") ──
   else if (what === 'talk') {
     // a "Your turn!" moment opens straight away (?place=story|story-sparks|trail-walk|echo-song, ?age=2|3|6|8 for each age's kind of ask)

@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import PandaSprite from '@/components/characters/PandaSprite';
 import RunnerSprite from '@/components/characters/RunnerSprite';
+import KailiaSprite from '@/components/characters/KailiaSprite';
 import LiveArt from '@/components/characters/LiveArt';
 import StarIcon from '@/components/games/StarIcon';
 import { seeded } from '@/components/friends/kit/Stage';
@@ -133,28 +134,29 @@ function StarDust({ n = 22, seed = 5 }: { n?: number; seed?: number }) {
 /** Kailia, Noel and the friend standing together on a glowing little stage. */
 function Gang({ pet, accent, party, kailiaH = 132 }: { pet: Pet; accent: string; party?: boolean; kailiaH?: number }) {
   const reduced = useReducedMotion();
-  // Kailia runs in from the left, then stands (or, at a party, keeps jumping)
-  const [kailia, setKailia] = useState<'run' | 'jump' | 'idle'>('idle');
+  // Kailia runs in from the left (side view), then turns to face us like
+  // Noel and the friend (Kelvin 2026-11-28: "a forward facing Kailia so it's
+  // not awkward that Noel and the pet are facing forward and she is sideways").
+  // Facing front she is the rigged portrait: she breathes, blinks, sways her
+  // hair and, at a party, keeps hopping.
+  // nothing until mounted, so the turn never plays before the run-in
+  const [kailia, setKailia] = useState<'run' | 'front' | null>(null);
   const [arrived, setArrived] = useState(false);
-  const [jumps, setJumps] = useState(0);
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- the entrance starts once the screen is on */
-    if (reduced) { setArrived(true); return; }
+    if (reduced) { setArrived(true); setKailia('front'); return; }
     setKailia('run');
     /* eslint-enable react-hooks/set-state-in-effect */
     const raf = requestAnimationFrame(() => setArrived(true));
-    const t = setTimeout(() => setKailia(party ? 'jump' : 'idle'), 950);
+    const t = setTimeout(() => setKailia('front'), 950);
     return () => { cancelAnimationFrame(raf); clearTimeout(t); };
-  }, [reduced, party]);
-  // at a party she hops again and again: each new jump replays the drawn take-off
-  useEffect(() => {
-    if (!party || reduced || kailia !== 'jump') return;
-    const id = setInterval(() => setJumps(j => j + 1), 1250);
-    return () => clearInterval(id);
-  }, [party, reduced, kailia]);
+  }, [reduced]);
 
   const kw = Math.round(kailiaH * 0.82);
   const petH = Math.round(kailiaH * 0.56);
+  // the front portrait's box is 1.3× its width tall; she stands a little
+  // shorter than Noel, who is a giant panda
+  const frontSize = Math.round((kailiaH * 1.04) / 1.3);
   return (
     <div className="gf-cast relative mx-auto" style={{ width: 340, maxWidth: '100%', height: kailiaH + 34, marginTop: 26 /* room for Noel's happy hop under the title */ }}>
       {/* the glowing stage they stand on */}
@@ -170,9 +172,15 @@ function Gang({ pet, accent, party, kailiaH = 132 }: { pet: Pet; accent: string;
           display: 'inline-block', transform: arrived ? 'translateX(0)' : 'translateX(-70vw)',
           transition: reduced ? 'none' : 'transform 0.95s cubic-bezier(.25,.75,.3,1)',
         }}>
-          <span key={kailia === 'jump' ? `j${jumps}` : kailia} className={kailia === 'jump' ? 'gf-party-hop inline-block' : 'inline-block'} style={{ transformOrigin: '50% 100%' }}>
-            <RunnerSprite character="kailia" action={kailia} width={kw} height={kailiaH} fps={kailia === 'jump' ? 9 : 11} />
-          </span>
+          {kailia === null
+            ? <span className="inline-block" style={{ width: kw, height: kailiaH }} />
+            : kailia === 'run'
+            ? <RunnerSprite character="kailia" action="run" width={kw} height={kailiaH} fps={11} />
+            : (
+              <span className={reduced ? 'inline-block' : 'gf-turn inline-block'} style={{ transformOrigin: '50% 100%' }}>
+                <KailiaSprite size={frontSize} expression={party ? 'celebrating' : 'happy'} />
+              </span>
+            )}
         </span>
         <span className={reduced ? '' : party ? 'fg-dance inline-block' : 'gf-drop-in inline-block'}
           style={{ animationDelay: party ? '0.15s' : '0.45s', transformOrigin: '50% 100%' }}>

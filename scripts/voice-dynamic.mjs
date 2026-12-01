@@ -77,6 +77,8 @@ const TEMPLATES = [
   '{few} berries are left for Kailia.',
   'That makes {n}.',
   'She wished for {n}.',
+  'She wishes for {n}!',
+  'She already has {n}.',
   'The dragon counted {n}.',
   "That's {n} too many!",
   '{few} still hiding in the tall grass…',
