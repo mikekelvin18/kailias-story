@@ -153,6 +153,19 @@ function friendsWanted(tier: string, level: number) {
   return Math.min(6, (tier === 'tiny' ? 2 : tier === 'small' ? 3 : 4) + Math.floor((level - 1) / 3));
 }
 
+/** Robot checks (window.__KAILIA_TEST__) get the same world for the same
+ *  level every time: the world is built from its own random numbers seeded by
+ *  the level, so sounds or sparkles drawing a random number first can't shift
+ *  it (the approved Journey pictures kept changing). Real players still get a
+ *  fresh world on every visit. */
+function steadyWorld<T>(level: number, build: () => T): T {
+  if (typeof window === 'undefined' || !(window as unknown as { __KAILIA_TEST__?: boolean }).__KAILIA_TEST__) return build();
+  const real = Math.random;
+  let a = 7919 * level + 1;
+  Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return build(); } finally { Math.random = real; }
+}
+
 function buildWorld(tier: string, level: number, months?: number | null) {
   const biome = BIOMES[(level - 1) % BIOMES.length];
   const path = buildPath();
@@ -341,7 +354,7 @@ export default function JourneyPage() {
   const beginWorld = useCallback((starter?: (typeof STARTERS)[number]) => {
     const vp = viewportRef.current;
     sizeWorld(vp?.clientWidth || window.innerWidth, vp?.clientHeight || window.innerHeight);
-    const w = buildWorld(tier, level, fit.fitMonths);
+    const w = steadyWorld(level, () => buildWorld(tier, level, fit.fitMonths));
     worldRef.current = w;
     playerRef.current = w.start;
     pathQueueRef.current = [];
