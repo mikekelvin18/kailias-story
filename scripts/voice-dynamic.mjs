@@ -137,6 +137,8 @@ const TEMPLATES = [
   '{small} more to go!',
   '{letter}!',
   'Which word starts with {letter}?',
+  // Journey intro (the voice check found it unrecorded, 2026-12-01)
+  'Step into patches of tall grass to meet wild creatures — solve their riddle to catch them, then lead your {small} new friends to the flag!',
 ];
 
 export function dynamicLines() {
