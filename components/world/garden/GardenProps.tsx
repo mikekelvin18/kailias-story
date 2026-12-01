@@ -126,11 +126,63 @@ export function Stone({ v }: { v: number }) {
   );
 }
 
-/** the glowing spot in the water where a stone can go */
-export function StoneSlot() {
+/** the glowing spot in the water where a stone can go: a warm gold pool of
+    light with a dashed ring and twinkles, easy to see on the blue stream.
+    The spot to fill next pulses bigger and shows a faint stone in it. */
+export function StoneSlot({ next = false }: { next?: boolean }) {
   return (
-    <svg viewBox="0 0 96 50" width="96" height="50" className="overflow-visible" aria-hidden="true">
-      <ellipse className="gw-slot" cx="48" cy="25" rx="40" ry="17" fill="#FFF8D6" fillOpacity="0.35" stroke="#FFF3B0" strokeWidth="4" strokeDasharray="10 8" />
+    <svg viewBox="0 0 150 90" width="150" height="90" className="overflow-visible" aria-hidden="true">
+      <defs>
+        <radialGradient id="gw-slot-glow">
+          <stop offset="0" stopColor="#FFF7C2" stopOpacity="0.95" />
+          <stop offset="0.55" stopColor="#FFE27A" stopOpacity="0.7" />
+          <stop offset="1" stopColor="#FFE27A" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse className={next ? 'gw-slot-next' : 'gw-slot'} cx="75" cy="45" rx="74" ry="40" fill="url(#gw-slot-glow)" />
+      <ellipse cx="75" cy="45" rx="46" ry="21" fill="#FFD23F" fillOpacity="0.55" stroke="#FFFFFF" strokeWidth="7" />
+      <ellipse cx="75" cy="45" rx="46" ry="21" fill="none" stroke={INK} strokeWidth="3" strokeDasharray="11 8" />
+      {next && (
+        <path d="M37 50 Q35 34 55 28 Q75 23 97 28 Q115 34 112 48 Q108 60 75 60 Q41 60 37 50Z" fill="#FFFFFF" fillOpacity="0.6" stroke={INK} strokeOpacity="0.35" strokeWidth="2" strokeDasharray="5 5" />
+      )}
+      {[[18, 18], [132, 22], [128, 76], [22, 72]].map(([x, y], i) => (
+        <path key={i} className="fg-twinkle" style={{ animationDelay: `${-i * 0.6}s` }}
+          d={`M${x} ${y - 10} l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z`} fill="#FFFFFF" stroke={P.starGoldDeep} strokeWidth="1.5" />
+      ))}
+    </svg>
+  );
+}
+
+/** a bouncing gold arrow over the thing to tap next */
+export function NextArrow() {
+  return (
+    <svg viewBox="0 0 60 64" width="60" height="64" className="overflow-visible gw-arrow" aria-hidden="true">
+      <path d="M18 4 H42 V30 H56 L30 60 L4 30 H18Z" fill={P.starGold} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+      <path d="M24 10 V32" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.8" />
+    </svg>
+  );
+}
+
+/** a little fish that jumps out of the stream when a stone splashes in */
+export function Fish() {
+  return (
+    <svg viewBox="0 0 70 40" width="70" height="40" className="overflow-visible" aria-hidden="true">
+      <g stroke={INK} strokeWidth="3" strokeLinejoin="round">
+        <path d="M6 20 Q22 2 46 12 L64 4 L60 20 L64 36 L46 28 Q22 38 6 20Z" fill="#FF9F43" />
+        <path d="M30 10 Q34 20 30 30" fill="none" stroke="#E07A1F" strokeWidth="3" />
+      </g>
+      <circle cx="16" cy="18" r="3" fill={INK} />
+    </svg>
+  );
+}
+
+/** water drops thrown up when a stone lands */
+export function Splash() {
+  return (
+    <svg viewBox="0 0 120 70" width="120" height="70" className="overflow-visible" aria-hidden="true">
+      {[[20, 40, -1], [45, 22, -0.4], [75, 22, 0.4], [100, 40, 1]].map(([x, y, d], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="8" ry="11" fill="#E6F7FC" stroke="#4B9FC4" strokeWidth="2.5" transform={`rotate(${d * 25} ${x} ${y})`} />
+      ))}
     </svg>
   );
 }

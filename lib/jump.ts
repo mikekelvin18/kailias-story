@@ -17,6 +17,7 @@ import { CHILD_DATA_KEYS } from './family';
 import { LANDS } from './adventure';
 import { COMPANIONS } from './rewards';
 import { TEST_TAP_KEY } from './testMode';
+import { demoHome } from './home/engine';
 
 /** components/ParentGate.tsx remembers a grown-up pass under this key. */
 const GROWNUP_PASS_KEY = 'kailia_grownup_pass_v1';
@@ -139,7 +140,8 @@ export const JUMP_LINKS: { group: string; items: { href: string; label: string }
   { group: 'Map', items: [
     { href: '/go/map', label: 'Map, just starting' },
     { href: '/go/map?all=1', label: 'Map, everything unlocked' },
-    { href: '/go/garden', label: "Kailia's Garden" },
+    { href: '/go/garden', label: "Kailia's Garden: the Star Ball quest" },
+    { href: '/go/kailias-home', label: "Kailia's Home: the forever garden (plant, water, pick, cook, wishes)" },
     { href: '/go/friends', label: "Friends' adventures" },
     { href: '/go/friend/sage', label: "Sage's trail" },
   ]},
@@ -189,6 +191,9 @@ export interface JumpPlan {
   checkup?: boolean;
   /** one-time hints for the screen it opens (sessionStorage key → value), e.g. show a talking moment straight away */
   session: Record<string, string>;
+  /** /go/kailias-home: Kailia's Home with the Star Ball quest done and a garden
+   *  mid-way (something ripe, something thirsty, a weed, a full basket) */
+  homeDemo?: boolean;
   /** a link that needs its own made-up state (day one, a 2-year-old, a fresh
    *  sign-up...): it always uses the scratch test child, never the reviewer's */
   scratch: boolean;
@@ -252,6 +257,7 @@ export function planJump(parts: string[], q: Record<string, string | undefined>)
   } else if (what === 'new-friend') { plan.newFriend = true; plan.scratch = true; }
   else if (what === 'land-done') { plan.landDone = true; plan.scratch = true; }
   else if (what === 'level-complete') { plan.path = '/play/level-complete'; }
+  else if (what === 'kailias-home' || what === 'home-garden') { plan.path = '/play/garden'; plan.homeDemo = true; }
   // ── talking, feelings and breaks (thread "Add talking, sensory and feelings features") ──
   else if (what === 'talk') {
     // a "Your turn!" moment opens straight away (?place=story|story-sparks|trail-walk|echo-song, ?age=2|3|6|8 for each age's kind of ask)
@@ -440,6 +446,7 @@ export function applyJump(plan: JumpPlan) {
   else if (plan.plus === true) ls.removeItem('kailia_paywall_preview_v1');
   setCalm(ls, plan.calm);
   setSessionHints(plan);
+  if (plan.homeDemo) seedHomeDemo(key);
 
   try {
     if (plan.openLand) sessionStorage.setItem('kailia_jump_open_land', plan.openLand);
@@ -487,10 +494,24 @@ function reuseReviewProfile(plan: JumpPlan, fam: object, key: (b: string) => str
   else if (plan.plus === true) ls.removeItem('kailia_paywall_preview_v1');
   setCalm(ls, plan.calm);
   setSessionHints(plan);
+  if (plan.homeDemo) seedHomeDemo(key);
   try {
     if (plan.openLand) sessionStorage.setItem('kailia_jump_open_land', plan.openLand);
     else sessionStorage.removeItem('kailia_jump_open_land');
   } catch { /* fine */ }
+}
+
+/** Kailia's Home mid-way: the Star Ball quest finished, a garden to look after */
+function seedHomeDemo(key: (b: string) => string) {
+  const ls = localStorage;
+  let w: Record<string, unknown> = {};
+  try { w = JSON.parse(ls.getItem(key('kailia_world_v1')) ?? '{}') ?? {}; } catch { w = {}; }
+  const done = ['notice', 'water', 'bridge', 'search', 'give'];
+  ls.setItem(key('kailia_world_v1'), JSON.stringify({
+    v: 1, grownUp: { challenge: 'auto', hints: 'auto', tapToMove: false }, ...w,
+    garden: { quest: { questId: 'lost-star-ball', done, counts: {}, complete: true }, ladybugs: [], stickers: ['star-ball'], finished: 1 },
+    home: demoHome(Date.now()),
+  }));
 }
 
 function setSessionHints(plan: JumpPlan) {

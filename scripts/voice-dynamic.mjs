@@ -129,6 +129,7 @@ const TEMPLATES = [
   '{pet} says: friends hide in the tall grass along the path!',
   "{pet} says: everyone's here, head for the flag!",
   'Carry on from note {few}.',
+  'Step into patches of tall grass to meet wild creatures — solve their riddle to catch them, then lead your {small} new friends to the flag!',
   '{met} of {small} friends found!',
   '{small} still hiding in the grass…',
   "That's all {small} friends — head for the flag!",
@@ -139,6 +140,16 @@ const TEMPLATES = [
   'Which word starts with {letter}?',
   // Journey intro (the voice check found it unrecorded, 2026-12-01)
   'Step into patches of tall grass to meet wild creatures — solve their riddle to catch them, then lead your {small} new friends to the flag!',
+  // Kailia's Garden (components/world/garden, lib/world/quest.ts)
+  '{pet} looks sad.',
+  'Tap {pet} to help!',
+  "Let's help {pet} first!",
+  'Look where {pet} is sniffing!',
+  'Tap {pet} to give it back.',
+  'Tap {pet} to give back the star ball.',
+  'Want to throw the ball for {pet}?',
+  // Kailia's Home (components/world/home)
+  '{pet} is hungry.',
 ];
 
 export function dynamicLines() {

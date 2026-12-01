@@ -14,8 +14,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGameFit } from '@/hooks/useGameFit';
 import { useRouter } from 'next/navigation';
 import GardenGame from '@/components/world/garden/GardenGame';
+import HomeGame from '@/components/world/home/HomeGame';
+import { claimGameSeeds, readHome, type HomeState } from '@/lib/home/engine';
 import { applyA11y, loadA11y, saveA11y } from '@/lib/accessibility';
-import { awardStarlight, COMPANIONS, getFocusCompanion, loadRewards, unlockedCompanions } from '@/lib/rewards';
+import { awardStarlight, loadRewards } from '@/lib/rewards';
+import { pickPlayPet } from '@/components/games/playPet';
 import { useTestTapMode } from '@/hooks/useTestTapMode';
 import { demandsFor, type ChallengeChoice, type GrownUpSettings, type HintChoice } from '@/lib/world/demands';
 import type { Demands, PetInfo, WorldEvent } from '@/lib/world/events';
@@ -28,15 +31,19 @@ import { INK, PALETTE as P } from '@/lib/world/artBible';
 const QUEST = LOST_STAR_BALL;
 const LADYBUG_STARLIGHT = 3;
 
-/** the friend who joins: the one picked as focus, else the newest unlocked, else Flick */
+/** the friend who joins: the same friend as in every game and the daily
+    pet (practice focus, else the sign-up buddy, else the newest, else Flick) */
 function pickPet(): PetInfo {
-  const focus = getFocusCompanion();
-  const unlocked = unlockedCompanions(loadRewards().starlight);
-  const c = COMPANIONS.find(x => x.name === focus) ?? unlocked.at(-1) ?? COMPANIONS.find(x => x.name === 'Flick')!;
+  const c = pickPlayPet();
   return { name: c.name, art: c.art, kind: c.kind };
 }
 
-interface Loaded { save: WorldSave; pet: PetInfo; soundOn: boolean }
+interface Loaded { save: WorldSave; pet: PetInfo; soundOn: boolean; home: HomeState; newSeeds: number }
+
+/** every game level reached anywhere in the app (each one earns a seed at home) */
+function levelsReached(): number {
+  return Object.values(loadRewards().gameLevels ?? {}).reduce((a, n) => a + Math.max(0, Number(n) || 0), 0);
+}
 
 export default function GardenPage() {
   const router = useRouter();
@@ -45,10 +52,22 @@ export default function GardenPage() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [paused, setPaused] = useState(false);
   const [run, setRun] = useState(0);
+  const [view, setView] = useState<'home' | 'big'>('big');
+  const setHome = useCallback((home: HomeState) => {
+    updateWorld(w => ({ ...w, home }));
+    setLoaded(l => (l ? { ...l, home } : l));
+  }, []);
 
   // storage is only readable in the browser
   useEffect(() => {
-    const id = requestAnimationFrame(() => setLoaded({ save: loadWorld(), pet: pickPet(), soundOn: !loadA11y().reducedSound }));
+    const id = requestAnimationFrame(() => {
+      const save = loadWorld();
+      const { s: home, got } = claimGameSeeds(readHome(save.home, Date.now()), levelsReached());
+      if (got) updateWorld(w => ({ ...w, home }));
+      setLoaded({ save, pet: pickPet(), soundOn: !loadA11y().reducedSound, home, newSeeds: got });
+      // after the Star Ball quest, Kailia's Home opens first
+      setView(save.garden.quest?.complete ? 'home' : 'big');
+    });
     return () => cancelAnimationFrame(id);
   }, []);
 
@@ -101,9 +120,17 @@ export default function GardenPage() {
   const step = currentStep(QUEST, g.quest ?? freshProgress(QUEST));
   const activity = step?.activity ? OT_ACTIVITIES[step.activity] : OT_ACTIVITIES['garden-sequence'];
 
+  if (view === 'home') {
+    return (
+      <HomeGame pet={loaded.pet} home={loaded.home} newSeeds={loaded.newSeeds} soundOn={loaded.soundOn}
+        onChange={setHome} onStarlight={n => awardStarlight(n)} onExplore={() => setView('big')} onExit={exit} />
+    );
+  }
+
   return (
     <main>
       <GardenGame
+        onHome={() => setView('home')}
         // a new key restarts the place: after "play again" or new grown-up settings
         key={`${run}-${demands.level}-${demands.hintAfter}-${demands.tapToMove}`}
         pet={loaded.pet}

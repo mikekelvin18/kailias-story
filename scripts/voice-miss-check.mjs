@@ -21,6 +21,9 @@ const GAMES = process.argv.slice(3).length ? process.argv.slice(3) : [
   'dragon-bridge', 'firefly-catch', 'firefly-trails', 'moonlight-match', 'potion-sort',
   'snack-quest', 'sky-mail', 'story-sparks', 'trail-walk', 'hidden-friends', 'cargo-count',
   'reef-explorer', 'echo-song', 'reading', 'sensory', 'fine-motor', 'journey', 'garden',
+  // screens where Kailia and the friends talk too (opened once each)
+  '/go/kailias-home', '/go/pet-popup?pet=grown&task=feed', '/go/pet-popup?pet=little&task=play', '/go/pet-popup?pet=baby&task=care',
+  ...['shelly', 'flick', 'sage', 'nova', 'ember', 'kiko'].map(p => `/go/friend/${p}`),
 ];
 const LEVELS = (process.env.LEVELS || '1,2,4,7,10,14,20,26,30').split(',').map(Number);
 const POKE_MS = Number(process.env.POKE_MS || 12000);
@@ -37,13 +40,13 @@ async function one(browser, game, level) {
   const misses = new Set();
   const grab = async () => { try { (await page.evaluate(() => window.__noelMisses ?? [])).forEach(m => misses.add(m)); } catch { /* page moved */ } };
   try {
-    await page.goto(`${BASE}/go/game/${game}?level=${level}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(game.startsWith('/') ? `${BASE}${game}` : `${BASE}/go/game/${game}?level=${level}`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(3500);
     await tapStart(page);
     await page.waitForTimeout(2500); // the story card is read
     await grab();
     const btn = page.getByRole('button', {
-      name: /play level|level \d+ —|level \d+:|catch fireflies|start the|load the rocket|dive in|open “|play as kailia|berry battle|let.?s go/i,
+      name: /play level|level \d+ —|level \d+:|catch fireflies|start the|load the rocket|dive in|open “|play as kailia|berry battle|let.?s go|^play$/i,
     }).first();
     if (await btn.count()) {
       await btn.evaluate(el => el.scrollIntoView({ block: 'center' }));
@@ -74,7 +77,7 @@ async function one(browser, game, level) {
 }
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
-const jobs = GAMES.flatMap(g => LEVELS.map(l => [g, l]));
+const jobs = GAMES.flatMap(g => (g.startsWith('/') ? [[g, 1]] : LEVELS.map(l => [g, l])));
 const all = new Map(); // sentence -> where
 let n = 0;
 async function worker() {
@@ -94,5 +97,7 @@ let before = {};
 try { before = JSON.parse(readFileSync('voice/misses.json', 'utf8')); } catch { /* first run */ }
 writeFileSync('voice/misses.json', JSON.stringify(Object.fromEntries(
   Object.entries({ ...before, ...Object.fromEntries(list) }).sort((a, b) => a[0].localeCompare(b[0]))), null, 1) + '\n');
-console.log(list.length ? `\n${list.length} Noel sentence(s) with no recording:\n` + list.map(([s, w]) => `  ${w.padEnd(22)} ${s}`).join('\n') : '\nevery Noel sentence heard has a recording');
+// "[shelly] ..." is a friend's line, "[Kailia] ..." Kailia's: record those
+// with pet-voice-lines.mjs / Kailia's generate_voices.py; the rest are Noel's.
+console.log(list.length ? `\n${list.length} sentence(s) with no recording:\n` + list.map(([s, w]) => `  ${w.padEnd(22)} ${s}`).join('\n') : '\nevery Noel sentence heard has a recording');
 process.exit(list.length ? 1 : 0);
