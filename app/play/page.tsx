@@ -21,7 +21,6 @@ import { loadRewards, explorerLevel, COMPANIONS, RewardsState, pendingCompanionR
 import { isPremium } from '@/lib/premium';
 import { takeReturnPath, clearReturnPath } from '@/lib/returnTo';
 import { TRAILS, companionFor } from '@/lib/companionTrails';
-import { characterArt } from '@/components/characters/characters.config';
 import BottomNav from '@/components/BottomNav';
 import CarePet from '@/components/carepet/CarePet';
 import PopupClose, { OnTop } from '@/components/PopupClose';
@@ -36,6 +35,7 @@ import { PineTree, Mushroom, Rainbow } from '@/components/scenery/Scenery';
 import { Thing } from '@/components/art/things';
 import { Sun, Moon, Sparkle, Butterfly, Flower, Birds, StarIcon, LockIcon } from '@/components/scenery/SkyDecor';
 import LivingSky from '@/components/scenery/LivingSky';
+import HomeHouse from '@/components/scenery/HomeHouse';
 
 interface DecorItem {
   C: (props: { size?: number; className?: string }) => React.ReactElement; // illustrated SVG
@@ -112,7 +112,12 @@ const IDLE_LINES = [
   "Tap a land to visit it with us!",
   "I brought bamboo snacks for the journey!",
   "No rush — we go at YOUR pace!",
+  "See Kailia's little house? Tap it to visit her garden!",
+  "Kailia's flowers are waiting at home. Shall we water them?",
 ];
+
+/** where Kailia's house sits on the map (same viewBoxes as the lands) */
+const HOME_SPOT = { portrait: { x: 55, y: 372 }, landscape: { x: 622, y: 362 } };
 
 // weakest assessment domain → the land where it can grow
 const DOMAIN_LAND: Record<string, string> = {
@@ -358,6 +363,26 @@ export default function AdventureMap() {
           </span>
         ))}
 
+        {/* Kailia's house: the way into her home and garden */}
+        {(() => {
+          const h = HOME_SPOT[mode];
+          return (
+            <Link href="/play/garden" onClick={() => sfx.open()} data-home-house aria-label="Kailia's Home: visit her house and garden"
+              className="absolute text-center"
+              style={{ left: `calc(50% + (${(h.x / VBW) * 100}% - 50%) * var(--kp-map-s, 1))`, top: `calc(50% + (${(h.y / VBH) * 100}% - 50%) * var(--kp-map-sy, 1) + var(--kp-map-dy, 0px))`, transform: 'translate(-50%, -50%)', width: '22%', zIndex: 2 }}>
+              <span className={`relative inline-block home-bounce ${mode === 'portrait' ? 'w-16 sm:w-20 lg:w-24' : ''}`} style={mode === 'portrait' ? undefined : { width: '38%' }}>
+                <span aria-hidden="true" className="absolute left-1/2 top-1/2 rounded-full pulse"
+                  style={{ width: '120%', height: '90%', transform: 'translate(-50%, -40%)', background: 'radial-gradient(circle, rgba(255,226,122,0.55), transparent 70%)' }} />
+                <span className="relative block"><HomeHouse size={96} /></span>
+              </span>
+              <span className="relative block mt-0.5 text-sm lg:text-base font-extrabold whitespace-nowrap px-1.5 py-0.5 rounded-lg mx-auto w-fit"
+                style={{ color: '#3B2416', background: '#FFE7A8', border: '2px solid #FFFFFF' }}>
+                Home
+              </span>
+            </Link>
+          );
+        })()}
+
         {/* Lands */}
         {allLands.map((land, idx) => {
           const isBonus = idx >= LANDS.length;
@@ -594,20 +619,6 @@ export default function AdventureMap() {
           <div className="sm:landscape:hidden flex-1 min-h-0"><div data-map-portrait className="contents">{renderMap('portrait')}</div></div>
           <div className="hidden sm:landscape:flex flex-1 min-h-0">{renderMap('landscape')}</div>
         </div>
-
-        {/* ── Kailia's Garden ──
-            The adventure world's home base (app/play/garden): walk around,
-            help a friend, find things. Always open. */}
-        <Link href="/play/garden" onClick={() => sfx.open()}
-          className="flex items-center gap-3 mt-2 sm:mt-3 min-h-[48px] px-3 py-2 rounded-2xl text-left font-extrabold text-base flex-shrink-0 transition-transform active:scale-[0.98]"
-          style={{ background: theme.panelBg, border: `1.5px solid ${theme.panelBorder}` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={characterArt('kailia', 'portrait-front')} alt="" width={30} height={30} aria-hidden="true"
-            className="rounded-full flex-shrink-0"
-            style={{ width: 30, height: 30, objectFit: 'cover', objectPosition: '50% 12%', background: '#FFF6E5', border: '2px solid #FFFFFF' }} />
-          <span className={`flex-1 ${theme.subtitle}`}>Kailia&apos;s Garden</span>
-          <span aria-hidden="true" className={theme.subtitle}>→</span>
-        </Link>
 
         {/* ── Friends' adventures ──
             Each companion's own trail (lib/companionTrails.ts). They open

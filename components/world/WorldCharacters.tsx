@@ -36,7 +36,7 @@ export function WorldKailia({ b, holding }: { b: Body; holding?: ReactNode }) {
   const side = b.state === 'look' || b.state === 'reach';
   const anim = b.state === 'cheer' ? 'fg-cheer' : b.state === 'dance' ? 'fg-dance' : '';
   return (
-    <div style={place(b.x, b.y, { transform: `scale(${k})`, transformOrigin: '0 0', pointerEvents: 'none' })}>
+    <div data-actor="Kailia" style={place(b.x, b.y, { transform: `scale(${k})`, transformOrigin: '0 0', pointerEvents: 'none' })}>
       <Shadow w={120} />
       <div key={`${b.state}-${b.n}`} className={anim} style={{ position: 'absolute', left: -W / 2, top: -H, width: W, height: H, transformOrigin: '50% 100%' }}>
         {side ? (
@@ -62,16 +62,16 @@ const PET_ANIM: Partial<Record<Body['state'], string>> = {
   walk: 'gw-petwalk', sniff: 'gw-sniff', sad: 'gw-sad', cheer: 'fg-cheer', dance: 'fg-dance', look: 'fg-talk',
 };
 
-export function WorldPet({ b, art, name, label, carrying, onTap }: {
-  b: Body; art: string; name: string; label: string; carrying?: ReactNode; onTap: () => void;
+export function WorldPet({ b, art, name, label, carrying, passThrough, onTap }: {
+  b: Body; art: string; name: string; label: string; carrying?: ReactNode; passThrough?: boolean; onTap: () => void;
 }) {
   const k = depthScale(b.y);
   const h = SIZES.petH;
   const w = petWidth(art, h);
   return (
-    <div style={place(b.x, b.y, { transform: `scale(${k})`, transformOrigin: '0 0' })}>
+    <div data-actor={name} style={place(b.x, b.y, { transform: `scale(${k})`, transformOrigin: '0 0', pointerEvents: passThrough ? 'none' : undefined })}>
       <Shadow w={w * 0.8} />
-      <button type="button" aria-label={label} onClick={e => { e.stopPropagation(); onTap(); }}
+      <button type="button" aria-label={label} tabIndex={passThrough ? -1 : undefined} onClick={e => { e.stopPropagation(); onTap(); }}
         className="gw-touch absolute" style={{ left: -w / 2 - 10, top: -h - 10, width: w + 20, height: h + 20, background: 'none', border: 0, padding: 10, cursor: 'pointer' }}>
         <div style={{ transform: `scaleX(${b.facing})`, transition: 'transform 0.2s' }}>
           <div key={`${b.state}-${b.n}`} className={PET_ANIM[b.state] ?? ''} style={{ transformOrigin: '50% 100%' }}>

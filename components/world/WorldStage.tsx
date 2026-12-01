@@ -41,6 +41,12 @@ interface Props {
   width: number;
   height: number;
   focusX: number;
+  /**
+   * who must stay in view (Kailia). The camera aims at focusX (what comes
+   * next) but keeps this point between 18% and 66% of the screen width,
+   * so a child always sees Kailia AND a good stretch of where she is going.
+   */
+  keepX?: number;
   /** hold the camera still (e.g. while something is being dragged) */
   freeze?: boolean;
   reducedMotion: boolean;
@@ -55,14 +61,14 @@ interface Props {
   hud: ReactNode;
 }
 
-export default function WorldStage({ width, height, focusX, freeze, reducedMotion, sky, back, front, children, onGround, hud }: Props) {
+export default function WorldStage({ width, height, focusX, keepX, freeze, reducedMotion, sky, back, front, children, onGround, hud }: Props) {
   const viewRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const cam = useRef<number | null>(null);
-  const target = useRef({ focusX, freeze, reducedMotion });
-  useLayoutEffect(() => { target.current = { focusX, freeze, reducedMotion }; });
+  const target = useRef({ focusX, keepX, freeze, reducedMotion });
+  useLayoutEffect(() => { target.current = { focusX, keepX, freeze, reducedMotion }; });
 
   useLayoutEffect(() => {
     const el = viewRef.current;
@@ -88,9 +94,11 @@ export default function WorldStage({ width, height, focusX, freeze, reducedMotio
     let written = Number.NaN;
     const tick = () => {
       const t = target.current;
-      const goal = visW >= width ? -(visW - width) / 2 : Math.max(0, Math.min(width - visW, t.focusX - visW / 2));
+      let left = t.focusX - visW / 2;
+      if (t.keepX !== undefined) left = Math.max(t.keepX - visW * 0.66, Math.min(t.keepX - visW * 0.18, left));
+      const goal = visW >= width ? -(visW - width) / 2 : Math.max(0, Math.min(width - visW, left));
       if (cam.current === null || t.reducedMotion) cam.current = t.freeze && cam.current !== null ? cam.current : goal;
-      else if (!t.freeze) cam.current += (goal - cam.current) * 0.08;
+      else if (!t.freeze) cam.current += (goal - cam.current) * 0.07;
       const c = cam.current;
       // only touch the DOM when the camera really moved
       if (Math.abs(c - written) < 0.05) { raf = requestAnimationFrame(tick); return; }

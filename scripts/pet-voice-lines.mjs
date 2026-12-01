@@ -7,7 +7,7 @@
 // Sentences with the friend's own name, a food, a number or a letter are
 // filled in for every word that can appear (one changing word per sentence).
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { scan, sentences } from './voice-lines.mjs';
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
@@ -58,8 +58,21 @@ for (const [id, pet] of Object.entries(PETS)) {
     ...range(1, 30).map(n => `Level ${n} done!`),
     'Smell the flower.', 'Blow out the candle.', 'Breathe in.', 'Breathe out.', 'Hold.',
     ...pet.extra,
+    // Kailia's Garden: the friend's own lines in The Lost Star Ball
+    'Oh no! My star ball is gone!', "I smell it! It's hiding in a bush somewhere.",
+    'My star ball! Thank you, thank you!', "Throw my star ball! I'll fetch it!",
+    "A butterfly! Not my ball… let's keep looking.", 'Hello, snail! My ball must be somewhere else.',
+    // Kailia's Home
+    "I'm full! Thank you!", 'Mmm, thank you!',
   ];
   filled.forEach(l => sentences(l).forEach(x => found.add(x)));
+  // sentences the voice robot heard this friend say with no recording
+  // (scripts/voice-miss-check.mjs writes them as "[shelly] ...")
+  if (existsSync('voice/misses.json')) {
+    for (const l of Object.keys(JSON.parse(readFileSync('voice/misses.json', 'utf8')))) {
+      if (l.startsWith(`[${id}] `)) sentences(l.slice(id.length + 3)).forEach(x => found.add(x));
+    }
+  }
   const lines = [...found].sort();
   writeFileSync(`voice/pets/${id}.json`, JSON.stringify(lines, null, 1) + '\n');
   total += lines.length;

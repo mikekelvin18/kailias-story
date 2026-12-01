@@ -49,8 +49,8 @@ export const LINE = 3;
 
 export const TIMING = {
   /** world pixels per second */
-  walkSpeed: 260,
-  petSpeed: 300,
+  walkSpeed: 420,
+  petSpeed: 480,
   /** run cycle frames per second */
   runFps: 8,
   /** wind-up before an action */

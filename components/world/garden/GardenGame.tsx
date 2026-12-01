@@ -24,7 +24,10 @@ import type { Demands, PetInfo, Via, WorldEvent } from '@/lib/world/events';
 import { INK, PALETTE as P, SIZES, TIMING } from '@/lib/world/artBible';
 import { characterArt } from '@/components/characters/characters.config';
 import { petWidth } from '@/lib/companionTrails';
-import { speak, chime, tones } from '@/components/friends/voice';
+import { chime, tones } from '@/components/friends/voice';
+import { say as sayAloud, warmVoice } from '@/lib/voice';
+import { kailiaCheer } from '@/lib/kailiaVoice';
+import { petCall, preloadPetCall } from '@/lib/petSounds';
 import { useBursts } from '@/components/friends/kit/Burst';
 import WorldStage from '../WorldStage';
 import { act, body, depthScale, face, step, walkTo, type Body, type BodyState } from '../motion';
@@ -32,7 +35,7 @@ import { WorldKailia, WorldNoel, WorldPet } from '../WorldCharacters';
 import { DragThing, Thing } from '../WorldThings';
 import { useReducedMotion } from '../useReducedMotion';
 import { CROSS_Y, GardenFar, GardenFront, GardenGround, GardenGroundLife, GardenMid, GardenSky, streamEdges, WORLD_H, WORLD_W } from './GardenScene';
-import { Bush, Butterfly, Frog, Ladybug, LeafPile, Snail, StarBall, Stone, StoneSlot, Sunflower, ToyChest, TreasureShelf, WateringCan } from './GardenProps';
+import { Bush, Butterfly, Fish, Frog, Ladybug, LeafPile, NextArrow, Snail, Splash, StarBall, Stone, StoneSlot, Sunflower, ToyChest, TreasureShelf, WateringCan } from './GardenProps';
 
 const QUEST = LOST_STAR_BALL;
 type Pt = { x: number; y: number };
@@ -78,20 +81,25 @@ function sideOf(p: Pt) {
   const e = streamEdges(p.y);
   return p.x < e.l - 10 ? -1 : p.x > e.r + 10 ? 1 : 0;
 }
+/** the stones Kailia hops across, left to right (set once the bridge exists) */
+let hops: Pt[] = [];
 function route(from: Pt, to: Pt, bridge: boolean): Pt[] {
   const t = clampWalk(to, bridge);
   const a = sideOf(from), b = sideOf(t);
   if (a === b && a !== 0) return [t];
   const e = streamEdges(CROSS_Y);
   const L = { x: e.l - 40, y: CROSS_Y }, R = { x: e.r + 40, y: CROSS_Y };
+  const across = hops.map(h => ({ x: h.x, y: h.y - 6 }));
   if (a === 0) return [{ x: from.x, y: CROSS_Y }, ...(b < 0 ? [L] : b > 0 ? [R] : []), t];
   if (b === 0) return [a < 0 ? L : R, t];
-  return a < 0 ? [L, R, t] : [R, L, t];
+  return a < 0 ? [L, ...across, R, t] : [R, ...[...across].reverse(), L, t];
 }
+/** the gold spots for the stones: a zig-zag across the stream, so each one
+    has room to be big and easy to see even when four have to fit */
 function slotsFor(n: number): Pt[] {
   const { l, r } = streamEdges(CROSS_Y);
   const w = r - l;
-  return Array.from({ length: n }, (_, i) => ({ x: l + (i + 0.5) * (w / n), y: CROSS_Y + 8 }));
+  return Array.from({ length: n }, (_, i) => ({ x: l + (i + 0.5) * (w / n), y: CROSS_Y + 8 + (n > 1 ? (i % 2 ? -34 : 34) : 0) }));
 }
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -115,11 +123,13 @@ export interface GardenGameProps {
   onEvent: (e: WorldEvent) => void;
   onPause: () => void;
   onExit: () => void;
+  /** go to Kailia's Home (her house and the garden beds); shown once the quest is done */
+  onHome?: () => void;
 }
 
 type BallMode = 'hidden' | 'held' | 'drag' | 'pet' | 'ground' | 'fly';
 
-export default function GardenGame({ pet, demands, initialQuest, initialLadybugs, rewardStarlight, paused, soundOn, onEvent, onPause, onExit }: GardenGameProps) {
+export default function GardenGame({ pet, demands, initialQuest, initialLadybugs, rewardStarlight, paused, soundOn, onEvent, onPause, onExit, onHome }: GardenGameProps) {
   const reduced = useReducedMotion();
   const { layer: burstLayer, fire } = useBursts();
   const fill = useCallback((t: string) => t.replaceAll('{pet}', pet.name), [pet.name]);
@@ -144,6 +154,7 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
   const [can, setCan] = useState({ ...CAN_HOME, drag: false, parked: false });
   const [pourMs, setPourMs] = useState(0);
   const slots = useMemo(() => slotsFor(demands.stones), [demands.stones]);
+  useEffect(() => { hops = bridgeBuilt ? slots : []; return () => { hops = []; }; }, [bridgeBuilt, slots]);
   const [stones, setStones] = useState(() => {
     const placed = isDone(initialQuest ?? freshProgress(QUEST), 'bridge') ? demands.stones : (initialQuest?.counts.bridge ?? 0);
     return STONE_HOMES.slice(0, demands.stones).map((h, i) => (
@@ -163,16 +174,17 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
   const [frogHop, setFrogHop] = useState(0);
   const [leavesOut, setLeavesOut] = useState(false);
   const [wiggle, setWiggle] = useState<string | null>(null);
+  const [splash, setSplash] = useState<(Pt & { n: number; fish: boolean }) | null>(null);
   const [line, setLine] = useState<{ who: 'noel' | 'pet'; text: string; n: number } | null>(null);
   const [askHelp, setAskHelp] = useState(false);
   const [card, setCard] = useState(false);
   const [petHinted, setPetHinted] = useState(false);
-  const [tappedPetOnce, setTappedPetOnce] = useState(false);
   const misses = useRef(0);
 
   // refs the loop and timers read
-  const live = useRef({ paused, reduced, bridgeBuilt, soundOn, demands });
-  useLayoutEffect(() => { live.current = { paused, reduced, bridgeBuilt, soundOn, demands }; });
+  const onBridgeStep = stepNow?.id === 'bridge';
+  const live = useRef({ paused, reduced, bridgeBuilt, soundOn, demands, onBridgeStep });
+  useLayoutEffect(() => { live.current = { paused, reduced, bridgeBuilt, soundOn, demands, onBridgeStep }; });
   const lastAction = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = useCallback((ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)); }, []);
@@ -181,11 +193,17 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
   const touch = () => { lastAction.current = performance.now(); };
 
   // ── speech ──
+  // Noel speaks in his recorded voice; the friend in its OWN recorded voice
+  // (never Noel's, never the phone's), with its little call first.
+  useEffect(() => { warmVoice(pet.name); preloadPetCall(pet.name); }, [pet.name]);
+  const voiceOf = useCallback((who: 'noel' | 'pet') => (who === 'pet' ? { voice: pet.name } : {}), [pet.name]);
   const say = useCallback((who: 'noel' | 'pet', text: string) => {
     const t = fill(text);
     setLine(l => ({ who, text: t, n: (l?.n ?? 0) + 1 }));
-    if (live.current.soundOn) speak(t);
-  }, [fill]);
+    if (!live.current.soundOn) return;
+    if (who === 'pet') petCall(pet.name, { volume: 0.4 });
+    sayAloud(t, voiceOf(who));
+  }, [fill, pet.name, voiceOf]);
 
   // ── bodies: helpers ──
   const commit = (k: Body, p: Body) => { bodiesRef.current = { k, p }; setBodies(bodiesRef.current); };
@@ -207,6 +225,7 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
   }, []);
   const actK = useCallback((s: BodyState, ms: number, toward?: number) => {
     const { k, p } = bodiesRef.current;
+    if (s === 'cheer' && live.current.soundOn) kailiaCheer();
     arriveK.current = null;
     commit(act(k, s, ms, performance.now(), toward), p);
   }, []);
@@ -243,8 +262,9 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
       actK('cheer', 1100);
       later(500, () => setCan({ ...CAN_HOME, drag: false, parked: false }));
       later(1200, () => walkK(BANK));
-      later(1400, () => { if (!petBusy.current) walkP({ x: BANK.x - 120, y: BANK.y + 40 }); });
+      later(1400, () => { petBusy.current = true; walkP({ x: FLOWER.x + 60, y: 760 }, () => actP('look', 900, BANK.x)); });
     } else if (id === 'bridge') {
+      petBusy.current = false;
       chime.fanfare();
       slots.forEach((s, i) => later(i * 120, () => burst(s.x, s.y, ['#FFFFFF', '#BFE9F7', P.petal], 8)));
       actK('cheer', 1100);
@@ -344,8 +364,9 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
           followAt = now + 250;
           // stay on the side the pet is already on, so it never cuts across her
           const sideX = Math.sign(np.x - nk.x) || -nk.facing;
-          const target = clampWalk({ x: nk.x + sideX * 130, y: nk.y + 34 }, L.bridgeBuilt);
-          if (dist(np, nk) > 190 || (np.state === 'walk' && dist(np.path.at(-1) ?? np, target) > 80)) {
+          // while the bridge is built the friend waits by Sunny, off the stones
+          const target = L.onBridgeStep ? { x: FLOWER.x + 60, y: 760 } : clampWalk({ x: nk.x + sideX * 130, y: nk.y + 34 }, L.bridgeBuilt);
+          if ((L.onBridgeStep ? dist(np, target) > 60 && np.state !== 'walk' : dist(np, nk) > 190) || (np.state === 'walk' && dist(np.path.at(-1) ?? np, target) > 80)) {
             np = walkTo(np, route(np, target, L.bridgeBuilt));
           } else if (np.state === 'idle') {
             np = face(np, nk.x);
@@ -377,7 +398,7 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
         lastAction.current = performance.now();
         onEvent({ type: 'hint', step: cur.id, level: 1 });
         say(cur.remind.who, cur.remind.line);
-        const spot = cur.id === 'water' ? { ...CAN_HOME, x: CAN_HOME.x + 80 } : cur.id === 'bridge' ? { x: 1150, y: 930 } : null;
+        const spot = cur.id === 'water' ? { ...CAN_HOME, x: CAN_HOME.x + 80 } : null;
         const wig = cur.id === 'water' ? 'can' : cur.id === 'bridge' ? 'stones' : null;
         if (wig) { setWiggle(wig); later(1800, () => setWiggle(null)); }
         if (spot && !petBusy.current) petGo(spot, () => actP('sniff', 1400, spot.x - 80));
@@ -462,18 +483,16 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
     },
     onTap: (from: 'pointer' | 'key') => {
       touch();
-      if (!canActive) { say('noel', watered ? 'Sunny is happy now!' : 'Let\'s help ' + pet.name + ' first!'); return; }
-      if (from === 'key' || demands.tapToMove) {
-        // assisted: the can floats to Sunny and pours by itself
+      if (!canActive) { say('noel', watered ? 'Sunny is happy now!' : 'Let\'s help {pet} first!'); return; }
+      void from;
+      if (!can.parked) {
+        // a tap is enough: the can floats to Sunny and pours by itself
+        // (sliding it there still works, and is noted as the finer skill)
         setCan({ ...POUR_AT, drag: false, parked: true });
         emit({ type: 'can-drop', onTarget: true, via: 'tap' });
+        walkK({ x: POUR_AT.x - 170, y: 790 });
         later(450, () => startPour(true, 'tap'));
-        return;
-      }
-      if (!can.parked) {
-        setWiggle('can'); later(1400, () => setWiggle(null));
-        say('noel', 'Hold the can and slide it to Sunny!');
-      }
+      } else if (!pour.current.active) startPour(true, 'tap');
     },
   };
   const pouring = !watered && pourOn;
@@ -491,6 +510,9 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
       setStones(ss => ss.map((s, k) => (k === i ? { ...target.s, slot: target.j, drag: false } : s)));
       sfx.plop();
       burst(target.s.x, target.s.y - 10, ['#FFFFFF', '#BFE9F7'], 7);
+      // splash! and now and then a little fish jumps over the new stone
+      setSplash(sp => ({ ...target.s, n: (sp?.n ?? 0) + 1, fish: (sp?.n ?? 0) % 2 === 0 }));
+      actK('cheer', 700);
       emit({ type: 'stone-drop', placed: true, via });
     } else {
       setStones(ss => ss.map((s, k) => (k === i ? { ...STONE_HOMES[i], slot: null, drag: false } : s)));
@@ -506,10 +528,14 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
     touch();
     if (!bridgeBuilt) { say('noel', 'The bushes are across the stream. We need a bridge!'); return; }
     const b = BUSHES[i];
+    // one tap is enough: the bush shakes and shows what's inside right
+    // away, while Kailia runs over to have a look
     walkK({ x: b.x - 130, y: b.y + 14 }, () => {
       const { k } = bodiesRef.current;
       commit(face(k, b.x), bodiesRef.current.p);
-      setRustle({ i, n: Date.now() });
+    });
+    {
+      setRustle(r => ({ i, n: (r?.n ?? 0) + 1 }));
       sfx.rustle();
       burst(b.x, b.y - 90, ['#6CC07F', '#9ED36A', '#3F9152'], 8);
       if (!searchActive) return;
@@ -526,7 +552,7 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
       if (searched.includes(i)) return;
       setSearched(s => [...s, i]);
       const kind = misses.current % 2 ? 'snail' : 'butterfly';
-      setSurprise({ i, kind, n: Date.now() });
+      setSurprise(sp => ({ i, kind, n: (sp?.n ?? 0) + 1 }));
       misses.current += 1;
       emit({ type: 'bush-search', found: false });
       later(500, () => say('pet', kind === 'butterfly' ? 'A butterfly! Not my ball… let\'s keep looking.' : 'Hello, snail! My ball must be somewhere else.'));
@@ -538,7 +564,7 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
           petGo({ x: t.x + 110, y: t.y + 20 }, () => { actP('sniff', 2400, t.x); say('noel', 'Look where {pet} is sniffing!'); });
         });
       }
-    });
+    }
   };
 
   // ── the ball ──
@@ -591,11 +617,8 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
     },
     onTap: (from: 'pointer' | 'key') => {
       touch();
-      if (!given) {
-        if (from === 'key' || demands.tapToMove) giveBall('tap');
-        else say('noel', 'Slide the star ball over to {pet}!');
-        return;
-      }
+      void from;
+      if (!given) { giveBall('tap'); return; }
       if (ball.mode === 'ground') throwBall(ballPos, { x: (Math.random() < 0.5 ? -1 : 1) * 900, y: 200 });
     },
   };
@@ -603,13 +626,7 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
   const tapPet = () => {
     touch();
     if (!isDone(quest, 'notice')) { if (askHelp) helpPet(); return; }
-    if (stepNow?.id === 'give' && ball.mode === 'held') {
-      if (demands.tapToMove || tappedPetOnce) { giveBall('tap'); return; }
-      setTappedPetOnce(true);
-      onEvent({ type: 'hint', step: 'give', level: 1 });
-      say('noel', 'Slide the star ball over to {pet}!');
-      return;
-    }
+    if (stepNow?.id === 'give' && ball.mode === 'held') { giveBall('tap'); return; }
     chime.tap();
     actP('cheer', 900);
     burst(p.x, p.y - 140, [P.blush, '#FFFFFF'], 6);
@@ -644,6 +661,11 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
         <HudButton label="Back to the map" onClick={onExit}>
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </HudButton>
+        {onHome && quest.complete && !card && (
+          <HudButton label="Kailia's Home: her garden beds" onClick={onHome}>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke={INK} strokeWidth="2.2" strokeLinejoin="round"><path d="M3 11 L12 3 L21 11" strokeLinecap="round" /><path d="M5 10 V20 H19 V10" fill="#FBE8C8" /><path d="M10 20 V14 H14 V20" fill="#C98B57" /></svg>
+          </HudButton>
+        )}
         <HudButton label="Pause" onClick={onPause}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill={INK}><rect x="6" y="5" width="4.2" height="14" rx="1.6" /><rect x="13.8" y="5" width="4.2" height="14" rx="1.6" /></svg>
         </HudButton>
@@ -672,7 +694,7 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
           <div className="flex items-center gap-2 rounded-3xl px-4 py-2.5 font-bold text-base sm:text-lg leading-snug"
             style={{ background: P.paper, border: `2.5px solid ${INK}`, color: INK, boxShadow: `0 4px 0 rgba(59,36,22,0.25)` }} role="status">
             <span><b>{line.who === 'noel' ? 'Noel' : pet.name}:</b> {line.text}</span>
-            <button type="button" aria-label="Say it again" onClick={() => speak(line.text)}
+            <button type="button" aria-label="Say it again" onClick={() => sayAloud(line.text, voiceOf(line.who))}
               className="flex-shrink-0 rounded-full flex items-center justify-center" style={{ width: 44, height: 44, background: '#FFE7B8', border: `2px solid ${INK}` }}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill={INK} /><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" /></svg>
             </button>
@@ -711,13 +733,19 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
               <StarBall size={70} />
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold">{pet.name}&apos;s star ball is home!</h2>
-            <p className="mt-2 text-lg font-semibold">It&apos;s on your treasure shelf now.</p>
+            <p className="mt-2 text-lg font-semibold">It&apos;s on your treasure shelf now. And look: Kailia&apos;s own garden beds are ready!</p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-lg font-extrabold rounded-full px-4 py-1" style={{ background: '#FFF0C8' }}>
               <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l3 7 7.5.6-5.7 5 1.8 7.4L12 18l-6.6 4 1.8-7.4L1.5 9.6 9 9z" fill={P.starGold} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" /></svg>
               {rewardStarlight} starlight
             </p>
             <div className="mt-5 flex flex-col gap-3">
-              <button type="button" className="rounded-full py-3 text-xl font-extrabold" style={{ background: P.starGold, border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, minHeight: 56 }}
+              {onHome && (
+                <button type="button" data-go-home="" className="rounded-full py-3 text-xl font-extrabold" style={{ background: P.starGold, border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, minHeight: 56 }}
+                  onClick={onHome}>
+                  Grow my own garden
+                </button>
+              )}
+              <button type="button" className="rounded-full py-3 text-xl font-extrabold" style={{ background: onHome ? '#FFFFFF' : P.starGold, border: `3px solid ${INK}`, boxShadow: onHome ? 'none' : `0 4px 0 ${INK}`, minHeight: 56 }}
                 onClick={() => { setCard(false); touch(); say('pet', 'Throw my star ball! I\'ll fetch it!'); const { p: pp } = bodiesRef.current; setBall({ mode: 'ground', x: pp.x + pp.facing * 50, y: pp.y + 14 }); }}>
                 Play fetch
               </button>
@@ -731,11 +759,31 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
     </>
   );
 
-  const focusX = k.x;
+  // the camera looks ahead to what comes next (Kailia stays in view, on
+  // the left side when the next thing is to her right)
+  const unsearched = BUSHES.slice(0, demands.spots).filter((_, i) => !searched.includes(i));
+  const goalX = !stepNow ? p.x
+    : stepNow.id === 'notice' ? CHEST.x
+    : stepNow.id === 'water' ? (can.parked ? FLOWER.x : (CAN_HOME.x + FLOWER.x) / 2)
+    : stepNow.id === 'bridge' ? (slots[0].x + slots[slots.length - 1].x) / 2 + 120
+    : stepNow.id === 'search' && petHinted ? BUSHES[ballSpot].x
+    : stepNow.id === 'search' ? (unsearched.length ? unsearched.reduce((a, b2) => a + b2.x, 0) / unsearched.length : k.x)
+    : p.x;
   const freeze = can.drag || stones.some(s => s.drag) || ball.mode === 'drag';
+  // what to tap next, and the drag demo for the stones
+  const nextSlot = slots.findIndex((_, j) => !stones.some(st => st.slot === j));
+  const nextStone = stones.findIndex(st => st.slot === null && !st.drag);
+  const arrowAt: Pt | null = card || askHelp ? null
+    : stepNow?.id === 'water' && !can.parked ? { x: can.x, y: can.y - 120 }
+    : bridgeActive && nextStone >= 0 ? { x: stones[nextStone].x, y: stones[nextStone].y - 60 }
+    : stepNow?.id === 'give' && ball.mode === 'held' ? { x: p.x, y: p.y - SIZES.petH * pScale - 20 }
+    : null;
+  const guide = bridgeActive && nextStone >= 0 && nextSlot >= 0 && !freeze && (placedCount === 0 || wiggle === 'stones')
+    ? { from: { x: stones[nextStone].x, y: stones[nextStone].y + 20 }, to: { x: slots[nextSlot].x, y: slots[nextSlot].y + 20 } } : null;
+  const focusX = k.state === 'walk' ? Math.max(goalX, k.x + k.facing * 260) : goalX;
 
   return (
-    <WorldStage width={WORLD_W} height={WORLD_H} focusX={focusX} freeze={freeze} reducedMotion={reduced}
+    <WorldStage width={WORLD_W} height={WORLD_H} focusX={focusX} keepX={k.x} freeze={freeze} reducedMotion={reduced}
       sky={<GardenSky />} back={[{ node: <GardenFar />, factor: 0.3 }, { node: <GardenMid />, factor: 0.6 }, { node: <GardenGround />, factor: 1 }, { node: <GardenGroundLife />, factor: 1 }]}
       front={[{ node: <GardenFront />, factor: 1.15 }]} onGround={onGround} hud={hud}>
 
@@ -772,8 +820,31 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
 
       {/* the bridge: glowing gaps, then stones */}
       {bridgeActive && slots.map((s, j) => !stones.some(st => st.slot === j) && (
-        <div key={j} className="absolute pointer-events-none" style={{ left: s.x - 48, top: s.y - 30, zIndex: 790 }} aria-hidden="true"><StoneSlot /></div>
+        <div key={j} data-stone-spot={j === nextSlot ? 'next' : ''} className="absolute pointer-events-none" style={{ left: s.x - 75, top: s.y - 45, zIndex: 790, transform: `scale(${demands.stones > 3 ? 0.8 : 0.95})` }} aria-hidden="true">
+          <StoneSlot next={j === nextSlot} />
+        </div>
       ))}
+      {/* show how: a faint stone glides from the next stone into its spot */}
+      {guide && (
+        <div className="absolute pointer-events-none gw-guide" aria-hidden="true" style={{
+          left: guide.from.x - 48, top: guide.from.y - 44, zIndex: 1990, opacity: 0.9,
+          ['--dx' as string]: `${guide.to.x - guide.from.x}px`, ['--dy' as string]: `${guide.to.y - guide.from.y}px`,
+        }}>
+          <span style={{ display: 'block', opacity: 0.55 }}><Stone v={0} /></span>
+        </div>
+      )}
+      {splash && (
+        <div key={splash.n} className="absolute pointer-events-none" aria-hidden="true" style={{ left: splash.x - 60, top: splash.y - 80, zIndex: 1600 }}>
+          <span className="block gw-splash"><Splash /></span>
+          {splash.fish && !reduced && <span className="absolute block gw-fish" style={{ left: -10, top: 30 }}><Fish /></span>}
+        </div>
+      )}
+      {/* the bouncing arrow over what to tap next */}
+      {arrowAt && !freeze && (
+        <div className="absolute pointer-events-none" aria-hidden="true" data-next-arrow="" style={{ left: arrowAt.x - 30, top: arrowAt.y - 70, zIndex: 2500 }}>
+          <NextArrow />
+        </div>
+      )}
       {stones.map((s, i) => (
         <DragThing key={i} x={s.x} y={s.y + 20} w={96} h={64} label={s.slot !== null ? 'Stepping stone in the stream' : 'Stepping stone'}
           glide={s.drag ? 0 : 350} dragging={s.drag} disabled={!bridgeActive || s.slot !== null}
@@ -784,8 +855,8 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
           onTap={from => {
             touch();
             if (!bridgeActive) { if (!watered) say('noel', 'Let\'s wake up Sunny first!'); return; }
-            if (from === 'key' || demands.tapToMove) placeStone(i, null, 'tap');
-            else { setWiggle('stones'); later(1400, () => setWiggle(null)); say('noel', 'Hold a stone and slide it into a glowing spot!'); }
+            void from;
+            placeStone(i, null, 'tap');
           }}>
           <Stone v={i} />
         </DragThing>
@@ -803,13 +874,14 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
       </Thing>
 
       {LADYBUGS.filter(l => !ladybugs.includes(l.id)).map(l => (
-        <Thing key={l.id} x={l.x} y={l.y + 30} w={40} h={34} label="Ladybug" z={l.id === 'flowers' ? 900 : 700} onTap={() => findLadybug(l.id, l)}>
+        <Thing key={l.id} x={l.x} y={l.y + 30} w={40} h={34} label="Ladybug" z={l.id === 'flowers' ? 900 : l.id === 'birdhouse' ? 600 : 700} onTap={() => findLadybug(l.id, l)}>
           <span className="block gw-crawl"><Ladybug /></span>
         </Thing>
       ))}
 
       {BUSHES.slice(0, demands.spots).map((b, i) => (
         <Thing key={i} x={b.x} y={b.y} w={190} h={140} label={searched.includes(i) ? 'Bush, already searched' : 'Bush'}
+          className={searchActive && !searched.includes(i) ? 'gw-lookme' : ''}
           onTap={() => searchBush(i)}>
           {/* the star ball peeking out of its bush */}
           {i === ballSpot && !found && (
@@ -836,6 +908,8 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
       <WorldKailia b={k} />
       <WorldPet b={p} art={pet.art} name={pet.name}
         label={stepNow?.id === 'give' ? `Give the star ball to ${pet.name}` : stepNow?.id === 'notice' ? `Help ${pet.name}` : `Tickle ${pet.name}`}
+        // while looking in the bushes the friend never catches a tap meant for a bush
+        passThrough={searchActive}
         onTap={tapPet} />
 
       {/* the star ball, wherever it is */}
