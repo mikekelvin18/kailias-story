@@ -135,6 +135,14 @@ const TEMPLATES = [
   '{small} more to go!',
   '{letter}!',
   'Which word starts with {letter}?',
+  // Kailia's Garden (components/world/garden, lib/world/quest.ts)
+  '{pet} looks sad.',
+  'Tap {pet} to help!',
+  "Let's help {pet} first!",
+  'Look where {pet} is sniffing!',
+  'Tap {pet} to give it back.',
+  'Tap {pet} to give back the star ball.',
+  'Want to throw the ball for {pet}?',
 ];
 
 export function dynamicLines() {

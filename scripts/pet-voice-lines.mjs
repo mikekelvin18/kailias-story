@@ -58,6 +58,10 @@ for (const [id, pet] of Object.entries(PETS)) {
     ...range(1, 30).map(n => `Level ${n} done!`),
     'Smell the flower.', 'Blow out the candle.', 'Breathe in.', 'Breathe out.', 'Hold.',
     ...pet.extra,
+    // Kailia's Garden: the friend's own lines in The Lost Star Ball
+    'Oh no! My star ball is gone!', "I smell it! It's hiding in a bush somewhere.",
+    'My star ball! Thank you, thank you!', "Throw my star ball! I'll fetch it!",
+    "A butterfly! Not my ball… let's keep looking.", 'Hello, snail! My ball must be somewhere else.',
   ];
   filled.forEach(l => sentences(l).forEach(x => found.add(x)));
   const lines = [...found].sort();

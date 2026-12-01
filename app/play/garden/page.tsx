@@ -15,7 +15,8 @@ import { useGameFit } from '@/hooks/useGameFit';
 import { useRouter } from 'next/navigation';
 import GardenGame from '@/components/world/garden/GardenGame';
 import { applyA11y, loadA11y, saveA11y } from '@/lib/accessibility';
-import { awardStarlight, COMPANIONS, getFocusCompanion, loadRewards, unlockedCompanions } from '@/lib/rewards';
+import { awardStarlight } from '@/lib/rewards';
+import { pickPlayPet } from '@/components/games/playPet';
 import { useTestTapMode } from '@/hooks/useTestTapMode';
 import { demandsFor, type ChallengeChoice, type GrownUpSettings, type HintChoice } from '@/lib/world/demands';
 import type { Demands, PetInfo, WorldEvent } from '@/lib/world/events';
@@ -28,11 +29,10 @@ import { INK, PALETTE as P } from '@/lib/world/artBible';
 const QUEST = LOST_STAR_BALL;
 const LADYBUG_STARLIGHT = 3;
 
-/** the friend who joins: the one picked as focus, else the newest unlocked, else Flick */
+/** the friend who joins: the same friend as in every game and the daily
+    pet (practice focus, else the sign-up buddy, else the newest, else Flick) */
 function pickPet(): PetInfo {
-  const focus = getFocusCompanion();
-  const unlocked = unlockedCompanions(loadRewards().starlight);
-  const c = COMPANIONS.find(x => x.name === focus) ?? unlocked.at(-1) ?? COMPANIONS.find(x => x.name === 'Flick')!;
+  const c = pickPlayPet();
   return { name: c.name, art: c.art, kind: c.kind };
 }
 

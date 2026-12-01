@@ -30,7 +30,7 @@ function literals(file, src) {
   return out;
 }
 
-const ROOTS = ['app/play', 'app/story', 'components/NoelHello.tsx', 'components/friends', 'components/carepet', 'components/world', 'components/games', 'lib/petTasks.ts', 'lib/companionTrails.ts', 'lib/dragonBridgePlan.ts'];
+const ROOTS = ['app/play', 'app/story', 'components/NoelHello.tsx', 'components/friends', 'components/carepet', 'components/world', 'components/games', 'lib/petTasks.ts', 'lib/companionTrails.ts', 'lib/dragonBridgePlan.ts', 'lib/world/quest.ts'];
 
 function walk(p, out = []) {
   const st = statSync(p);
@@ -56,7 +56,7 @@ const EXTRA = ['Fair and square!', 'Yum!', 'Hi!', 'Look!', 'Your turn!', 'Listen
   "One more day and I'll grow!", 'Mmm, thank you!', "We'll trace another one tomorrow.", "That's okay!",
   'We can try it again another day.', 'Thank you for playing with me!', 'Look, I grew bigger!', "Wow, I'm all grown up!",
   'I missed you!', 'Big hug!', 'Look, a magic egg!', 'Something is wiggling inside.', 'The magic egg is wiggling!',
-  'Onward!', 'A Magic Map.', 'The flag is close!', 'The flag needs more friends!', 'What happens next?', 'Keep going!', 'Psst!'];
+  'What a good friend you are!', 'You found it!', 'Onward!', 'A Magic Map.', 'The flag is close!', 'The flag needs more friends!', 'What happens next?', 'Keep going!', 'Psst!'];
 
 /** The fixed sentences of a bit of JSX with {changing} parts in it. Text
     shown only sometimes ({x && <>Tonight is tricky…</>}) counts as fixed. */

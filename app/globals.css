@@ -849,10 +849,22 @@ button:active {
 .gw-crawl { animation: gw-crawl 3.2s ease-in-out infinite; }
 @keyframes gw-slot { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 .gw-slot { animation: gw-slot 1.6s ease-in-out infinite; }
+@keyframes gw-slot-next { 0%, 100% { opacity: 0.75; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.12); } }
+.gw-slot-next { animation: gw-slot-next 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes gw-arrow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+.gw-arrow { animation: gw-arrow 0.9s ease-in-out infinite; filter: drop-shadow(0 4px 0 rgba(59,36,22,0.25)); }
+@keyframes gw-lookme { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255,226,122,0)); } 50% { filter: drop-shadow(0 0 14px rgba(255,236,150,0.95)); } }
+.gw-lookme > span { animation: gw-lookme 1.8s ease-in-out infinite; }
+@keyframes gw-guide { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 0.9; } 70% { transform: translate(var(--dx), var(--dy)); opacity: 0.9; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.gw-guide { animation: gw-guide 2.2s ease-in-out infinite; }
+@keyframes gw-fish { 0% { transform: translate(0, 30px) rotate(40deg); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(40px, -90px) rotate(-10deg); } 100% { transform: translate(80px, 30px) rotate(-60deg); opacity: 0; } }
+.gw-fish { animation: gw-fish 1.2s ease-in-out forwards; }
+@keyframes gw-splash { 0% { transform: scale(0.3, 0.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.2, 1.1) translateY(-14px); opacity: 0; } }
+.gw-splash { animation: gw-splash 0.7s ease-out forwards; transform-origin: 50% 100%; }
 @keyframes gw-say { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .gw-say { animation: gw-say 0.3s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .gw-ripple, .gw-petwalk, .gw-sniff, .gw-drip, .gw-zzz, .gw-flap, .gw-breathe, .gw-crawl, .gw-slot { animation: none; }
+  .gw-ripple, .gw-petwalk, .gw-sniff, .gw-drip, .gw-zzz, .gw-flap, .gw-breathe, .gw-crawl, .gw-slot, .gw-slot-next, .gw-arrow, .gw-lookme > span, .gw-guide, .gw-fish, .gw-splash { animation: none; }
 }
 
 /* ── Game frame (components/games/GameFrame.tsx) ──
@@ -1413,3 +1425,19 @@ html:has([data-play-field]), html:has([data-play-field]) body { overscroll-behav
   [data-map-page] > [data-map-col] { height: auto; min-height: 100%; }
   [data-map-col] > [data-map-main] { flex: 0 0 auto; height: min(600px, 130vw, 66dvh); min-height: 400px; }
 }
+
+/* Kailia's house on the map: a soft bounce every few seconds, smoke, a glowing window */
+@keyframes home-bounce {
+  0%, 62%, 100% { transform: translateY(0) scale(1, 1); }
+  68% { transform: translateY(0) scale(1.08, 0.9); }
+  76% { transform: translateY(-14%) scale(0.94, 1.08); }
+  86% { transform: translateY(0) scale(1.05, 0.95); }
+  92% { transform: translateY(0) scale(0.99, 1.01); }
+}
+.home-bounce { animation: home-bounce 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes home-smoke { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translate(10px, -26px) scale(1.4); opacity: 0; } }
+.home-smoke { animation: home-smoke 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes home-window { 0%, 100% { fill: #FFE08A; } 50% { fill: #FFF4C2; } }
+.home-window { animation: home-window 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .home-bounce, .home-smoke, .home-window { animation: none; } }
+html[data-reduced-motion="true"] .home-bounce, html[data-reduced-motion="true"] .home-smoke, html[data-reduced-motion="true"] .home-window { animation: none; }
