@@ -99,7 +99,7 @@ export interface HomeState {
 // ── Levels: forever ──
 /** stars needed to reach `level` (level 1 needs 0). Grows gently, never ends. */
 export function starsFor(level: number): number {
-  return Math.round(12 * (level - 1) * (level + 2) / 2);
+  return Math.round(20 * (level - 1) * (level + 2) / 2);
 }
 export function homeLevel(stars: number): number {
   let l = 1;
@@ -157,11 +157,16 @@ export function stageOf(p: Plot, now: number): Stage {
 const add = <K extends string>(m: Partial<Record<K, number>>, k: K, n: number) => ({ ...m, [k]: Math.max(0, (m[k] ?? 0) + n) });
 const gain = (s: HomeState, n: number): HomeState => ({ ...s, stars: s.stars + n });
 
-/** keeps the number of beds in step with the level */
+/** keeps the beds in step with the level, and gives two seeds of every
+    plant the moment it opens (so a new plant can always be grown) */
 export function settle(s: HomeState): HomeState {
-  const want = plotCount(homeLevel(s.stars));
-  if (s.plots.length >= want) return s;
-  return { ...s, plots: [...s.plots, ...Array.from({ length: want - s.plots.length }, emptyPlot)] };
+  const level = homeLevel(s.stars);
+  const want = plotCount(level);
+  let out = s;
+  if (s.plots.length < want) out = { ...out, plots: [...s.plots, ...Array.from({ length: want - s.plots.length }, emptyPlot)] };
+  const gifts = cropsAt(level).filter(c => out.seeds[c] === undefined);
+  if (gifts.length) { let seeds = out.seeds; for (const c of gifts) seeds = add(seeds, c, 2); out = { ...out, seeds }; }
+  return out;
 }
 
 export function plant(s: HomeState, i: number, crop: CropId, now: number): HomeState {
@@ -238,7 +243,10 @@ export function nextWish(s: HomeState, slot: number): Wish {
   const t = s.wishesGranted * 3 + slot;
   // every third wish is a dish, once cooking is open; the rest ask for crops
   if (t % 3 === 2 && dishes.length) return { kind: 'dish', dish: dishes[(t * 5 + level) % dishes.length].id };
-  const crop = crops[(t * 7 + level) % crops.length];
+  // ask for a crop the child can grow right now (seeds, growing or picked)
+  const can = crops.filter(c => (s.seeds[c] ?? 0) > 0 || (s.basket[c] ?? 0) > 0 || s.plots.some(p => p.crop === c));
+  const pool = can.length ? can : crops;
+  const crop = pool[(t * 7 + level) % pool.length];
   return { kind: 'crop', crop, n: 1 + ((t + level) % Math.min(3, 1 + Math.floor(level / 2) + 1)) };
 }
 export function canGrant(s: HomeState, w: Wish): boolean {
@@ -258,13 +266,14 @@ export function grantWish(s: HomeState, slot: number): HomeState {
 // ── Seeds from adventures ──
 /** every game level reached anywhere in the app earns one seed packet */
 export function claimGameSeeds(s: HomeState, levelsReached: number): { s: HomeState; got: number } {
-  const got = Math.max(0, levelsReached - s.gameSeedsClaimed);
+  // a long-time player gets a generous first handful, not hundreds at once
+  const got = Math.min(12, Math.max(0, levelsReached - s.gameSeedsClaimed));
   if (!got) return { s, got: 0 };
   const level = homeLevel(s.stars);
   const crops = cropsAt(level);
   let seeds = s.seeds;
   for (let k = 0; k < got; k++) seeds = add(seeds, crops[(s.gameSeedsClaimed + k) % crops.length], 1);
-  return { s: { ...s, seeds, gameSeedsClaimed: levelsReached }, got };
+  return { s: { ...s, seeds, gameSeedsClaimed: Math.max(s.gameSeedsClaimed, levelsReached) }, got };
 }
 
 /** what a new level brings, for the level-up card */
@@ -287,4 +296,22 @@ export function readHome(raw: unknown, now: number): HomeState {
     wishes: Array.isArray(r.wishes) && r.wishes.length === 3 ? r.wishes : base.wishes,
   };
   return settle(s);
+}
+
+/** a garden mid-way, for the preview links and the robot checks: something
+    ripe, something thirsty, something growing, a weed, and a full basket */
+export function demoHome(now: number): HomeState {
+  const s = freshHome(now);
+  const min = 60_000;
+  s.stars = starsFor(2) + 6;
+  s.plots = Array.from({ length: plotCount(homeLevel(s.stars)) }, emptyPlot);
+  s.plots[0] = { crop: 'carrot', plantedAt: now - 10 * min, wateredAt: now - 10 * min, weed: false };
+  s.plots[1] = { crop: 'strawberry', plantedAt: now - 10 * min, wateredAt: now - 10 * min, weed: false };
+  s.plots[2] = { crop: 'tomato', plantedAt: now - min, wateredAt: 0, weed: false };
+  s.plots[3] = { crop: 'tomato', plantedAt: now - 3 * min, wateredAt: now - 2.5 * min, weed: false };
+  s.plots[4] = { ...emptyPlot(), weed: true };
+  s.seeds = { carrot: 3, strawberry: 2, tomato: 2 };
+  s.basket = { carrot: 2, strawberry: 1, tomato: 1 };
+  s.wishes = [{ kind: 'crop', crop: 'carrot', n: 2 }, { kind: 'dish', dish: 'berry-bowl' }, { kind: 'crop', crop: 'tomato', n: 2 }];
+  return s;
 }

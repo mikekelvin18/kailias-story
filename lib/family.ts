@@ -406,6 +406,7 @@ export function childDataInventory(): DataSection[] {
       `Kailia's Garden quest: ${g.quest?.complete ? 'finished' : g.quest?.done?.length ? `${g.quest.done.length} step(s) done` : 'not started'}${g.finished ? ` (finished ${g.finished} time(s))` : ''}`,
       `Ladybugs found: ${g.ladybugs?.length ?? 0}, stickers: ${(g.stickers ?? []).join(', ') || 'none'}`,
       `Grown-up settings: challenge ${world.grownUp?.challenge ?? 'auto'}, hints ${world.grownUp?.hints ?? 'auto'}, tap to move ${world.grownUp?.tapToMove ? 'on' : 'off'}`,
+      ...(world.home ? [`Kailia's Home: ${world.home.stars ?? 0} home stars, ${(world.home.plots ?? []).filter((p: { crop?: string | null }) => p?.crop).length} beds planted, ${world.home.wishesGranted ?? 0} wishes granted`] : []),
     ]});
   }
 

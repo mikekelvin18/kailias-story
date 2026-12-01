@@ -56,7 +56,7 @@ const EXTRA = ['Fair and square!', 'Yum!', 'Hi!', 'Look!', 'Your turn!', 'Listen
   "One more day and I'll grow!", 'Mmm, thank you!', "We'll trace another one tomorrow.", "That's okay!",
   'We can try it again another day.', 'Thank you for playing with me!', 'Look, I grew bigger!', "Wow, I'm all grown up!",
   'I missed you!', 'Big hug!', 'Look, a magic egg!', 'Something is wiggling inside.', 'The magic egg is wiggling!',
-  'What a good friend you are!', 'You found it!', 'Onward!', 'A Magic Map.', 'The flag is close!', 'The flag needs more friends!', 'What happens next?', 'Keep going!', 'Psst!'];
+  'What a good friend you are!', 'You found it!', "Let's fill the bowl!", 'Onward!', 'A Magic Map.', 'The flag is close!', 'The flag needs more friends!', 'What happens next?', 'Keep going!', 'Psst!'];
 
 /** The fixed sentences of a bit of JSX with {changing} parts in it. Text
     shown only sometimes ({x && <>Tonight is tricky…</>}) counts as fixed. */
@@ -146,7 +146,7 @@ for (const m of readFileSync('app/play/reading/page.tsx', 'utf8').matchAll(/(?:c
 // the picture riddles' answers too: pq('Who says moo?', 'cow', [...])
 for (const m of readFileSync('app/play/reading/page.tsx', 'utf8').matchAll(/pq\('[^']*',\s*'([^']+)'/g)) found.add(`That one says ${m[1]}.`);
 // sentences the robot heard Noel say with no recording (scripts/voice-miss-check.mjs)
-if (existsSync('voice/misses.json')) Object.keys(JSON.parse(readFileSync('voice/misses.json', 'utf8'))).forEach(l => sentences(l).forEach(s => found.add(s)));
+if (existsSync('voice/misses.json')) Object.keys(JSON.parse(readFileSync('voice/misses.json', 'utf8'))).filter(l => !l.startsWith('[')).forEach(l => sentences(l).forEach(s => found.add(s)));
 
 const lines = [...found].sort();
 mkdirSync('voice', { recursive: true });

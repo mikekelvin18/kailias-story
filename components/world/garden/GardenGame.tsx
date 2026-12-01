@@ -123,11 +123,13 @@ export interface GardenGameProps {
   onEvent: (e: WorldEvent) => void;
   onPause: () => void;
   onExit: () => void;
+  /** go to Kailia's Home (her house and the garden beds); shown once the quest is done */
+  onHome?: () => void;
 }
 
 type BallMode = 'hidden' | 'held' | 'drag' | 'pet' | 'ground' | 'fly';
 
-export default function GardenGame({ pet, demands, initialQuest, initialLadybugs, rewardStarlight, paused, soundOn, onEvent, onPause, onExit }: GardenGameProps) {
+export default function GardenGame({ pet, demands, initialQuest, initialLadybugs, rewardStarlight, paused, soundOn, onEvent, onPause, onExit, onHome }: GardenGameProps) {
   const reduced = useReducedMotion();
   const { layer: burstLayer, fire } = useBursts();
   const fill = useCallback((t: string) => t.replaceAll('{pet}', pet.name), [pet.name]);
@@ -659,6 +661,11 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
         <HudButton label="Back to the map" onClick={onExit}>
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </HudButton>
+        {onHome && quest.complete && !card && (
+          <HudButton label="Kailia's Home: her garden beds" onClick={onHome}>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke={INK} strokeWidth="2.2" strokeLinejoin="round"><path d="M3 11 L12 3 L21 11" strokeLinecap="round" /><path d="M5 10 V20 H19 V10" fill="#FBE8C8" /><path d="M10 20 V14 H14 V20" fill="#C98B57" /></svg>
+          </HudButton>
+        )}
         <HudButton label="Pause" onClick={onPause}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill={INK}><rect x="6" y="5" width="4.2" height="14" rx="1.6" /><rect x="13.8" y="5" width="4.2" height="14" rx="1.6" /></svg>
         </HudButton>
@@ -726,13 +733,19 @@ export default function GardenGame({ pet, demands, initialQuest, initialLadybugs
               <StarBall size={70} />
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold">{pet.name}&apos;s star ball is home!</h2>
-            <p className="mt-2 text-lg font-semibold">It&apos;s on your treasure shelf now.</p>
+            <p className="mt-2 text-lg font-semibold">It&apos;s on your treasure shelf now. And look: Kailia&apos;s own garden beds are ready!</p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-lg font-extrabold rounded-full px-4 py-1" style={{ background: '#FFF0C8' }}>
               <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l3 7 7.5.6-5.7 5 1.8 7.4L12 18l-6.6 4 1.8-7.4L1.5 9.6 9 9z" fill={P.starGold} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" /></svg>
               {rewardStarlight} starlight
             </p>
             <div className="mt-5 flex flex-col gap-3">
-              <button type="button" className="rounded-full py-3 text-xl font-extrabold" style={{ background: P.starGold, border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, minHeight: 56 }}
+              {onHome && (
+                <button type="button" data-go-home="" className="rounded-full py-3 text-xl font-extrabold" style={{ background: P.starGold, border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, minHeight: 56 }}
+                  onClick={onHome}>
+                  Grow my own garden
+                </button>
+              )}
+              <button type="button" className="rounded-full py-3 text-xl font-extrabold" style={{ background: onHome ? '#FFFFFF' : P.starGold, border: `3px solid ${INK}`, boxShadow: onHome ? 'none' : `0 4px 0 ${INK}`, minHeight: 56 }}
                 onClick={() => { setCard(false); touch(); say('pet', 'Throw my star ball! I\'ll fetch it!'); const { p: pp } = bodiesRef.current; setBall({ mode: 'ground', x: pp.x + pp.facing * 50, y: pp.y + 14 }); }}>
                 Play fetch
               </button>

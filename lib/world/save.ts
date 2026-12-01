@@ -20,12 +20,15 @@ export interface WorldSave {
     finished: number;
   };
   grownUp: GrownUpSettings;
+  /** Kailia's Home: the forever garden (lib/home/engine.ts), null until first visit */
+  home: unknown;
 }
 
 const empty = (): WorldSave => ({
   v: 1,
   garden: { quest: null, ladybugs: [], stickers: [], finished: 0 },
   grownUp: { ...DEFAULT_GROWN_UP },
+  home: null,
 });
 
 export function loadWorld(): WorldSave {

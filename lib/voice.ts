@@ -259,15 +259,13 @@ const clipsReady: Promise<Map<string, string>> = typeof window === 'undefined'
 // ── Voices made by scripts/generate_voices.py ──
 // public/audio/manifest.json lists every pre-made clip by speaker:
 // { "kailia": { "<voiceKey of the sentence>": "kailia/hi-im-kailia-1a2b3c4d.mp3" } }.
-// Kailia speaks only from these; a sentence with no clip yet is read by the
-// device voice, a little higher and quicker, until her clips are made.
+// Kailia speaks only from these; a sentence with no clip yet stays quiet
+// (and is listed for the robot voice check) until it is recorded.
 let audioClips: Record<string, Record<string, string>> | null = null;
-if (typeof window !== 'undefined') {
-  fetch('/audio/manifest.json')
-    .then(r => (r.ok ? r.json() : {}))
-    .then((m: Record<string, Record<string, string>>) => { audioClips = m ?? {}; })
-    .catch(() => { audioClips = {}; });
-}
+const audioReady: Promise<void> = typeof window === 'undefined' ? Promise.resolve() : fetch('/audio/manifest.json')
+  .then(r => (r.ok ? r.json() : {}))
+  .then((m: Record<string, Record<string, string>>) => { audioClips = m ?? {}; })
+  .catch(() => { audioClips = {}; });
 /** Device-voice pitch for Kailia when she has no clip for a sentence. */
 const KAILIA_PITCH = 1.45;
 
@@ -400,8 +398,15 @@ export function say(text: string, opts: SayOptions = {}) {
 
     // Kailia: her own made-ahead clips (public/audio), else the device voice in a kid pitch.
     if (who === 'kailia') {
-      const mine = audioClips?.kailia ?? {};
-      speakParts(parts, parts.map(p => mine[voiceKey(p)] ?? null), '/audio', gen, busy,
+      if (!audioClips) { void audioReady.then(() => { if (gen === generation) say(text, opts); }); return; }
+      const mine = audioClips.kailia ?? {};
+      // Kailia only ever talks in her own recorded voice (Kelvin 2026-11-27:
+      // "Kailia's voice is different"): a sentence with no clip stays quiet
+      // (the bubble still shows it) and is listed for recording.
+      const files = parts.map(p => mine[voiceKey(p)] ?? null);
+      parts.forEach((p, i) => { if (!files[i]) noteMiss(`[Kailia] ${p}`); });
+      if (files.every(f => !f)) { setTalking(false); opts.onDone?.(); return; }
+      speakParts(parts.filter((_, i) => files[i]), files.filter(Boolean), '/audio', gen, busy,
         { ...opts, pitch: opts.pitch ?? KAILIA_PITCH, rate: opts.rate ?? 1 }, 'girl');
       return;
     }
@@ -410,7 +415,10 @@ export function say(text: string, opts: SayOptions = {}) {
       const pet = who;
       const go = (m: Map<string, string>) => {
         if (gen !== generation) return;
-        speakParts(parts, parts.map(p => m.get(voiceKey(p)) ?? null), `/voice/pets/${pet}`, gen, busy,
+        const files = parts.map(p => m.get(voiceKey(p)) ?? null);
+        // a missing recording is listed so the robot check catches it
+        if (m.size) parts.forEach((p, i) => { if (!files[i]) noteMiss(`[${pet}] ${p}`); });
+        speakParts(parts, files, `/voice/pets/${pet}`, gen, busy,
           { ...opts, pitch: opts.pitch ?? PET_VOICES[pet].pitch }, PET_VOICES[pet].girl ? 'girl' : 'boy');
       };
       const m = petManifest(pet);

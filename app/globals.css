@@ -1441,3 +1441,13 @@ html:has([data-play-field]), html:has([data-play-field]) body { overscroll-behav
 .home-window { animation: home-window 3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .home-bounce, .home-smoke, .home-window { animation: none; } }
 html[data-reduced-motion="true"] .home-bounce, html[data-reduced-motion="true"] .home-smoke, html[data-reduced-motion="true"] .home-window { animation: none; }
+
+/* Kailia's Home */
+@keyframes home-weed { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.home-weed { animation: home-weed 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes home-steam { 0% { transform: translateY(0); opacity: 0.9; } 100% { transform: translateY(-14px); opacity: 0.2; } }
+.home-steam { animation: home-steam 0.6s ease-out; }
+@keyframes home-rain { 0% { opacity: 0; transform: translate(-50%, -10px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 40px); } }
+.home-rain { width: 46px; height: 46px; animation: home-rain 0.9s ease-in forwards;
+  background: radial-gradient(circle at 20% 30%, #8FD3F0 4px, transparent 5px), radial-gradient(circle at 60% 10%, #8FD3F0 4px, transparent 5px), radial-gradient(circle at 80% 50%, #8FD3F0 4px, transparent 5px), radial-gradient(circle at 40% 70%, #8FD3F0 4px, transparent 5px); }
+@media (prefers-reduced-motion: reduce) { .home-weed, .home-steam, .home-rain { animation: none; } }

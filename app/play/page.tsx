@@ -117,7 +117,7 @@ const IDLE_LINES = [
 ];
 
 /** where Kailia's house sits on the map (same viewBoxes as the lands) */
-const HOME_SPOT = { portrait: { x: 60, y: 742 }, landscape: { x: 625, y: 330 } };
+const HOME_SPOT = { portrait: { x: 55, y: 372 }, landscape: { x: 622, y: 362 } };
 
 // weakest assessment domain → the land where it can grow
 const DOMAIN_LAND: Record<string, string> = {
@@ -370,7 +370,7 @@ export default function AdventureMap() {
             <Link href="/play/garden" onClick={() => sfx.open()} data-home-house aria-label="Kailia's Home: visit her house and garden"
               className="absolute text-center"
               style={{ left: `calc(50% + (${(h.x / VBW) * 100}% - 50%) * var(--kp-map-s, 1))`, top: `calc(50% + (${(h.y / VBH) * 100}% - 50%) * var(--kp-map-sy, 1) + var(--kp-map-dy, 0px))`, transform: 'translate(-50%, -50%)', width: '22%', zIndex: 2 }}>
-              <span className="relative inline-block home-bounce w-16 sm:w-20 lg:w-24">
+              <span className={`relative inline-block home-bounce ${mode === 'portrait' ? 'w-16 sm:w-20 lg:w-24' : ''}`} style={mode === 'portrait' ? undefined : { width: '38%' }}>
                 <span aria-hidden="true" className="absolute left-1/2 top-1/2 rounded-full pulse"
                   style={{ width: '120%', height: '90%', transform: 'translate(-50%, -40%)', background: 'radial-gradient(circle, rgba(255,226,122,0.55), transparent 70%)' }} />
                 <span className="relative block"><HomeHouse size={96} /></span>

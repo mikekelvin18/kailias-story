@@ -20,7 +20,7 @@ async function listen(page: Page) {
     const w = window as unknown as { __clips: string[]; __spoken: string[] };
     w.__clips = []; w.__spoken = [];
     const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) { w.__clips.push(this.currentSrc || this.src); return play.call(this); };
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) { w.__clips.push(this.src || this.currentSrc); return play.call(this); };
     const speak = speechSynthesis.speak.bind(speechSynthesis);
     speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { if (u.text.trim()) w.__spoken.push(u.text); speak(u); };
   });

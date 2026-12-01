@@ -62,7 +62,7 @@ export async function prepare(page: Page, opts: OpenOpts = {}) {
       w.__clips = []; w.__spoken = [];
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-        w.__clips.push({ t: performance.now(), src: this.currentSrc || this.src, ev: 'play' } as never);
+        w.__clips.push({ t: performance.now(), src: this.src || this.currentSrc, ev: 'play' } as never);
         if (!(this as unknown as { __spied?: boolean }).__spied) {
           (this as unknown as { __spied?: boolean }).__spied = true;
           this.addEventListener('playing', () => w.__clips.push({ t: performance.now(), src: this.currentSrc || this.src, ev: 'playing' } as never));

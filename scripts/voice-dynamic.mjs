@@ -54,6 +54,7 @@ const TEMPLATES = [
   '{pet} will sit by the crystal the song starts on.',
   '{pet} is sitting by the crystal the song starts on.',
   '{pet} shows the way.',
+  'Step into patches of tall grass to meet wild creatures — solve their riddle to catch them, then lead your {few} new friends to the flag!',
   '{pet} is doing a happy dance.',
   '{pet} found where the trail wakes up next.',
   '{pet} looks ready for an adventure today!',
@@ -143,6 +144,8 @@ const TEMPLATES = [
   'Tap {pet} to give it back.',
   'Tap {pet} to give back the star ball.',
   'Want to throw the ball for {pet}?',
+  // Kailia's Home (components/world/home)
+  '{pet} is hungry.',
 ];
 
 export function dynamicLines() {
