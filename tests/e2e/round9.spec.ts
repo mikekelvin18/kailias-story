@@ -247,7 +247,9 @@ test('Jump links: running the check-up from /go/setup keeps a reviewer\'s starli
   expect(before).toBeTruthy();
   await page.goto('/go/setup');
   await page.waitForURL(/\/setup/, { timeout: 30_000 });
+  await page.waitForTimeout(3000);
   await page.waitForLoadState('load');
+  console.log('[setup] landed on', page.url());
   const after = await page.evaluate(() => localStorage.getItem('kailia_rewards_v1::child-jump'));
   expect(after).toBe(before);
   expect(await page.evaluate(() => localStorage.getItem('kailia_adventure_v1::child-jump'))).toBeTruthy();
