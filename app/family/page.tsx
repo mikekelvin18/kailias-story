@@ -661,6 +661,9 @@ function ParentZone() {
             Noel keeps the adventure fun. You stay in charge of the data.
           </p>
         </div>
+        <p data-build-label className={`text-center text-xs mt-3 ${theme.subtitle}`} style={{ opacity: 0.75 }}>
+          Version {process.env.NEXT_PUBLIC_BUILD_LABEL ?? 'local'}
+        </p>
       </div>
       {/* During first-time setup the tabs would only lead off the path
           (none of them open until setup is done), so hide them. */}

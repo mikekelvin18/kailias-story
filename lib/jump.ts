@@ -173,6 +173,8 @@ export interface JumpPlan {
   path: string;            // where to land
   fresh?: boolean;         // no family/child at all (try page)
   noAssessment?: boolean;  // child exists but hasn't done the check-up
+  /** a reviewer's Robin keeps starlight, levels and lands (only the check-up starts over) */
+  keepProgress?: boolean;
   ageMonths: number;
   buddy: string;
   all: boolean;            // every land done + every friend unlocked
@@ -298,7 +300,7 @@ export function planJump(parts: string[], q: Record<string, string | undefined>)
     // Plus on so no level is locked, and the map with nothing popping up
     plan.all = true; plan.scratch = false;
     if (plan.plus === null) plan.plus = true;
-  } else if (what === 'setup') { plan.path = '/setup'; plan.noAssessment = true; plan.scratch = true; }
+  } else if (what === 'setup') { plan.path = '/setup'; plan.noAssessment = true; plan.scratch = true; plan.keepProgress = true; }
   else if (what === 'try') { plan.path = '/try'; plan.fresh = true; plan.scratch = true; }
   else return null;
   // a grown pet is past the free days: give it Plus so it still pops up
@@ -324,6 +326,13 @@ export function applyJump(plan: JumpPlan) {
   // that doesn't need a made-up state of its own: their progress stays.
   const wasReviewer = ls.getItem(REVIEW_MARK) === '1';
   if (plan.review) ls.setItem(REVIEW_MARK, '1');
+  // Round 9 QA: running the check-up from /go/setup reset a reviewer's Robin
+  // to 0 starlight, Lv 1 and locked lands until they went back to /review.
+  // A reviewer's Robin now keeps all progress; only the check-up starts over.
+  if (plan.keepProgress && wasReviewer && (fam?.children ?? []).some(c => c.id === JUMP_CHILD_ID)
+    && ls.getItem(`kailia_assessment_v1::${JUMP_CHILD_ID}`)) {
+    plan.scratch = false;
+  }
   const reviewing = !plan.scratch && (plan.review || wasReviewer);
   const childId = JUMP_CHILD_ID;
   const key = (base: string) => `${base}::${childId}`;
@@ -350,7 +359,11 @@ export function applyJump(plan: JumpPlan) {
     }
   }
   const hasProfile = robinThere && !!ls.getItem(key('kailia_assessment_v1'));
-  if (reviewing && wasReviewer && hasProfile && fam) { reuseReviewProfile(plan, fam, key); return; }
+  if (reviewing && wasReviewer && hasProfile && fam) {
+    reuseReviewProfile(plan, fam, key);
+    if (plan.keepProgress) ls.removeItem(key('kailia_assessment_v1'));
+    return;
+  }
 
   // the test child starts clean
   CHILD_DATA_KEYS.forEach(b => ls.removeItem(key(b)));

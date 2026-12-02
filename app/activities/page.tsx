@@ -19,6 +19,7 @@ import { isPremium } from '@/lib/premium';
 import { FREE } from '@/src/config/pricing';
 import { loadCustomTasks, customTaskAsActivity } from '@/lib/customTasks';
 import BackButton from '@/components/ui/BackButton';
+import { ParentGateModal, grownUpPassed } from '@/components/ParentGate';
 
 // Free preview size for the browsable library (the 3 daily quests above
 // are always free — this only limits how much of the full 69-activity
@@ -127,6 +128,13 @@ export default function ActivityLibraryPage() {
   const [reports, setReports] = useState<{ [id: string]: ReportScore }>({});
   const [streak, setStreak] = useState(0);
   const [showLibrary, setShowLibrary] = useState(false);
+  // Round 9 QA: another age's shelf opens only after the grown-up check,
+  // so a younger sibling can't wander onto baby quests with one tap
+  const [gateFor, setGateFor] = useState<LibraryBand | null>(null);
+  const pickShelf = (b: LibraryBand) => {
+    if (b === detectedBand || grownUpPassed()) { setBand(b); setDomainFilter('all'); return; }
+    setGateFor(b);
+  };
   const [consented, setConsented] = useState(true);
   const [premium, setPremiumState] = useState(false);
   const [customTasks, setCustomTasks] = useState<ReturnType<typeof loadCustomTasks>>([]);
@@ -287,7 +295,7 @@ export default function ActivityLibraryPage() {
                 parent nothing); the child's own shelf is marked */}
             <div className="grid grid-cols-2 gap-2 mb-3">
               {([1, 2, 3, 4] as const).map(b => (
-                <button key={b} data-band-button={b} onClick={() => { setBand(b); setDomainFilter('all'); }}
+                <button key={b} data-band-button={b} onClick={() => pickShelf(b)}
                   className="px-3 py-2 rounded-2xl text-left transition-all"
                   style={band === b
                     ? { background: '#FBBF24', color: '#451a03' }
@@ -298,6 +306,11 @@ export default function ActivityLibraryPage() {
                 </button>
               ))}
             </div>
+            {gateFor !== null && (
+              <ParentGateModal onClose={() => setGateFor(null)}
+                note={`Grown-ups pick which shelf to show. ${BAND_INFO[gateFor].name} is for children ${BAND_INFO[gateFor].ages}.`}
+                onPass={() => { setBand(gateFor); setDomainFilter('all'); setGateFor(null); }} />
+            )}
             {band !== detectedBand && (
               <div data-other-band className="rounded-2xl p-3 mb-3 text-xs font-bold flex items-center gap-2 flex-wrap"
                 style={{ background: 'rgba(253,224,71,0.14)', border: '1.5px solid rgba(253,224,71,0.4)', color: bright ? '#78350F' : '#FEF3C7' }}>

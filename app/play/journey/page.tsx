@@ -331,7 +331,7 @@ export default function JourneyPage() {
   useEffect(() => { playerRef.current = player; }, [player]);
   // what the robot player in tests/ needs to know (does nothing for real players)
   useEffect(() => {
-    testHook('journey', { phase, level, player, path: world?.path, required: world?.required,
+    testHook('journey', { phase, level, player, cols: W, path: world?.path, required: world?.required,
       met: party.filter(p => !p.startsWith(PET_TAG)).length, unsolved: world ? Object.values(world.encounters).filter(e => !e.solved).length : 0 });
   });
   useEffect(() => { phaseRef.current = phase; }, [phase]);
@@ -498,7 +498,16 @@ export default function JourneyPage() {
     const rect = viewportRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left - mapLeft + offsetX;
     const clickY = e.clientY - rect.top + offsetY;
-    walkTo(Math.floor(clickX / T), Math.floor(clickY / T));
+    // Round 9 QA: tapping the flag stopped Kailia one tile short. The flag
+    // is drawn reaching up into the tile above its own, so a tap anywhere on
+    // the flag's picture walks all the way onto the flag tile.
+    const fx = clickX / T, fy = clickY / T;
+    const flag = world?.path[world.path.length - 1];
+    if (flag && fx >= flag.x && fx < flag.x + 1.15 && fy >= flag.y - 0.75 && fy < flag.y + 1) {
+      walkTo(flag.x, flag.y);
+      return;
+    }
+    walkTo(Math.floor(fx), Math.floor(fy));
   }
 
   useEffect(() => {

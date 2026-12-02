@@ -8,6 +8,7 @@ import BigKidLook from '@/components/BigKidLook';
 import SoundStart from '@/components/SoundStart';
 import GameMusic from '@/components/GameMusic';
 import TapToStart from '@/components/TapToStart';
+import ImageRetry from '@/components/ImageRetry';
 
 // A big, round, bouncy display font — reads as a kids' storybook/game
 // instead of a generic system font, for every bit of on-screen text.
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`h-full ${baloo.variable}`}>
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider />
+        <ImageRetry />
         <PaintKit />
         <BigKidLook />
         <SoundStart />

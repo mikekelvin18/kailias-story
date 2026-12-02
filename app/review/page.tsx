@@ -25,7 +25,7 @@ const START: Item[] = [
   { href: '/go/map', label: 'The map on day one (starts fresh)', note: 'Only the first land open, like a brand new player.' },
   { href: '/go/try', label: 'Try one game with no account (starts fresh)', note: 'The try-before-sign-up path.' },
   { href: '/review/ages', label: 'Games by age band', note: 'Every game’s settings and starting level for under 3s, 3–4, 5–6, 7–8 and 9–12, side by side.' },
-  { href: '/go/setup', label: 'First check-up (starts fresh)', note: 'The placement games a new child plays (signup already done).' },
+  { href: '/go/setup', label: 'First check-up (starts over)', note: 'The placement games a new child plays (signup already done). Robin keeps starlight, levels and lands.' },
 ];
 
 const PET: Item[] = [
@@ -175,6 +175,7 @@ export default async function ReviewGuide() {
             <li>Children never see scores, timers or a paywall. Results and plans are on grown-up pages only.</li>
             <li>Sound is on. Most lines are read aloud by Noel the panda.</li>
             <li>This is a test build. The real public site does not have these links.</li>
+            <li data-build-label>Build: <b>{process.env.NEXT_PUBLIC_BUILD_LABEL ?? 'local'}</b> (say this in your report so we know which version you tested).</li>
           </ul>
         </section>
       </div>
