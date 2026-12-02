@@ -2,7 +2,7 @@
 
 import { buzzGood } from '@/lib/haptics';
 import Link from 'next/link';
-import { useEffect, useRef, useState, useCallback, useMemo, memo } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, memo } from 'react';
 import PandaSprite from '@/components/characters/PandaSprite';
 import SkillIntro from '@/components/SkillIntro';
 import { GameBackdrop, GameFinish, GameIntro, GOLD, PlayButton, SoftButton, GoArrow } from '@/components/games/GameFrame';
@@ -237,17 +237,19 @@ export default function FireflyCatchPage() {
     consecMissRef.current = 0;
     lastCatchRef.current = performance.now();
 
-    const flies: Firefly[] = Array.from({ length: round.count }, (_, i) => {
+    // spread out: no firefly starts on top of another (Kelvin 2026-12-02
+    // saw two drawn as one doubled bug)
+    const flies: Firefly[] = [];
+    for (let i = 0; i < round.count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      return {
-        id: idx * 100 + i,
-        x: round.r + 12 + Math.random() * (w - 2 * (round.r + 12)),
-        y: round.r + 12 + Math.random() * (h - 170 - round.r),
-        vx: Math.cos(angle) * round.speed,
-        vy: Math.sin(angle) * round.speed,
-        caught: false,
-      };
-    });
+      let x = 0, y = 0;
+      for (let tries = 0; tries < 30; tries++) {
+        x = round.r + 12 + Math.random() * (w - 2 * (round.r + 12));
+        y = round.r + 12 + Math.random() * (h - 170 - round.r);
+        if (flies.every(o => Math.hypot(o.x - x, o.y - y) > round.r * 2.6)) break;
+      }
+      flies.push({ id: idx * 100 + i, x, y, vx: Math.cos(angle) * round.speed, vy: Math.sin(angle) * round.speed, caught: false });
+    }
 
     setCfg(round);
     setHintId(null);
@@ -263,12 +265,24 @@ export default function FireflyCatchPage() {
     setPhase('playing');
   }, [tuning, level, ROUNDS, fit.look]);
 
+  // The first round waits until the play area is really on screen, so the
+  // fireflies are placed in its true size from the start (before, they were
+  // placed in a guessed 360×480 box and then stretched, and for a moment the
+  // drawing and the taps could disagree: Kelvin 2026-12-02, Lv 11).
+  const [pendingStart, setPendingStart] = useState(false);
   function startGame() {
     metricsRef.current = { tapOffsets: [], catchMs: [], misses: 0, dragRatios: [], dropOffsets: [], startedAt: Date.now() };
     setTotalCaught(0);
     sfx.round();
-    startRound(0);
+    setFireflies([]);
+    setPendingStart(true);
+    setPhase('playing');
   }
+  useLayoutEffect(() => {
+    if (!pendingStart || phase !== 'playing' || !areaRef.current) return;
+    setPendingStart(false);
+    startRound(0);
+  }, [pendingStart, phase, startRound]);
 
   // The play area is sized to fit the screen (a phone turned sideways makes
   // it shorter), and the first round starts before it is on screen. Keep the
@@ -303,6 +317,18 @@ export default function FireflyCatchPage() {
       setFireflies(prev => prev.map(f => {
         if (f.caught) return f;
         let { vx, vy } = f;
+        // two fireflies that drift together gently push apart, so they
+        // never sit on top of each other looking like one doubled bug
+        for (const o of prev) {
+          if (o === f || o.caught) continue;
+          const dx = f.x - o.x, dy = f.y - o.y, dist = Math.hypot(dx, dy);
+          if (dist < cfg.r * 2.2) {
+            const sp = Math.hypot(vx, vy) || cfg.speed || 1;
+            const ux = dist ? dx / dist : 1, uy = dist ? dy / dist : 0;
+            vx = ux * sp; vy = uy * sp;
+            break;
+          }
+        }
         if (cfg.jitter && Math.random() < 0.02) {
           vx += (Math.random() - 0.5) * cfg.jitter;
           vy += (Math.random() - 0.5) * cfg.jitter;
@@ -477,9 +503,20 @@ export default function FireflyCatchPage() {
     let best: Firefly | null = null;
     let bestDist = Infinity;
     const recent = trailRef.current.filter(t => performance.now() - t.at <= 450);
+    // Kelvin 2026-12-02 (Lv 11, tablet): tapping right on a firefly did
+    // nothing. Where each firefly is DRAWN right now is measured too, so a
+    // tap on what the child sees always counts, even when the drawing and
+    // the game's numbers drift apart for a moment on a busy device.
+    const drawnAt = new Map<number, { x: number; y: number }>();
+    flyEls.current.forEach((el, id) => {
+      const r = el.getBoundingClientRect();
+      if (r.width) drawnAt.set(id, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    });
     for (const f of fireflies) {
       if (f.caught) continue;
       let d = Math.hypot(f.x - x, f.y - y);
+      const seen = drawnAt.get(f.id);
+      if (seen) d = Math.min(d, Math.hypot(seen.x - e.clientX, seen.y - e.clientY));
       for (const t of recent) {
         const p = t.pts.get(f.id);
         if (p) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
@@ -598,7 +635,7 @@ export default function FireflyCatchPage() {
                 Oh no — <strong>Kailia&apos;s lantern went dark</strong> on the forest trail!
               </p>
               <p>
-                Noel says the <strong>fireflies</strong> can light it again. Catch them with your finger, gently!
+                I know the <strong>fireflies</strong> can light it again! Catch them with your finger, gently!
               </p></>}
               extras={<div className="flex items-end justify-center gap-3"><Lantern glow={0} size={58} /></div>}
               levels={<LevelPath gameId="firefly-catch" level={level} onPick={setLevel} startLevel={fit.startLevel} />}

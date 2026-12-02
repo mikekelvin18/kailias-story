@@ -151,6 +151,15 @@ export default function NoelVoice() {
 
     const scan = () => {
       pending = null;
+      // The card Noel was reading closed (the child tapped Start): stop its
+      // story at once, even when the game's own first bubble shows up in the
+      // same moment. (Kelvin, 2026-12-02: the intro kept talking under the
+      // game, because the game's short first line did not cut it off.)
+      if (current && (!onScreen(current) || !current.matches(SELECTOR))) {
+        current = null;
+        markRange(null);
+        hushOwn(OWNER);
+      }
       let next: { el: Element; words: string } | null = null;
       document.querySelectorAll(SELECTOR).forEach(el => {
         if (!onScreen(el)) return;
@@ -166,13 +175,6 @@ export default function NoelVoice() {
           const ranges = sentenceRanges(el, splitSentences(words));
           sayLine(words, { owner: OWNER, onSentence: i => markRange(ranges[i] ?? null), onDone: () => markRange(null) });
         }
-      } else if (current && (!onScreen(current) || !current.matches(SELECTOR))) {
-        // the story card closed (the game started) or the bubble went quiet:
-        // stop mid-sentence instead of talking over the game, but only our
-        // own line: if the game already started its first line, let it finish
-        current = null;
-        markRange(null);
-        hushOwn(OWNER);
       }
     };
     // games re-draw many times a second; look at most a few times a second

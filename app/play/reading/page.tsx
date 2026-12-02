@@ -145,7 +145,7 @@ const BANKS: ReadingQ[][] = [
     { visual: '"Kailia felt NERVOUS before the show."', prompt: 'How did Kailia feel?', choices: ['happy', 'nervous', 'angry', 'bored'], answer: 'nervous' },
     { visual: '"Every morning, she plays piano."', prompt: 'How often does she play?', choices: ['never', 'once', 'every day', 'every year'], answer: 'every day' },
     { visual: '"The chef made a yummy soup."', prompt: 'What did the chef do?', choices: ['ate soup', 'cooked soup', 'sold soup', 'spilled soup'], answer: 'cooked soup' },
-    { visual: '"Noel hid UNDER the big leaf."', prompt: 'Where did Noel hide?', choices: ['on top', 'under', 'behind', 'inside'], answer: 'under' },
+    { visual: '"Kailia hid UNDER the big leaf."', prompt: 'Where did Kailia hide?', choices: ['on top', 'under', 'behind', 'inside'], answer: 'under' },
   ],
   // Chapter 5+: vocabulary and ideas (about 8–12 years)
   [
@@ -399,7 +399,7 @@ export default function WordWizardPage() {
               pet={pet}
               story={<><p>
                 {levelStory(PATHS, 'word-wizard', level)} Uh-oh! The signposts&apos; words <strong>floated away</strong> as balloons!{' '}
-                {preReader && bankFor(level) === 0 ? 'Listen to Noel and tap the right picture balloon to bring it home.' : 'Tap the balloon with the right word to bring it home.'}
+                {preReader && bankFor(level) === 0 ? 'Listen to my word and tap the right picture balloon to bring it home.' : 'Tap the balloon with the right word to bring it home.'}
               </p></>}
               levels={<LevelPath gameId="word-wizard" level={level} onPick={setLevel} startLevel={startLevel} />}
               startLabel={<>Play level {level}</>}

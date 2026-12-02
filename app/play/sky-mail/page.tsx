@@ -631,7 +631,7 @@ export default function SkyMailPage() {
               title="Sky Mail"
               theme={{ bg: 'radial-gradient(130% 85% at 50% 0%, #38BDF8 0%, #0369a1 55%, #1e3a8a 100%)', accent: '#38BDF8', accent2: '#4F46E5' }}
               pet={pet}
-              story={<p>The wind stole Noel&apos;s letters over Owl&apos;s Tower! Swipe each one into the right mailbox.</p>}
+              story={<p>The wind stole my letters over Owl&apos;s Tower! Swipe each one into the right mailbox.</p>}
               extras={<>
                 {/* Muse round 7: on arrival a computer screen showed only Noel's words
                     and the play controls (the mailbags faded in 1.5 s later, below

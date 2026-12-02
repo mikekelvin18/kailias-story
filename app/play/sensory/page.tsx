@@ -403,7 +403,7 @@ export default function SenseExplorerPage() {
               theme={{ bg: 'radial-gradient(130% 85% at 50% 0%, #0e7490 0%, #164e63 50%, #083344 100%)', accent: '#2DD4BF', accent2: '#0D9488' }}
               pet={pet}
               story={<><p>
-                Little things are floating in glowing bubbles in the caves! Catch the ones Noel asks for, and spot the
+                Little things are floating in glowing bubbles in the caves! Catch the ones I ask for, and spot the
                 crystal that&apos;s <strong>a tiny bit different</strong>.
               </p></>}
               levels={<LevelPath gameId="sense-explorer" level={level} onPick={setLevel} startLevel={fit.startLevel} />}

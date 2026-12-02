@@ -111,6 +111,13 @@ for (const size of SIZES) {
 
 test('the map shows Kailia\'s house, and it opens her home', async ({ page }) => {
   await seedFamily(page);
+  // the friend's once-a-day pet moment can pop up over the map first; a
+  // child closes it (Escape / the X), then taps the house
+  const pet = page.getByRole('dialog', { name: 'Your pet friend' });
+  await page.addLocatorHandler(pet, async () => {
+    await page.keyboard.press('Escape');
+    await expect(pet).toHaveCount(0);
+  });
   await page.goto('/play');
   const house = page.locator('[data-home-house]:visible').first();
   await expect(house).toBeVisible({ timeout: 30_000 });
