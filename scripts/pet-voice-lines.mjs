@@ -66,6 +66,11 @@ for (const [id, pet] of Object.entries(PETS)) {
     "I'm full! Thank you!", 'Mmm, thank you!',
   ];
   filled.forEach(l => sentences(l).forEach(x => found.add(x)));
+  // the step names in the pet's on-screen step games (lib/petTasks.ts,
+  // game: { type: 'steps' }), which the friend reads as each one is ticked
+  for (const m of readFileSync('lib/petTasks.ts', 'utf8').matchAll(/steps: \[([^\]]*)\]/g)) {
+    for (const q of m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) found.add(q[1].replace(/\\'/g, "'"));
+  }
   // sentences the voice robot heard this friend say with no recording
   // (scripts/voice-miss-check.mjs writes them as "[shelly] ...")
   if (existsSync('voice/misses.json')) {
