@@ -95,6 +95,8 @@ test('Reef Explorer: sea friends never swim stacked on top of each other (uprigh
       for (const k of stacked) { runs[k] = (runs[k] ?? 0) + 1; longest = Math.max(longest, runs[k]); }
       await page.waitForTimeout(200);
     }
-    expect(longest * 0.2, `phone ${size.name}: two sea friends stayed stacked for ${longest * 0.2}s`).toBeLessThanOrEqual(0.6);
+    // counted in 0.2 s looks (3 looks = 0.6 s): compare whole looks, since
+    // 3 × 0.2 is 0.6000000000000001 in floating point and failed a 0.6 s run
+    expect(longest, `phone ${size.name}: two sea friends stayed stacked for ${(longest * 0.2).toFixed(1)}s`).toBeLessThanOrEqual(3);
   }
 });
