@@ -87,8 +87,8 @@ const TEMPLATES = [
   'Trace {shape} carefully!',
   '{shape} shines again!',
   // hide and seek
-  'Find Noel and the {treasure}!',
-  "Ooh, close — that's a {lookalike}, not Noel!",
+  'Find me and the {treasure}!',
+  "Ooh, close — that's a {lookalike}, not me!",
   'A {one}!',
   // the journey
   'Welcome to the {biome}!',

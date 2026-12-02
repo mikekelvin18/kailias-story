@@ -51,40 +51,40 @@ const C = (critter: SpeciesKey): CrowdDef => ({ critter });
 const SCENES: SceneDef[] = [
   {
     name: 'The Forest Party', world: 'forest',
-    story: 'The forest creatures threw a berry party — but Noel wandered off for a nap! Find him peeking out from behind a bush… and his 3 bamboo snacks!',
+    story: 'The forest creatures threw a berry party — but I wandered off for a nap! Find me peeking out from behind a bush… and my 3 bamboo snacks!',
     more: [
-      'Noel is playing hide and seek with the forest friends, and he is really good at it! Find him… and the 3 bamboo snacks he packed!',
-      'Noel promised to share his bamboo at the picnic, but he dozed off somewhere in the woods! Find him and his 3 bamboo snacks!',
+      "I'm playing hide and seek with the forest friends, and I'm really good at it! Find me… and the 3 bamboo snacks I packed!",
+      'I promised to share my bamboo at the picnic, but I dozed off somewhere in the woods! Find me and my 3 bamboo snacks!',
     ],
     crowd: [P('pine'), P('tree'), P('mushroom'), C('fox'), C('rabbit'), C('owl'), C('squirrel'), P('flower'), P('leaf'), C('raccoon'), C('koala'), P('strawberry'), P('acorn'), P('bush')],
     treasure: { piece: 'bamboo', count: 3, label: 'bamboo' },
   },
   {
     name: 'The Busy Market', world: 'market',
-    story: 'Market day in the village! Noel went shopping and got lost in the crowd. Find him — and the 3 cookies he dropped!',
+    story: 'Market day in the village! I went shopping and got lost in the crowd. Find me — and the 3 cookies I dropped!',
     more: [
-      'Noel is baking a surprise for Kailia, but he lost his cookies at the market! Find Noel and the 3 cookies!',
-      'The market is so busy today! Noel stopped to smell the bread and got lost. Find him — and his 3 cookies!',
+      "I'm baking a surprise for Kailia, but I lost my cookies at the market! Find me and the 3 cookies!",
+      'The market is so busy today! I stopped to smell the bread and got lost. Find me — and my 3 cookies!',
     ],
     crowd: [P('basket'), P('apple'), P('carrot'), P('bread'), P('cheese'), P('grapes'), P('pot'), P('bucket'), C('rabbit'), C('raccoon'), C('koala'), P('pretzel'), C('hedgehog'), P('bush')],
     treasure: { piece: 'cookie', count: 3, label: 'cookies' },
   },
   {
     name: 'The Snowy Peaks', world: 'snow',
-    story: 'Brrr! Noel climbed the snowy mountain — and white fur hides well in the snow! Spot him in the snowy crowd, and find 3 golden stars!',
+    story: 'Brrr! I climbed the snowy mountain — and white fur hides well in the snow! Spot me in the snowy crowd, and find 3 golden stars!',
     more: [
-      'Noel built a snow fort and is hiding inside! Find him, and the 3 golden stars that fell into the snow!',
-      'The snow friends are having a sledding race, and Noel went missing! Find him and 3 golden stars!',
+      "I built a snow fort and I'm hiding inside! Find me, and the 3 golden stars that fell into the snow!",
+      'The snow friends are having a sledding race, and I got lost! Find me and 3 golden stars!',
     ],
     crowd: [P('snowman'), P('snowflake'), P('peak'), C('deer'), P('pine'), P('ice'), C('koala'), C('raccoon'), C('owl'), P('cloud'), P('bush')],
     treasure: { piece: 'star', count: 3, label: 'stars' },
   },
   {
     name: 'The Night Garden', world: 'night',
-    story: 'The moon garden blooms at midnight! Noel snuck in to smell the flowers. Find him in the shadows — and light the 3 lost lanterns!',
+    story: 'The moon garden blooms at midnight! I snuck in to smell the flowers. Find me in the shadows — and light the 3 lost lanterns!',
     more: [
-      'Noel is watching the stars in the night garden, but where did he go? Find him — and the 3 lost lanterns!',
-      'The night garden is having a lantern parade! Noel is hiding with the flowers. Find him and the 3 lanterns!',
+      "I'm watching the stars in the night garden, but can you see me? Find me — and the 3 lost lanterns!",
+      "The night garden is having a lantern parade! I'm hiding with the flowers. Find me and the 3 lanterns!",
     ],
     crowd: [P('moon'), P('sparkle'), C('owl'), P('flower'), P('mushroom'), P('fern'), C('rabbit'), C('raccoon'), C('koala'), P('tulip'), P('star'), P('bush')],
     treasure: { piece: 'lantern', count: 3, label: 'lanterns' },
@@ -227,7 +227,7 @@ export default function WheresNoelPage() {
     setItems(placed);
     setHintId(null); setWobbleId(null);
     setKailiaX(22); setPetX(38);
-    setNoelLine(`Find Noel and the ${scene.treasure.count} ${scene.treasure.label}!`);
+    setNoelLine(`Find me and the ${scene.treasure.count} ${scene.treasure.label}!`);
     setPhase('playing');
   }, [level, scene, tier, fit.band]);
 
@@ -252,7 +252,7 @@ export default function WheresNoelPage() {
     sfx.look();
     const critter = it.def && 'critter' in it.def ? it.def.critter : null;
     setNoelLine(critter && LOOKALIKES.includes(critter)
-      ? `Ooh, close — that's a ${critter}, not Noel! Look for the panda!`
+      ? `Ooh, close — that's a ${critter}, not me! Look for the panda!`
       : 'Keep looking — scan slowly, corner to corner!');
     setPetMood('oops');
     missRunRef.current += 1;
@@ -456,7 +456,7 @@ export default function WheresNoelPage() {
             trophy={<span className="inline-flex items-end gap-1" aria-hidden="true">
               {Array.from({ length: scene.treasure.count }, (_, i) => <PieceIcon key={i} kind={scene.treasure.piece} size={i === 1 ? 64 : 48} />)}
             </span>}
-            message={<>You found Noel and every {scene.treasure.label.replace(/s$/, '')} in {scene.name}!</>}
+            message={<>You found me and every {scene.treasure.label.replace(/s$/, '')} in {scene.name}!</>}
             earned={earned}
             actions={<>
               <PlayButton theme={GOLD} onClick={() => { setLevel(levelAfter('hidden-friends', level)); setPhase('intro'); }}>Next level <GoArrow /></PlayButton>

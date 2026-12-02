@@ -66,7 +66,7 @@ const SKY_STORIES: { line: string; who: StoryWho | null }[] = [
   { line: 'The moon is lonely. Let\'s draw her a friend!', who: null },
   { line: 'The deer family is waiting for the night sky show!', who: 'deer' },
   { line: 'A shooting star knocked this picture right out of the sky.', who: null },
-  { line: 'The fireflies are painting a present for Noel.', who: null },
+  { line: 'The fireflies are painting a present for me!', who: null },
   { line: 'Kailia wants to make a wish on tonight\'s picture.', who: null },
   { line: 'The little hedgehog is scared of the dark. Let\'s light up the sky!', who: 'hedgehog' },
   { line: 'The wind blew the stars all around. The raccoon wants them back!', who: 'raccoon' },
