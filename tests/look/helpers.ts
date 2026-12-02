@@ -145,7 +145,9 @@ export async function lookOver(page: Page, where: string, opts: { atEnd?: boolea
   const found = await page.evaluate(({ atEnd }) => {
     const out: string[] = [];
     const W = innerWidth, H = innerHeight;
-    const name = (e: Element) => (e.getAttribute('aria-label') || (e as HTMLElement).innerText || e.textContent || e.tagName.toLowerCase()).trim().replace(/\s+/g, ' ').slice(0, 40);
+    const name = (e: Element): string => e.tagName === 'IFRAME'
+      ? `iframe from ${(() => { try { return new URL((e as HTMLIFrameElement).src || '', location.href).host || 'inline'; } catch { return 'inline'; } })()} (${e.id || e.className || 'no id'}; ${((e as HTMLIFrameElement).src || '').slice(0, 90)})`
+      : (e.getAttribute('aria-label') || (e as HTMLElement).innerText || e.textContent || e.tagName.toLowerCase()).trim().replace(/\s+/g, ' ').slice(0, 40);
     const hidden = (e: Element) => {
       if (e.closest('[aria-hidden="true"], [data-actor], [inert]')) return true;
       const shut = e.closest('details:not([open])');

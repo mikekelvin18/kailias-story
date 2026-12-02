@@ -23,6 +23,9 @@ on:
       base_url:
         description: 'Check a deployed site instead (e.g. a Vercel preview link). Leave empty to build and check this branch.'
         required: false
+      only:
+        description: 'With base_url: only run checks whose name matches this (e.g. front-page). Leave empty for all.'
+        required: false
 
 concurrency:
   group: game-checks-${{ github.event_name }}-${{ github.ref }}-${{ github.event.deployment_status.target_url || '' }}
@@ -152,7 +155,7 @@ jobs:
       - name: Install the robot's browser
         run: npx playwright install --with-deps chromium
       - name: Play every game and look at every screen on the preview
-        run: npx playwright test --project=computer --project=phone --grep-invert "picture:|speed:"
+        run: npx playwright test --project=computer --project=phone --grep-invert "picture:|speed:" ${{ inputs.only && format('--grep "{0}"', inputs.only) || '' }}
         env:
           CI: '1'
           BASE_URL: ${{ inputs.base_url || github.event.deployment_status.target_url }}
