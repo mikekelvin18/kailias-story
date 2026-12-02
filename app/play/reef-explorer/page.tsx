@@ -518,7 +518,7 @@ export default function ReefExplorerPage() {
             title={`Level ${level} complete!`}
             theme={{ bg: 'linear-gradient(135deg, #0B4F6C, #0E7490)', accent: '#67E8F9', accent2: '#0891B2' }}
             pet={pet}
-            trophy={<span data-found-friends={found.length} className="inline-flex flex-wrap justify-center gap-1" style={{ maxWidth: 300 }}>{found.map((l, i) => <FishArt key={i} look={l} size={found.length > 3 ? 48 : 56} flip={i % 2 === 1} />)}</span>}
+            trophy={<span data-found-friends={found.length} className="inline-flex flex-wrap justify-center gap-x-3 gap-y-1" style={{ maxWidth: 340 }}>{found.map((l, i) => <span key={i} className="inline-block"><FishArt look={l} size={found.length > 3 ? 50 : 56} flip={i % 2 === 1} /></span>)}</span>}
             message={<>You found every hiding friend. They want to swim with {pet.name}!</>}
             earned={earned}
             actions={<>

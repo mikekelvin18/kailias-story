@@ -282,7 +282,7 @@ export default function TrailWalkPage() {
 
   return (
     <main className="min-h-screen pb-6" style={{ background: 'linear-gradient(180deg, #7dd3fc 0%, #bae6fd 45%, #86efac 100%)' }}>
-      <div data-play-col data-trail-col className="max-w-md lg:max-w-3xl mx-auto px-3">
+      <div data-play-col data-trail-col className="max-w-md lg:max-w-2xl mx-auto px-3">
         {/* Top bar (Grok 2026-11-27: dark title on a dark bar, crowding the Map
             and sound buttons, dots cut off). One solid deep-teal bar with white
             words (well over 4.5:1): Map, the friends met (they wrap if they need
