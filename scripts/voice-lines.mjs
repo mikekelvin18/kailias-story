@@ -95,7 +95,7 @@ for (const root of roots) {
       add((m[1] ?? m[2] ?? m[3] ?? '').replace(/\\(['"`\\])/g, '$1'));
     }
     // fixed sentences sitting next to a changing one:
-    // `Ooh, close — that's a ${critter}, not Noel! Look for the panda!`
+    // `Ooh, close — that's a ${critter}, not me! Look for the panda!`
     for (const m of src.matchAll(/`((?:[^`\\]|\\.)*\$\{(?:[^`\\]|\\.)*)`/g)) {
       const marked = m[1].replace(/\$\{[^{}]*\}/g, 'Q\u0001').replace(/\s+/g, ' ');
       if (/[{}]/.test(marked)) continue;

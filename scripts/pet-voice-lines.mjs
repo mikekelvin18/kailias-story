@@ -65,11 +65,17 @@ for (const [id, pet] of Object.entries(PETS)) {
     // Kailia's Home
     "I'm full! Thank you!", 'Mmm, thank you!',
   ];
-  filled.forEach(l => sentences(l).forEach(x => found.add(x)));
-  // the steps a friend reads out in a Play/Care pop-up ("Big loud voice"):
-  // short labels with no full stop, so the sentence scan above skips them
+  // the step names of the pet's "tick off the steps" games (lib/petTasks.ts):
+  // short labels with no full stop, so the scan above skips them, but the
+  // friend reads each one out (the voice robot found "Tiny whisper" unrecorded)
   for (const m of readFileSync('lib/petTasks.ts', 'utf8').matchAll(/steps: \[([^\]]*)\]/g)) {
-    for (const q of m[1].matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) found.add(q[1].replace(/\\'/g, "'"));
+    for (const q of m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) filled.push(q[1].replace(/\\'/g, "'"));
+  }
+  filled.forEach(l => sentences(l).forEach(x => found.add(x)));
+  // the step names in the pet's on-screen step games (lib/petTasks.ts,
+  // game: { type: 'steps' }), which the friend reads as each one is ticked
+  for (const m of readFileSync('lib/petTasks.ts', 'utf8').matchAll(/steps: \[([^\]]*)\]/g)) {
+    for (const q of m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) found.add(q[1].replace(/\\'/g, "'"));
   }
   // sentences the voice robot heard this friend say with no recording
   // (scripts/voice-miss-check.mjs writes them as "[shelly] ...")

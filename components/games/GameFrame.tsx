@@ -27,6 +27,7 @@ import { seeded } from '@/components/friends/kit/Stage';
 import { useReducedMotion } from '@/components/world/useReducedMotion';
 import { petWidth } from '@/lib/companionTrails';
 import { ReadAloudControls } from '@/components/NarrationPlayer';
+import { hushOwn } from '@/lib/voice';
 
 interface Pet { art: string; name: string }
 
@@ -221,11 +222,12 @@ export function PlayButton({ onClick, children, theme, href }: { onClick?: () =>
 /** The start button under a game's opening card. Every game intro uses this
     one component so they all behave the same: it sits in the normal page flow
     below the level picker (never floating over it), with 20px above it and
-    the phone's safe area below it. */
+    the phone's safe area below it. Tapping it stops Noel reading the story
+    card right away (the game's own first line, said after, still plays). */
 export function IntroStart({ onStart, theme, children }: { onStart: () => void; theme: Omit<Theme, 'bg'>; children: ReactNode }) {
   return (
     <div className="gf-cta-dock" data-intro-start="">
-      <div className="gf-rise-in" style={{ animationDelay: '0.16s' }}><PlayButton onClick={onStart} theme={theme}>{children}</PlayButton></div>
+      <div className="gf-rise-in" style={{ animationDelay: '0.16s' }}><PlayButton onClick={() => { hushOwn('read-aloud'); onStart(); }} theme={theme}>{children}</PlayButton></div>
     </div>
   );
 }
