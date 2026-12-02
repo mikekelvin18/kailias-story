@@ -463,7 +463,9 @@ export default function WordWizardPage() {
                 const long = c.length > 9;
                 const picture = !!q.picChoices;
                 return (
-                  <div key={`${qIdx}-${c}`} className="absolute" style={{ left: `${spot[0]}%`, top: `${spot[1]}%`, width: 112, marginLeft: -56, marginTop: -50, zIndex: 8 }}>
+                  // Round 9 QA: the "dog" balloon at 81% was clipped at the right
+                  // edge. The balloon (and its drift) always stays inside the scene.
+                  <div key={`${qIdx}-${c}`} data-balloon className="absolute" style={{ left: `clamp(${60 + 4 + step * 3}px, ${spot[0]}%, calc(100% - ${60 + 4 + step * 3}px))`, top: `${spot[1]}%`, width: 112, marginLeft: -56, marginTop: -50, zIndex: 8 }}>
                     <div className="float-up-in" style={{ animationDelay: `${i * 120}ms` }}>
                       <div className="bob-drift relative" style={{
                         animationDuration: `${3.4 + i * 0.7}s`, animationDelay: `${i * -0.9}s`,

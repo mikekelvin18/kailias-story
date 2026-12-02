@@ -42,3 +42,18 @@ test('every wild-friend riddle has exactly one right answer, and it is really ri
     }
   }
 });
+
+// Round 9 QA: Kailia's Trail once said "The raccoon joins the journey!" when
+// a koala was drawn. The name in every message and the picture on screen
+// come from two maps; they must agree for every animal.
+test('every wild friend is named the same animal it is drawn as', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const src = readFileSync(join(process.cwd(), 'components/characters/CritterSprite.tsx'), 'utf8');
+  const block = src.slice(src.indexOf('EMOJI_SPECIES'), src.indexOf('};', src.indexOf('EMOJI_SPECIES')));
+  const drawn: Record<string, string> = {};
+  for (const m of block.matchAll(/'([^']+)':\s*'([a-z]+)'/g)) drawn[m[1]] = m[2];
+  for (const [emoji, name] of Object.entries(CREATURE_NAME)) {
+    expect(drawn[emoji], `${emoji} is called "${name}" but drawn as "${drawn[emoji]}"`).toBe(name);
+  }
+});

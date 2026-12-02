@@ -24,6 +24,7 @@ import ActorArt, { usePetMood } from '@/components/friends/kit/Actor';
 const NightForest = memo(NightForestArt);
 const KailiaActor = memo(KailiaActorArt);
 const Actor = memo(ActorArt);
+import { loadSpot, saveSpot, clearSpot } from '@/lib/gameSpot';
 import { useBursts } from '@/components/friends/kit/Burst';
 import { chime } from '@/components/friends/voice';
 import { CritterSprite, type SpeciesKey } from '@/components/characters/CritterSprite';
@@ -112,6 +113,11 @@ const clampPct = (v: number) => Math.max(10, Math.min(90, v));
 const besideKailia = (petX: number, kailiaX: number) =>
   Math.abs(petX - kailiaX) >= 14 ? petX : clampPct(kailiaX + (kailiaX > 50 ? -16 : 16));
 
+// tap-moving-targets: the fastest a firefly ever drifts (px/s), and how far
+// from a firefly a tap still snaps to it (catch assist, round 9 QA)
+const MAX_SPEED = 120;
+const ASSIST_R = 78;
+
 const LANTERN_ZONE = 84; // drop radius around the lantern, px
 
 // developmental scaling: littler kids get bigger, slower fireflies
@@ -187,6 +193,11 @@ export default function FireflyCatchPage() {
   const lastTickRef = useRef(0);
   const lastCatchRef = useRef(0);
   const consecMissRef = useRef(0);
+  // catch assist: after misses the whole round drifts slower, and the
+  // firefly with the white ring holds still until it is caught
+  const slowRef = useRef(1);
+  const hintIdRef = useRef<number | null>(null);
+  useEffect(() => { hintIdRef.current = hintId; }, [hintId]);
   const roundMissesRef = useRef(0);
   const burstIdRef = useRef(0);
   const dragRef = useRef<{ id: number; path: number; lx: number; ly: number; sx: number; sy: number; cx: number; cy: number } | null>(null);
@@ -230,8 +241,12 @@ export default function FireflyCatchPage() {
       // never smaller than the age band's smallest tap (lib/ageBands.ts),
       // and as fast as the band's speed (under 3: 0.4×, 3–4: 0.6× … 9–12: 1.2×)
       r: Math.max(Math.round(fit.look.minTap / 2), Math.round(base.r * tuning.r * lvlSize * (struggled ? 1.3 : 1))),
-      speed: base.speed * fit.look.speed * lvlSpeed * (struggled ? 0.75 : 1),
+      // Round 9 QA: zippy fireflies at higher levels drifted too far
+      // between seeing and tapping. Never faster than a small hand can follow.
+      speed: Math.min(MAX_SPEED, base.speed * fit.look.speed * lvlSpeed * (struggled ? 0.75 : 1)),
+      jitter: Math.min(40, base.jitter),
     };
+    slowRef.current = 1;
 
     roundMissesRef.current = 0;
     consecMissRef.current = 0;
@@ -259,6 +274,8 @@ export default function FireflyCatchPage() {
     setRoundIdx(idx);
     setFireflies(flies);
     setCarried(0);
+    // Noel saves the spot: coming back later carries on from this part
+    saveSpot('firefly-catch', { level, part: idx, misses: metricsRef.current.misses });
     // little ones send a sleepy firefly home with one tap (no dragging needed)
     setNoelLine(round.mode === 'drag' && fit.look.tapToMove ? round.noel.replace('Drag each firefly to the lamp!', 'Tap each sleepy firefly to send it home to the lamp!') : round.noel);
     setNoelMood('excited');
@@ -269,19 +286,27 @@ export default function FireflyCatchPage() {
   // fireflies are placed in its true size from the start (before, they were
   // placed in a guessed 360×480 box and then stretched, and for a moment the
   // drawing and the taps could disagree: Kelvin 2026-12-02, Lv 11).
-  const [pendingStart, setPendingStart] = useState(false);
+  const [pendingStart, setPendingStart] = useState<number | null>(null);
+  // where the child left this level last time (round 9 QA: quitting at
+  // Part 3 used to restart at Part 1)
+  const [savedPart, setSavedPart] = useState<number | null>(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved spot is only readable after mount
+  useEffect(() => { setSavedPart(loadSpot('firefly-catch', level)?.part ?? null); }, [level]);
   function startGame() {
-    metricsRef.current = { tapOffsets: [], catchMs: [], misses: 0, dragRatios: [], dropOffsets: [], startedAt: Date.now() };
-    setTotalCaught(0);
+    const spot = loadSpot('firefly-catch', level);
+    const from = spot && spot.part < ROUNDS.length ? spot.part : 0;
+    metricsRef.current = { tapOffsets: [], catchMs: [], misses: from ? spot!.misses ?? 0 : 0, dragRatios: [], dropOffsets: [], startedAt: Date.now() };
+    setTotalCaught(ROUNDS.slice(0, from).reduce((n, r) => n + r.count, 0));
     sfx.round();
     setFireflies([]);
-    setPendingStart(true);
+    setPendingStart(from);
     setPhase('playing');
   }
   useLayoutEffect(() => {
-    if (!pendingStart || phase !== 'playing' || !areaRef.current) return;
-    setPendingStart(false);
-    startRound(0);
+    if (pendingStart === null || phase !== 'playing' || !areaRef.current) return;
+    const from = pendingStart;
+    setPendingStart(null);
+    startRound(from);
   }, [pendingStart, phase, startRound]);
 
   // The play area is sized to fit the screen (a phone turned sideways makes
@@ -315,7 +340,7 @@ export default function FireflyCatchPage() {
       lastTickRef.current = now;
       const { w, h } = sizeRef.current;
       setFireflies(prev => prev.map(f => {
-        if (f.caught) return f;
+        if (f.caught || f.id === hintIdRef.current) return f;
         let { vx, vy } = f;
         // two fireflies that drift together gently push apart, so they
         // never sit on top of each other looking like one doubled bug
@@ -336,8 +361,8 @@ export default function FireflyCatchPage() {
           vx = (vx / sp) * cfg.speed;
           vy = (vy / sp) * cfg.speed;
         }
-        let x = f.x + vx * dt;
-        let y = f.y + vy * dt;
+        let x = f.x + vx * dt * slowRef.current;
+        let y = f.y + vy * dt * slowRef.current;
         if (x < cfg.r) { x = cfg.r; vx = Math.abs(vx); }
         if (x > w - cfg.r) { x = w - cfg.r; vx = -Math.abs(vx); }
         if (y < cfg.r) { y = cfg.r; vy = Math.abs(vy); }
@@ -370,6 +395,8 @@ export default function FireflyCatchPage() {
       return () => clearTimeout(t);
     }
     // game finished — log the quiet metrics
+    clearSpot('firefly-catch');
+    setSavedPart(null);
     sfx.fanfare();
     const m = metricsRef.current;
     const avg = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
@@ -522,7 +549,9 @@ export default function FireflyCatchPage() {
         if (p) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
       }
       // at least a 48px radius (a 96px circle) so fast, small ones are still fair for little fingers
-      if (d <= Math.max(48, cfg.r + 26) && d < bestDist) { best = f; bestDist = d; }
+      // catch assist (round 9 QA): a near miss snaps to the nearest firefly,
+      // so a child never fails a level because of tap precision
+      if (d <= Math.max(ASSIST_R, cfg.r + 44) && d < bestDist) { best = f; bestDist = d; }
     }
     if (best) {
       const now = performance.now();
@@ -540,6 +569,7 @@ export default function FireflyCatchPage() {
       roundMissesRef.current += 1;
       consecMissRef.current += 1;
       if (consecMissRef.current === 2) {
+        slowRef.current = 0.5;
         setPetMood('oops');
         friendHint(x, y);
       }
@@ -639,7 +669,7 @@ export default function FireflyCatchPage() {
               </p></>}
               extras={<div className="flex items-end justify-center gap-3"><Lantern glow={0} size={58} /></div>}
               levels={<LevelPath gameId="firefly-catch" level={level} onPick={setLevel} startLevel={fit.startLevel} />}
-              startLabel={<>Catch fireflies!</>}
+              startLabel={savedPart ? <>Keep going: Part {savedPart + 1}!</> : <>Catch fireflies!</>}
               onStart={startGame}
               footer={<SkillIntro gameId="firefly-catch" />}
             />
@@ -650,12 +680,13 @@ export default function FireflyCatchPage() {
         {phase !== 'intro' && (
           <>
             <div className="text-center mb-2">
-              <span className="px-4 py-1 rounded-full text-xs font-extrabold text-emerald-200"
+              {/* Round 9 QA: the count is per part, so say which part it is */}
+              <span data-part-label className="px-4 py-1 rounded-full text-xs font-extrabold text-emerald-200"
                 style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(110,231,183,0.3)' }}>
-                {cfg.label}
+                Part {roundIdx + 1} of {ROUNDS.length}: {cfg.label}
               </span>
               {/* Caught so far: one little glow per firefly, lit as each is caught */}
-              <div className="flex justify-center gap-1.5 mt-2" aria-label={`${fireflies.filter(f => f.caught).length} of ${fireflies.length} caught`}>
+              <div data-part-count={`${fireflies.filter(f => f.caught).length}/${fireflies.length}`} className="flex justify-center items-center gap-1.5 mt-2" aria-label={`${fireflies.filter(f => f.caught).length} of ${fireflies.length} caught in this part`}>
                 {fireflies.map(f => (
                   <span key={f.id} className={`inline-block w-3.5 h-3.5 rounded-full transition-all ${f.caught ? 'pop' : ''}`}
                     style={f.caught

@@ -1,7 +1,19 @@
 import type { NextConfig } from "next";
+import { execSync } from "node:child_process";
+
+// Which build is this? (round 9 QA: "no label anywhere", so testers couldn't
+// tell which version they were testing.) Shown small in the Parent Zone and
+// on /review: the commit and the day it was built.
+function commitId(): string {
+  const fromHost = process.env.COMMIT_REF || process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
+  if (fromHost) return fromHost.slice(0, 7);
+  try { return execSync("git rev-parse --short=7 HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return "local"; }
+}
+const BUILD_LABEL = `${commitId()} · ${new Date().toISOString().slice(0, 10)}`;
 
 const nextConfig: NextConfig = {
   generateBuildId: async () => "build-" + Date.now(),
+  env: { NEXT_PUBLIC_BUILD_LABEL: BUILD_LABEL },
   // Friendly addresses people (and testers) naturally guess, sent to the
   // real page instead of a "not found" dead end. Temporary (307) so they
   // can be renamed later without browsers remembering them forever.

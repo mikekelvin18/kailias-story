@@ -49,6 +49,9 @@ test.describe('on a phone', () => {
 // quests). Every shelf names its ages; today's quests stay on the child's own.
 test('Quest Library: every shelf shows its ages and today\'s quests stay on the child\'s shelf', async ({ page }) => {
   await seedFamily(page, { ageMonths: 72 });
+  // another age's shelf now opens only after the grown-up check (round 9 QA,
+  // checked in round9.spec.ts); here the grown-up has just passed it
+  await page.addInitScript(() => sessionStorage.setItem('kailia_grownup_pass_v1', String(Date.now())));
   await page.goto('/activities');
   await expect(page.locator('[data-band-ages]')).toContainText(/years|months/);
   const today = async () => (await page.locator('h3, p.font-extrabold').allInnerTexts()).join('|');

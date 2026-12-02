@@ -72,6 +72,7 @@ export const CHILD_DATA_KEYS = [
   'kailia_talk_v1',            // "Your turn to talk": a grown-up's Said it / Tried / Not yet taps (no audio, no text)
   'kailia_feelings_v1',        // feelings check-in after each land: which face was tapped
   'kailia_playtime_v1',        // minutes played today, for break reminders and "Done for today"
+  'kailia_game_spot_v1',       // where a child left a game mid-level (level + part numbers), so it can carry on
 ];
 
 // One-time migration for accounts created before multi-child support:
@@ -373,6 +374,12 @@ export function childDataInventory(): DataSection[] {
   const playtime = read('kailia_playtime_v1');
   if (playtime?.day) {
     sections.push({ label: '⏱️ Play time', items: [`${playtime.day}: about ${Math.round((playtime.ms ?? 0) / 60000)} minutes`] });
+  }
+
+  const spots = read('kailia_game_spot_v1');
+  if (spots && typeof spots === 'object' && Object.keys(spots).length) {
+    sections.push({ label: '📍 Saved game spots', items: Object.entries(spots as Record<string, { level: number; part: number; at: number }>)
+      .map(([g, v]) => `${g}: level ${v.level}, part ${v.part + 1} (saved ${new Date(v.at).toLocaleString()})`) });
   }
 
   const daily = read('kailia_daily_v1');

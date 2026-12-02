@@ -11,7 +11,7 @@ Last updated: July 2026.
 
 All child data is stored in the browser's localStorage on the family's own
 device. **Nothing is uploaded to any server.** The hosting provider
-(Vercel) serves the app's code over HTTPS but never receives child data.
+(Netlify or Vercel) serves the app's code over HTTPS but never receives child data.
 
 Consequences of this design:
 
@@ -47,7 +47,7 @@ Consequences of this design:
 ## Third parties
 
 - No analytics, advertising, tracking, or session-replay SDKs.
-- Essential service providers only: Vercel (hosting/serving code).
+- Essential service providers only: Netlify and Vercel (hosting/serving code).
 
 ## Requirements before adding ANY cloud/server feature
 

@@ -167,6 +167,10 @@ export default function ReefExplorerPage() {
   // the fish hold still until this time (after the light jumps onto one)
   const holdUntilRef = useRef(0);
   useEffect(() => { foundIdRef.current = foundId; }, [foundId]);
+  // the fish with the friend's white ring holds still until it is found
+  // (round 9 QA: the ringed fish swam away before the tap landed)
+  const hintIdRef = useRef<number | null>(null);
+  useEffect(() => { hintIdRef.current = hintId; }, [hintId]);
 
   const startRound = useCallback((idx: number) => {
     const t = lookFor(plan.band);
@@ -224,7 +228,7 @@ export default function ReefExplorerPage() {
       if (now < holdUntilRef.current) { raf = requestAnimationFrame(tick); return; }
       setFish(prev => {
         const next = prev.map(f => {
-          if (f.id === foundIdRef.current) return f;
+          if (f.id === foundIdRef.current || f.id === hintIdRef.current) return f;
           let { x, vx } = f;
           x += vx * dt;
           if (x > 90) { x = 90; vx = -Math.abs(vx); }
@@ -254,6 +258,19 @@ export default function ReefExplorerPage() {
   function onDown(e: React.PointerEvent) {
     if (phase !== 'playing') return;
     if ((e.target as HTMLElement).closest?.('[data-pet]')) return;
+    // catch assist (round 9 QA: two aimed taps on a swimming fish missed):
+    // a tap in the water just beside a fish counts as a tap on the nearest
+    // one, measured from where each fish is DRAWN on screen right now
+    let near: Fish | null = null, nearD = Infinity;
+    const assist = Math.max(56, sizeRef.current * 0.9);
+    for (const el of Array.from(areaRef.current?.querySelectorAll<HTMLElement>('[data-fish]') ?? [])) {
+      const f = fish.find(q => String(q.id) === el.dataset.fishId);
+      if (!f || f.id === foundIdRef.current) continue;
+      const r = el.getBoundingClientRect();
+      const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+      if (d < assist && d < nearD) { near = f; nearD = d; }
+    }
+    if (near) { tapFish(near, e); return; }
     draggingRef.current = true;
     setLight(pointPct(e));
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine without capture */ }
@@ -296,10 +313,13 @@ export default function ReefExplorerPage() {
       // not a pick yet: every pick is still a real look in the light.
       setLight({ x: f.x, y: f.y });
       lightRef.current = { x: f.x, y: f.y };
-      holdUntilRef.current = performance.now() + 1400;
+      // everyone holds still until the next tap (round 9 QA: 1.4 s was too
+      // short, the fish swam off before the second tap landed)
+      holdUntilRef.current = performance.now() + 5000;
       setNoelLine('Now you can see it! Is it the one on the card? Tap it!');
       return;
     }
+    holdUntilRef.current = 0;
     if (f.target) {
       if (roundMisses.current === 0) metrics.current.firstTry += 1;
       metrics.current.findMs.push(clock() - roundStart.current);
@@ -427,7 +447,7 @@ export default function ReefExplorerPage() {
 
               {/* sea friends */}
               {fish.map(f => (
-                <button key={f.id} type="button" data-fish data-target={f.target ? '1' : '0'}
+                <button key={f.id} type="button" data-fish data-fish-id={f.id} data-target={f.target ? '1' : '0'}
                   aria-label={f.target ? 'Sea friend' : 'Sea friend'}
                   onPointerDown={e => tapFish(f, e)}
                   className="absolute"
@@ -498,7 +518,7 @@ export default function ReefExplorerPage() {
             title={`Level ${level} complete!`}
             theme={{ bg: 'linear-gradient(135deg, #0B4F6C, #0E7490)', accent: '#67E8F9', accent2: '#0891B2' }}
             pet={pet}
-            trophy={<span className="inline-flex gap-1">{found.slice(0, 3).map((l, i) => <FishArt key={i} look={l} size={56} flip={i === 1} />)}</span>}
+            trophy={<span data-found-friends={found.length} className="inline-flex flex-wrap justify-center gap-x-3 gap-y-1" style={{ maxWidth: 340 }}>{found.map((l, i) => <span key={i} className="inline-block"><FishArt look={l} size={found.length > 3 ? 50 : 56} flip={i % 2 === 1} /></span>)}</span>}
             message={<>You found every hiding friend. They want to swim with {pet.name}!</>}
             earned={earned}
             actions={<>

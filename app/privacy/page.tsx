@@ -55,7 +55,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: 'Who we share it with',
     body: [
       'No one. Child data is not uploaded, so there is nothing for us to share.',
-      'Our website host (Vercel) delivers the app\'s pages and, like every website host, sees basic technical details of each visit, such as an IP address and browser type, in its own short-lived logs. It never receives your child\'s profile or play numbers.',
+      'Our website hosts (Netlify, and Vercel for some versions of the site) deliver the app\'s pages and, like every website host, see basic technical details of each visit, such as an IP address and browser type, in their own short-lived logs. They never receive your child\'s profile or play numbers.',
       'When paid plans arrive, purchases will go through Apple\'s App Store or Google Play, which handle payment. We will not receive card details, and buying is always behind a grown-up check.',
     ],
   },
@@ -99,7 +99,7 @@ export default function PrivacyPolicyPage() {
           <p className="text-sm font-extrabold text-amber-800">Draft: this page must be reviewed by a lawyer before launch. Not yet in effect.</p>
         </div>
         <h1 className="text-3xl font-extrabold text-gray-900 mb-1">Privacy Policy</h1>
-        <p className="text-sm text-gray-500 mb-6">Kailia&apos;s Story · draft version 2026-11-draft-2</p>
+        <p className="text-sm text-gray-500 mb-6">Kailia&apos;s Story · draft version 2026-12-draft-3</p>
         {SECTIONS.map(s => (
           <section key={s.title} className="mb-6">
             <h2 className="text-lg font-extrabold text-gray-800 mb-2">{s.title}</h2>
