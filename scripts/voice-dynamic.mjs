@@ -77,6 +77,8 @@ const TEMPLATES = [
   '{few} berries are left for Kailia.',
   'That makes {n}.',
   'She wished for {n}.',
+  'She wishes for {n}!',
+  'She already has {n}.',
   'The dragon counted {n}.',
   "That's {n} too many!",
   '{few} still hiding in the tall grass…',
@@ -136,6 +138,8 @@ const TEMPLATES = [
   '{small} more to go!',
   '{letter}!',
   'Which word starts with {letter}?',
+  // Journey intro (the voice check found it unrecorded, 2026-12-01)
+  'Step into patches of tall grass to meet wild creatures — solve their riddle to catch them, then lead your {small} new friends to the flag!',
   // Kailia's Garden (components/world/garden, lib/world/quest.ts)
   '{pet} looks sad.',
   'Tap {pet} to help!',

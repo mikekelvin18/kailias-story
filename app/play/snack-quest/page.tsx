@@ -110,6 +110,13 @@ const WALLS: Tile[][] = [
 ];
 
 const START: Tile = { r: 7, c: 0 };
+// One tile of walking. At 70 ms a tile (with a 160 ms slide) she crossed the
+// whole field in half a second and looked like she jumped to the spot
+// (Kelvin 2026-11-28); now the slide lasts exactly one step, so she runs
+// the path you can see, still brisk (reviewer 2026-11-25: walking felt slow
+// at 140 ms with stops between tiles). Carrying snacks to the dragon is a dash.
+const WALK_MS = 120;
+const DASH_MS = 95;
 const inDragonZone = (t: Tile) => t.r <= 1 && t.c >= 5;
 
 interface Skin {
@@ -266,6 +273,9 @@ export default function SnackQuestPage() {
   const [petTile, setPetTile] = useState<Tile>({ r: 7, c: 2 });
   const [hintItem, setHintItem] = useState<number | null>(null);
   const [walking, setWalking] = useState(false);
+  // how long one tile takes: the slide between tiles lasts exactly one step,
+  // so she moves in one smooth run instead of hopping tile to tile
+  const [stepMs, setStepMs] = useState(WALK_MS);
   const [faceLeft, setFaceLeft] = useState(false);
   const [hop, setHop] = useState(0);
   const [dragonHop, setDragonHop] = useState(0);
@@ -341,10 +351,13 @@ export default function SnackQuestPage() {
       if (twoMore) have = want - 2;
       // the very first round ever keeps the field's own snack
       const wish = lvl === 1 && i === 0 ? WISHES[WISHES.length - 1] : wishes[i];
-      const intro = `${wish.line} ${twoMore
-        ? 'She already has some. Bring her 2 more!'
+      // Noel says the wish out loud at the start, not only on the card
+      // (Kelvin 2026-11-28: "should we tell during the start how many balls
+      // the dragon wants?"); every number is recorded (scripts/voice-dynamic.mjs)
+      const intro = `${wish.line} She wishes for ${want}! ${twoMore
+        ? `She already has ${have}. Bring her 2 more!`
         : have
-        ? 'Look, she already has some! How many MORE does she need?'
+        ? `She already has ${have}. How many MORE does she need?`
         : 'Walk to a snack to pick it up, then bring it to her!'}`;
       return { want, have, intro, thing: wish.thing, walls: wallsFor(lvl, i) };
     });
@@ -415,7 +428,7 @@ export default function SnackQuestPage() {
   }
 
   // ── Walking ──
-  function walkTo(target: Tile, stepMs = 70) {
+  function walkTo(target: Tile, ms = WALK_MS) {
     // Already on the way to a snack? Finish picking it up first, then go
     // (a quick tap on the dragon used to cancel the pickup).
     const dest = destRef.current;
@@ -434,6 +447,7 @@ export default function SnackQuestPage() {
     if (!path || !path.length) return;
     destRef.current = target;
     queuedRef.current = null;
+    setStepMs(ms);
     setWalking(true);
     walkTimer.current = setInterval(() => {
       const next = path.shift();
@@ -487,7 +501,7 @@ export default function SnackQuestPage() {
         queuedRef.current = null;
         if (q) setTimeout(() => walkTo(q), 0);
       }
-    }, stepMs); // twice as quick as before (reviewer 2026-11-25: walking took too long)
+    }, ms);
   }
 
   function onFieldTap(e: React.PointerEvent) {
@@ -506,7 +520,7 @@ export default function SnackQuestPage() {
     if (r <= 2 && c >= 4 && !inDragonZone({ r, c })) {
       const nest = [{ r: 1, c: 5 }, { r: 1, c: 6 }, { r: 0, c: 5 }, { r: 0, c: 6 }].find(t => !walls.some(w => w.r === t.r && w.c === t.c));
       // carrying snacks: tapping the dragon sends Kailia running straight there
-      if (nest) { if (phase === 'checking') countTapRef.current = nest; else walkTo(nest, carriedRef.current > 0 ? 38 : 70); return; }
+      if (nest) { if (phase === 'checking') countTapRef.current = nest; else walkTo(nest, carriedRef.current > 0 ? DASH_MS : WALK_MS); return; }
     }
     // while the dragon counts, the tap is kept and done right after
     if (phase === 'checking') { countTapRef.current = { r, c }; return; }
@@ -798,7 +812,7 @@ export default function SnackQuestPage() {
                   exactly the dragon-delivery moment, so it happened often. */}
               <div className="absolute" style={{
                 left: `${((pos.c + 0.5) / COLS) * 100}%`, top: `${(Math.max(pos.r + 0.5, 1.1) / ROWS) * 100}%`,
-                transform: 'translate(-50%, -60%)', transition: 'left 0.16s linear, top 0.16s linear',
+                transform: 'translate(-50%, -60%)', transition: `left ${stepMs}ms linear, top ${stepMs}ms linear`,
                 pointerEvents: 'none', zIndex: 5 }}>
                 {carried > 0 && (
                   <span data-carried={carried}
@@ -813,7 +827,7 @@ export default function SnackQuestPage() {
                 <div style={{ transform: `scaleX(${faceLeft ? -1 : 1})`, transition: 'transform 0.15s', transformOrigin: '50% 100%' }}>
                   <div key={hop} className={hop ? 'kp-hop' : undefined} style={{ transformOrigin: '50% 100%' }}>
                     <RunnerSprite character={skin.id} action={walking ? 'run' : 'idle'}
-                      width={Math.round(tilePx * (skin.id === 'noel' ? 1.3 : 1.05))} height={Math.round(tilePx * 1.02)} fps={10} />
+                      width={Math.round(tilePx * (skin.id === 'noel' ? 1.3 : 1.05))} height={Math.round(tilePx * 1.02)} fps={walking ? 13 : 10} />
                   </div>
                 </div>
               </div>
