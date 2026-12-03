@@ -1459,9 +1459,3 @@ html[data-reduced-motion="true"] .home-bounce, html[data-reduced-motion="true"] 
   background: radial-gradient(circle at 20% 30%, #8FD3F0 4px, transparent 5px), radial-gradient(circle at 60% 10%, #8FD3F0 4px, transparent 5px), radial-gradient(circle at 80% 50%, #8FD3F0 4px, transparent 5px), radial-gradient(circle at 40% 70%, #8FD3F0 4px, transparent 5px); }
 @media (prefers-reduced-motion: reduce) { .home-weed, .home-steam, .home-rain { animation: none; } }
 
-/* Kailia's Trail on a big computer screen (round 9 QA: "a ~400px column with
-   large empty margins"): the trail is wider and everything on it a bit bigger,
-   so it fills the screen like a game, not a phone screenshot. */
-@media (min-width: 1280px) and (min-height: 1000px) {
-  [data-trail-col]:has([data-play-field]) { zoom: 1.3; }
-}
