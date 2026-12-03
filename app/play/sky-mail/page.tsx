@@ -133,10 +133,20 @@ const SHAPES: ShapeKind[] = ['circle', 'triangle', 'square', 'star', 'heart', 'p
 
 // little moments → how would that feel? (emotion inference, no reading needed)
 // each little scene is two painted pictures (components/art/things)
-const FEELING_CARDS: [string[], 'happy' | 'sad'][] = [
-  [['cake', 'balloon-red'], 'happy'], [['teddy', 'rain'], 'sad'], [['icecream', 'sun'], 'happy'], [['rain', 'ball'], 'sad'],
-  [['box', 'heart-pink'], 'happy'], [['icecream-fallen', 'splat'], 'sad'], [['dog', 'heart-red'], 'happy'], [['cookie-broken', 'drop'], 'sad'],
-  [['carousel', 'kite'], 'happy'], [['kite', 'tree'], 'sad'],
+// Round 11 QA (Muse): pictures alone ("rain + ball") left a 6-year-old
+// guessing, so each card also tells the little story it shows, to the child
+// about themself, then asks "How would you feel?".
+const FEELING_CARDS: [string[], 'happy' | 'sad', string][] = [
+  [['cake', 'balloon-red'], 'happy', 'It is your birthday party!'],
+  [['teddy', 'rain'], 'sad', 'Your teddy got left out in the rain.'],
+  [['icecream', 'sun'], 'happy', 'You get an ice cream on a sunny day!'],
+  [['rain', 'ball'], 'sad', 'You wanted to play ball, but it started to rain.'],
+  [['box', 'heart-pink'], 'happy', 'A friend gives you a present!'],
+  [['icecream-fallen', 'splat'], 'sad', 'Oh no, your ice cream fell on the ground.'],
+  [['dog', 'heart-red'], 'happy', 'A puppy runs up to give you a big lick!'],
+  [['cookie-broken', 'drop'], 'sad', 'Your cookie broke into little crumbs.'],
+  [['carousel', 'kite'], 'happy', 'You get to ride the merry-go-round!'],
+  [['kite', 'tree'], 'sad', 'Your kite got stuck high up in a tree.'],
 ];
 
 const RHYME_TRUE: [string, string][] = [
@@ -263,8 +273,8 @@ function buildDeck(deck: DeckId, tier: DifficultyTier, months: number): Card[] {
 
   if (deck === 'feelings') {
     const shuffled = [...FEELING_CARDS].sort(() => Math.random() - 0.5).slice(0, count);
-    for (const [scene, mood] of shuffled) {
-      cards.push({ main: { t: 'pics', ids: scene }, sub: 'How would that feel?', correct: mood === 'happy' ? 'right' : 'left',
+    for (const [scene, mood, story] of shuffled) {
+      cards.push({ main: { t: 'pics', ids: scene }, sub: `${story} How would you feel?`, correct: mood === 'happy' ? 'right' : 'left',
         targets: { left: { t: 'face', mood: 'sad' }, right: { t: 'face', mood: 'happy' } } });
     }
   }

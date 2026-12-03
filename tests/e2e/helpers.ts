@@ -24,6 +24,10 @@ export interface Seed {
   /** a strong first check-up (school-age child scoring well), so games open
    *  their biggest set of challenges */
   strong?: boolean;
+  /** the robot does NOT tap "I remember!" on a memory lineup by itself
+   *  (round 11: the lineup stays until the child taps; by default the robot
+   *  looks for 2 s and taps, like a child who is ready) */
+  holdMemory?: boolean;
 }
 
 export async function seedFamily(page: Page, seed: Seed = {}) {
@@ -50,6 +54,16 @@ export async function seedFamily(page: Page, seed: Seed = {}) {
   const ageMonths = seed.ageMonths ?? 72;
   const now = new Date();
   const born = new Date(now.getFullYear(), now.getMonth() - ageMonths, 1);
+  if (!seed.holdMemory) await page.addInitScript(() => {
+    // a child who has had a good look taps "I remember!" (round 11)
+    let seenAt = 0;
+    setInterval(() => {
+      const b = document.querySelector<HTMLButtonElement>('[data-remember-ready]');
+      if (!b) { seenAt = 0; return; }
+      if (!seenAt) seenAt = Date.now();
+      if (!b.disabled && Date.now() - seenAt > 2000) { b.click(); seenAt = 0; }
+    }, 250);
+  });
   await page.addInitScript(({ ageMonths, born, buddy, noAssessment, levels, childId, motion, strong }) => {
     (window as unknown as { __KAILIA_TEST__: boolean }).__KAILIA_TEST__ = true;
     // "Tap to start!" shows once per browser session for people; the robot
@@ -232,4 +246,20 @@ export async function playUntilFinished(page: Page, selectors: string[], what: s
     await page.waitForTimeout(hit ? 250 : 200);
   }
   throw new Error(`${what} never reached its party screen`);
+}
+
+/** A grown-up passes the grown-up check that is on screen: holds the button
+ *  for 3 s, then answers the times-table question. */
+export async function passGrownUpCheck(page: Page) {
+  const gate = page.getByTestId('grown-up-check');
+  await expect(gate).toBeVisible();
+  const box = (await gate.getByRole('button', { name: /Press and hold/ }).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(3300);
+  await page.mouse.up();
+  const [, a, b] = (await gate.locator('label').innerText()).match(/(\d+) × (\d+)/)!;
+  await gate.locator('input').fill(String(Number(a) * Number(b)));
+  await gate.getByRole('button', { name: 'Continue' }).click();
+  await expect(gate).toHaveCount(0);
 }

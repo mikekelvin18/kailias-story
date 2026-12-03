@@ -22,6 +22,7 @@ import { usePlayPet } from '@/components/games/playPet';
 import { audioCtx, sfxOut } from '@/lib/sfx';
 import { endlessRamp } from '@/lib/levels';
 import { levelStories, roundRandom, seededShuffle } from '@/lib/variety';
+import { loadSpot, saveSpot, clearSpot } from '@/lib/gameSpot';
 
 // ─── Potion Sort ────────────────────────────────────────────────────────────
 // A fast-paced drag-to-sort game in the owl's potion room: colored potion
@@ -172,6 +173,16 @@ export default function PotionSortPage() {
   const { layer: burstLayer, fire } = useBursts();
 
   const areaRef = useRef<HTMLDivElement>(null);
+  // the room is taller on a computer (round 11 QA): everyone in it, and the
+  // potions, grow with its height so they keep the phone's proportions
+  const [roomK, setRoomK] = useState(1);
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setRoomK(Math.max(1, Math.min(1.6, el.getBoundingClientRect().height / 594))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phase]);
   const sizeRef = useRef({ w: 360, h: 480 });
   const idRef = useRef(0);
   const spawnedRef = useRef(0);
@@ -186,27 +197,51 @@ export default function PotionSortPage() {
   const activeColors = () => ROUNDS[roundIdx].colors.map(k => COLORS.find(c => c.key === k)!);
   const zoneCenter = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
-  const startRound = useCallback((idx: number, rs: RoundCfg[]) => {
+  // Round 11 QA: Noel saves the spot after every potion (round, potions
+  // done in it, the tallies), so a reload or a crashed tab comes back to
+  // the same round with the same potions done, never to level start.
+  const roundIdxRef = useRef(0);
+  const handledRef = useRef(0);
+  const levelRef = useRef(level);
+  levelRef.current = level;
+  const saveHere = useCallback(() => {
+    const m = metricsRef.current;
+    saveSpot('potion-sort', { level: levelRef.current, part: roundIdxRef.current, caught: handledRef.current, correct: m.correct, wrong: m.wrong, missed: m.missed, bestCombo: m.bestCombo });
+  }, []);
+  const potionDone = useCallback(() => { handledRef.current += 1; saveHere(); }, [saveHere]);
+
+  const startRound = useCallback((idx: number, rs: RoundCfg[], done = 0) => {
     roundMissesRef.current = 0;
     slipStreakRef.current = 0;
     hintAtRef.current = -Infinity;
-    spawnedRef.current = 0;
+    spawnedRef.current = done;
+    handledRef.current = done;
+    roundIdxRef.current = idx;
+    saveHere();
     setBottles([]);
     setHintColor(null);
     setRoundIdx(idx);
     setNoelLine(rs[idx].noel);
     setNoelMood('excited');
     setPhase('playing');
-  }, []);
+  }, [saveHere]);
+
+  // where the child left this level last time
+  const [saved, setSaved] = useState<{ part: number; done: number } | null>(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved spot is only readable after mount
+  useEffect(() => { const sp = loadSpot('potion-sort', level); setSaved(sp ? { part: sp.part, done: sp.caught ?? 0 } : null); }, [level, phase]);
 
   function startGame() {
-    metricsRef.current = { correct: 0, wrong: 0, missed: 0, sortMs: [], bestCombo: 0, startedAt: Date.now() };
+    const rs = planRounds(level, fit.look.maxChoices, fit.look.tapToMove);
+    const sp = loadSpot('potion-sort', level);
+    const from = sp && sp.part < rs.length ? sp.part : 0;
+    const done = sp && sp.part === from ? Math.max(0, Math.min(rs[from].bottles - 1, sp.caught ?? 0)) : 0;
+    metricsRef.current = { correct: sp?.correct ?? 0, wrong: sp?.wrong ?? 0, missed: sp?.missed ?? 0, sortMs: [], bestCombo: sp?.bestCombo ?? 0, startedAt: Date.now() };
     setCombo(0);
     setKailiaX(30); setPetX(62);
     sfx.round();
-    const rs = planRounds(level, fit.look.maxChoices, fit.look.tapToMove);
     setRounds(rs);
-    startRound(0, rs);
+    startRound(from, rs, done);
   }
 
   // after two slips the friend runs to the cauldron the next potion
@@ -282,15 +317,13 @@ export default function PotionSortPage() {
           fire((landed.x / w) * 100, LAND_Y * 100, [hex, '#FFFFFF'], 6, 26);
           slip(bottleId);
         }
-        setBottles(prev => {
-          const still = prev.find(b => b.id === bottleId);
-          if (!still || still.dragging) return prev;
-          // missed — gentle, resets combo, no punishment language
-          metricsRef.current.missed += 1;
-          roundMissesRef.current += 1;
-          setCombo(0);
-          return prev.filter(b => b.id !== bottleId);
-        });
+        if (!landed || landed.dragging) return;
+        // missed — gentle, resets combo, no punishment language
+        metricsRef.current.missed += 1;
+        roundMissesRef.current += 1;
+        setCombo(0);
+        potionDone();
+        setBottles(prev => prev.filter(b => b.id !== bottleId));
       }, ms);
   }
 
@@ -314,6 +347,7 @@ export default function PotionSortPage() {
       return () => clearTimeout(t);
     }
     sfx.fanfare();
+    clearSpot('potion-sort');
     const m = metricsRef.current;
     const totalTries = m.correct + m.wrong;
     logQuestMetric('processing', 'potion-sort', {
@@ -386,6 +420,7 @@ export default function PotionSortPage() {
           return next;
         });
         setBottles(prev => prev.filter(b => b.id !== drag.id));
+        potionDone();
         // Kailia runs to that cauldron and hops to stir it in; the friend
         // cheers beside her; the brew bubbles up in sparkles
         const cx = zoneCenter(zoneIdx, zoneCount);
@@ -451,7 +486,7 @@ export default function PotionSortPage() {
         </div>
       }
       levels={<LevelPath gameId="potion-sort" level={level} onPick={setLevel} startLevel={fit.startLevel} />}
-      startLabel={<>Play level {level}</>}
+      startLabel={saved && (saved.part > 0 || saved.done > 0) ? <>Keep going: Round {saved.part + 1}!</> : <>Play level {level}</>}
       onStart={() => { setPhase('playing'); startGame(); }}
       footer={<SkillIntro gameId="potion-sort" />}
     />
@@ -477,7 +512,10 @@ export default function PotionSortPage() {
   return (
     <main className="relative overflow-hidden min-h-screen pb-6" style={{ background: 'linear-gradient(180deg,#1e1b4b,#312e81)', isolation: 'isolate' }}>
       <GameBackdrop mode="play" />
-      <div data-play-col className="max-w-md mx-auto px-3">
+      {/* Round 11 QA: on a computer the potion room uses the screen's width
+          (like Kailia's Trail), not a ~420px phone column; on a phone it is
+          the same tall room as before */}
+      <div data-play-col data-potion-col className="max-w-md [@media(min-width:1024px)_and_(min-height:601px)]:max-w-[1400px] mx-auto px-3 lg:px-6">
         <div className="flex items-center justify-between pt-4 pb-2 px-1">
           <Link href="/play" className="kp-back font-bold text-sm text-purple-200">← Map</Link>
           <h1 className="text-xl font-extrabold text-white drop-shadow">
@@ -492,9 +530,9 @@ export default function PotionSortPage() {
           </span>
         </div>
 
-        <div ref={areaRef} data-play-field onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerLeave={onDragEnd}
-          className="relative w-full rounded-[28px] overflow-hidden select-none"
-          style={{ aspectRatio: '3 / 4.2', touchAction: 'none', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.3), 0 10px 0 rgba(0,0,0,0.25)' }}>
+        <div ref={areaRef} data-play-field data-potion-round={roundIdx} data-potion-done={handledRef.current} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerLeave={onDragEnd}
+          className="relative w-full rounded-[28px] overflow-hidden select-none aspect-[3/4.2] [@media(min-width:1024px)_and_(min-height:601px)]:aspect-auto [@media(min-width:1024px)_and_(min-height:601px)]:h-[max(480px,calc(100dvh-190px))]"
+          style={{ touchAction: 'none', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.3), 0 10px 0 rgba(0,0,0,0.25)' }}>
 
           <PotionRoom />
 
@@ -504,7 +542,7 @@ export default function PotionSortPage() {
             const wPct = Math.min(30, 92 / n);
             return (
               <div key={`${c.key}-${n}`} data-pot={c.key} className="absolute pointer-events-none" style={{
-                left: `${zoneCenter(i, n)}%`, top: '83.5%', width: `${wPct}%`, transform: 'translate(-50%, -100%)', zIndex: 3,
+                left: `${zoneCenter(i, n)}%`, top: '83.5%', width: `${wPct}%`, maxWidth: 210, transform: 'translate(-50%, -100%)', zIndex: 3,
               }}>
                 <div key={potFx.idx === i ? potFx.n : 'still'}
                   className={`${potFx.idx === i ? (potFx.kind === 'wobble' ? 'soft-wobble' : 'kp-jelly') : ''} ${hintIdx === i ? 'hint-glow' : ''}`}
@@ -522,21 +560,21 @@ export default function PotionSortPage() {
               <div key={b.id} onPointerDown={e => onDragStart(e, b.id)} data-bottle={b.color}
                 className="absolute cursor-grab active:cursor-grabbing flex items-center justify-center"
                 style={{
-                  left: b.x, top: b.y, width: 76, height: 92, transform: 'translate(-50%, -50%)',
+                  left: b.x, top: b.y, width: 76 * roomK, height: 92 * roomK, transform: 'translate(-50%, -50%)',
                   transition: b.dragging ? 'none' : `top ${b.ms ?? fallMs}ms linear`,
                   zIndex: b.dragging ? 20 : 10, touchAction: 'none',
                 }}>
                 <div className={b.dragging ? '' : 'wiggle'} style={{ transform: b.dragging ? 'scale(1.12) rotate(-8deg)' : undefined, transition: 'transform 0.15s' }}>
-                  <PotionBottle color={c.hex} size={50} />
+                  <PotionBottle color={c.hex} size={50 * roomK} />
                 </div>
               </div>
             );
           })}
 
-          <StoryGuest who={ROUNDS[roundIdx]?.who} x={92} y={GROUND} size={46} z={11} cheer={phase === 'roundDone'} />
-          <KailiaActor x={kailiaAt} y={GROUND} h={68} hop={kailiaHop} z={12} />
+          <StoryGuest who={ROUNDS[roundIdx]?.who} x={92} y={GROUND} size={Math.round(46 * roomK)} z={11} cheer={phase === 'roundDone'} />
+          <KailiaActor x={kailiaAt} y={GROUND} h={Math.round(68 * roomK)} hop={kailiaHop} z={12} />
           <div data-pet>
-            <Actor art={pet.art} name={pet.name} x={petAt} y={GROUND - 0.5} h={50}
+            <Actor art={pet.art} name={pet.name} x={petAt} y={GROUND - 0.5} h={Math.round(50 * roomK)}
               mood={hintIdx >= 0 ? 'talk' : petMood} moodKey={petMoodKey} moveMs={800}
               flip={petAt < kailiaAt} onTap={tickle} z={13} />
           </div>
@@ -636,7 +674,6 @@ function PotionRoom() {
             <stop offset="0" stopColor="#2A2466" /><stop offset="1" stopColor="#3D2F7E" />
           </linearGradient>
           <radialGradient id="pr-candle"><stop offset="0" stopColor="#FFD86B" stopOpacity="0.55" /><stop offset="1" stopColor="#FFD86B" stopOpacity="0" /></radialGradient>
-          <radialGradient id="pr-sky"><stop offset="0" stopColor="#3B4AA0" /><stop offset="1" stopColor="#151A4A" /></radialGradient>
         </defs>
         <rect width="100" height="140" fill="url(#pr-wall)" />
         {/* stone blocks */}
@@ -649,21 +686,8 @@ function PotionRoom() {
           ))}
         </g>
         <g filter="url(#kp-brush)">
-          {/* round window with the moon */}
-          <circle cx="74" cy="42" r="13" fill="url(#pr-sky)" stroke={sk} strokeWidth="1.2" />
-          <circle cx="78" cy="38" r="4.5" fill="#FFF1B8" stroke={sk} strokeWidth="0.5" />
-          <path d="M61 42 H87 M74 29 V55" stroke="#6B4A2E" strokeWidth="1.4" />
-          <circle cx="74" cy="42" r="13" fill="none" stroke="#8A6239" strokeWidth="2" />
           {/* the high shelf with books and jars */}
           <rect x="0" y="9" width="100" height="3.2" fill="#8A5A32" stroke={sk} strokeWidth="0.6" />
-          {[[3, 5.5, '#E57373'], [7.5, 6.5, '#64B5F6'], [11.5, 5, '#FFD54F'], [15, 6, '#81C784']].map(([x, hgt, col], i) => (
-            <rect key={i} x={x as number} y={9 - (hgt as number)} width="3.6" height={hgt as number} rx="0.5" fill={col as string} stroke={sk} strokeWidth="0.5" />
-          ))}
-          <path d="M84 9 v-4 q0 -1.5 2 -1.5 h3 q2 0 2 1.5 v4z" fill="#B39DDB" stroke={sk} strokeWidth="0.5" />
-          <path d="M93 9 v-5 h4 v5z" fill="#80CBC4" stroke={sk} strokeWidth="0.5" />
-          {/* candles */}
-          <rect x="6" y="52" width="3" height="8" fill="#FFF3E0" stroke={sk} strokeWidth="0.4" />
-          <path d="M7.5 52 q-1.4 -2 0 -4 q1.4 2 0 4z" fill="#FFB74D" />
           {/* the stone hearth the cauldrons stand on */}
           <rect x="0" y="116.5" width="100" height="8" fill="#5B4A86" stroke={sk} strokeWidth="0.6" />
           <path d="M0 116.5 H100" stroke="#8F7BC4" strokeWidth="0.8" />
@@ -671,10 +695,40 @@ function PotionRoom() {
           <rect x="0" y="124.5" width="100" height="15.5" fill="#6B4A2E" />
           <path d="M0 129 H100 M0 134 H100 M18 124.5 v4.5 M52 124.5 v4.5 M80 124.5 v4.5 M34 129 v5 M68 129 v5" stroke="#4E341F" strokeWidth="0.5" />
         </g>
+      </svg>
+      {/* books, jars and the candle keep their own shape on a wide room
+          (computers): each is drawn in its own box, in the room's units */}
+      <svg className="absolute" viewBox="0 2 20 7" aria-hidden="true" style={{ left: 0, top: `${2 / 1.4}%`, height: `${7 / 1.4}%`, aspectRatio: '20 / 7' }}>
+        <g filter="url(#kp-brush)">
+          {[[3, 5.5, '#E57373'], [7.5, 6.5, '#64B5F6'], [11.5, 5, '#FFD54F'], [15, 6, '#81C784']].map(([x, hgt, col], i) => (
+            <rect key={i} x={x as number} y={9 - (hgt as number)} width="3.6" height={hgt as number} rx="0.5" fill={col as string} stroke={sk} strokeWidth="0.5" />
+          ))}
+        </g>
+      </svg>
+      <svg className="absolute" viewBox="83 2 16 7" aria-hidden="true" style={{ right: '1%', top: `${2 / 1.4}%`, height: `${7 / 1.4}%`, aspectRatio: '16 / 7' }}>
+        <g filter="url(#kp-brush)">
+          <path d="M84 9 v-4 q0 -1.5 2 -1.5 h3 q2 0 2 1.5 v4z" fill="#B39DDB" stroke={sk} strokeWidth="0.5" />
+          <path d="M93 9 v-5 h4 v5z" fill="#80CBC4" stroke={sk} strokeWidth="0.5" />
+        </g>
+      </svg>
+      <svg className="absolute" viewBox="0 41 15 20" aria-hidden="true" style={{ left: 0, top: `${41 / 1.4}%`, height: `${20 / 1.4}%`, aspectRatio: '15 / 20' }}>
+        <g filter="url(#kp-brush)">
+          <rect x="6" y="52" width="3" height="8" fill="#FFF3E0" stroke={sk} strokeWidth="0.4" />
+          <path d="M7.5 52 q-1.4 -2 0 -4 q1.4 2 0 4z" fill="#FFB74D" />
+        </g>
         <circle cx="7.5" cy="49" r="7" fill="url(#pr-candle)" className="fg-glow" />
       </svg>
-      {/* twinkling stars across the window */}
-      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 140" preserveAspectRatio="none">
+      {/* the round window with the moon and twinkling stars: drawn in its own
+          square, so it stays round when the room is wide (computers) */}
+      <svg className="absolute" viewBox="58 26 32 32" aria-hidden="true"
+        style={{ left: '74%', top: '30%', height: '20%', aspectRatio: '1', transform: 'translate(-50%, -50%)' }}>
+        <defs><radialGradient id="pr-sky"><stop offset="0" stopColor="#3B4AA0" /><stop offset="1" stopColor="#151A4A" /></radialGradient></defs>
+        <g filter="url(#kp-brush)">
+          <circle cx="74" cy="42" r="13" fill="url(#pr-sky)" stroke={sk} strokeWidth="1.2" />
+          <circle cx="78" cy="38" r="4.5" fill="#FFF1B8" stroke={sk} strokeWidth="0.5" />
+          <path d="M61 42 H87 M74 29 V55" stroke="#6B4A2E" strokeWidth="1.4" />
+          <circle cx="74" cy="42" r="13" fill="none" stroke="#8A6239" strokeWidth="2" />
+        </g>
         {[[68, 36], [70, 47], [80, 49], [66, 41]].map(([x, y], i) => (
           <circle key={i} cx={x} cy={y} r="0.6" fill="#FFFFFF" className="fg-twinkle" style={{ animationDelay: `${-i * 0.7}s` }} />
         ))}

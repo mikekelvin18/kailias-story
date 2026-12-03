@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedFamily } from './helpers';
+import { passGrownUpCheck } from './helpers';
 
 // Muse's round 7 review (2026-11-27). One check per thing it found, so the
 // same problem can't slip back in unnoticed. Game-specific checks live in each
@@ -49,9 +50,8 @@ test.describe('on a phone', () => {
 // quests). Every shelf names its ages; today's quests stay on the child's own.
 test('Quest Library: every shelf shows its ages and today\'s quests stay on the child\'s shelf', async ({ page }) => {
   await seedFamily(page, { ageMonths: 72 });
-  // another age's shelf now opens only after the grown-up check (round 9 QA,
-  // checked in round9.spec.ts); here the grown-up has just passed it
-  await page.addInitScript(() => sessionStorage.setItem('kailia_grownup_pass_v1', String(Date.now())));
+  // another age's shelf opens only after the grown-up check, every time
+  // (round 9 and round 11 QA, round11.spec.ts); here a grown-up passes it
   await page.goto('/activities');
   await expect(page.locator('[data-band-ages]')).toContainText(/years|months/);
   const today = async () => (await page.locator('h3, p.font-extrabold').allInnerTexts()).join('|');
@@ -63,6 +63,7 @@ test('Quest Library: every shelf shows its ages and today\'s quests stay on the 
   const before = await page.locator('[data-band-ages]').innerText();
   const quests = await today();
   await page.locator('[data-band-button="1"]').click();
+  await passGrownUpCheck(page);
   await expect(page.locator('[data-other-band]')).toContainText('6–18 months');
   expect(await page.locator('[data-band-ages]').innerText()).toBe(before);
   expect(await today()).toContain(quests.split('|').find(t => /Dragon|Cut|Delivery/.test(t)) ?? '');

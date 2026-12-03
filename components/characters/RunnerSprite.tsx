@@ -16,7 +16,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { characterArt } from './characters.config';
 import RigCanvas from './RigCanvas';
 import { JUMP_RIGS, RUN_RIGS, rigFor } from './rigs';
@@ -38,8 +38,20 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
   const imgFps = fps ?? 8;
   const [frame, setFrame] = useState(0);
   const [ready, setReady] = useState(false);
-  const [rigReady, setRigReady] = useState(false);
-  const onRigReady = useCallback((r: boolean) => setRigReady(r), []);
+  // Round 11 QA (Potion Sort tab crash): each cycle (stand, run, jump) gets
+  // ONE moving canvas the first time it is used and keeps it, paused and
+  // hidden while another cycle plays. Before, every switch built a new WebGL
+  // drawing context: 500+ in four Potion Sort levels, enough to crash a tab.
+  type Act = 'run' | 'jump' | 'idle';
+  const [used, setUsed] = useState<Act[]>([action]);
+  if (!used.includes(action)) setUsed([...used, action]);
+  const [rigOk, setRigOk] = useState<Partial<Record<Act, boolean>>>({});
+  const onRigReady = useMemo(() => ({
+    idle: (r: boolean) => setRigOk(o => ({ ...o, idle: r })),
+    run: (r: boolean) => setRigOk(o => ({ ...o, run: r })),
+    jump: (r: boolean) => setRigOk(o => ({ ...o, jump: r })),
+  }), []);
+  const rigReady = !!rigOk[action];
   // picture sizes (px of the art) of each cycle's shared box and of the portrait
   const [dims, setDims] = useState<Record<Cycle | 'idle', [number, number]> | null>(null);
 
@@ -89,26 +101,25 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
     ? characterArt(character, 'portrait-front')
     : frameUrls(character, action)[ready ? frame : 0];
 
-  // a new rig object would restart the canvas, so build it only when these change
-  const cycleRig = useMemo(() => {
-    if (action === 'idle') return null;
-    const rig = (action === 'run' ? RUN_RIGS : JUMP_RIGS)[character];
-    return fps ? { ...rig, fps } : rig;
-  }, [action, character, fps]);
+  // a new rig object would restart the canvas, so build them only when these change
+  const cycleRigs = useMemo(() => {
+    const make = (c: Cycle) => { const rig = (c === 'run' ? RUN_RIGS : JUMP_RIGS)[character]; return fps ? { ...rig, fps } : rig; };
+    return { run: make('run'), jump: make('jump') };
+  }, [character, fps]);
 
   const idleSrc = characterArt(character, 'portrait-front');
   const idleRig = rigFor(idleSrc);
   // Fit like objectFit: contain. The run box sets the scale for both drawn
   // cycles, and the jump box stands on the run box's floor, so she stays the
   // same size when she jumps and the drawn take-off really lifts her.
-  let box: { left: number; top: number; w: number; h: number } | null = null;
-  if (dims) {
-    const [rw, rh] = action === 'idle' ? dims.idle : dims.run;
+  const boxOf = (a: Act) => {
+    if (!dims) return null;
+    const [rw, rh] = a === 'idle' ? dims.idle : dims.run;
     const k = Math.min(width / rw, height / rh);
-    const [cw, ch] = dims[action];
+    const [cw, ch] = dims[a];
     const floor = (height + rh * k) / 2;
-    box = { left: (width - cw * k) / 2, top: floor - ch * k, w: cw * k, h: ch * k };
-  }
+    return { left: (width - cw * k) / 2, top: floor - ch * k, w: cw * k, h: ch * k };
+  };
 
   return (
     <span className={className} style={{ display: 'inline-block', position: 'relative', width, height, verticalAlign: 'bottom', ...style }}>
@@ -121,14 +132,18 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
         className="character-art-shadow"
         style={{ display: 'block', objectFit: 'contain', width, height, opacity: rigReady ? 0 : 1 }}
       />
-      {box && (
-        <span style={{ position: 'absolute', left: box.left, top: box.top, width: box.w, height: box.h, pointerEvents: 'none' }}>
-          {action === 'idle' || !cycleRig
-            ? idleRig && <RigCanvas key="idle" src={idleSrc} rig={idleRig} poke={0} onReady={onRigReady} />
-            : <RigCanvas key={action} src={`${action}:${character}`} frames={frameUrls(character, action)}
-                rig={cycleRig} poke={0} onReady={onRigReady} />}
-        </span>
-      )}
+      {used.map(a => {
+        const box = boxOf(a);
+        if (!box || (a === 'idle' && !idleRig)) return null;
+        return (
+          <span key={a} style={{ position: 'absolute', left: box.left, top: box.top, width: box.w, height: box.h, pointerEvents: 'none' }}>
+            {a === 'idle'
+              ? <RigCanvas src={idleSrc} rig={idleRig!} poke={0} onReady={onRigReady.idle} active={action === 'idle'} />
+              : <RigCanvas src={`${a}:${character}`} frames={frameUrls(character, a)}
+                  rig={cycleRigs[a]} poke={0} onReady={onRigReady[a]} active={action === a} />}
+          </span>
+        );
+      })}
     </span>
   );
 }

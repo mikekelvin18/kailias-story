@@ -85,6 +85,8 @@ void main() {
 export interface RigPlayer {
   /** bigger moves for a moment, e.g. on tap */
   poke(): void;
+  /** pause (false) or play (true); a play-once cycle (a jump) starts over */
+  play(on: boolean): void;
   destroy(): void;
 }
 
@@ -252,15 +254,24 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
   };
 
   let raf = 0;
-  const t0 = performance.now() - (rig.once ? 0 : (seed % 7) * 1000);
+  let t0 = performance.now() - (rig.once ? 0 : (seed % 7) * 1000);
   const loop = (now: number) => { draw((now - t0) / 1000); raf = requestAnimationFrame(loop); };
   if (still) draw(0); else raf = requestAnimationFrame(loop);
+  let playing = true;
   // a still frame is redrawn when the canvas changes size
   const ro = new ResizeObserver(() => { if (still) draw(0); });
   ro.observe(canvas);
 
   return {
     poke() { pokeAt = (performance.now() - t0) / 1000; },
+    play(on) {
+      if (on === playing) return;
+      playing = on;
+      cancelAnimationFrame(raf); raf = 0;
+      if (!on) return;
+      if (rig.once) t0 = performance.now();
+      if (still) draw(0); else raf = requestAnimationFrame(loop);
+    },
     destroy() {
       cancelAnimationFrame(raf);
       ro.disconnect();

@@ -15,7 +15,7 @@ import { GameFinish, GameIntro, GOLD, PlayButton, SoftButton, GoArrow } from '@/
 import { logQuestMetric } from '@/lib/metrics';
 import { awardStarlight, recordGameLevel, levelStarlight, levelAfter } from '@/lib/rewards';
 import { makeChallenge, DOMAIN, CREATURE_NAME, type Challenge } from '@/lib/creatureChallenges';
-import MissingFriend from '@/components/games/MissingFriend';
+import { MissingFriendWithLook, RememberButton } from '@/components/games/MissingFriend';
 import { Critter } from '@/components/characters/CritterSprite';
 import { COMPANIONS } from '@/lib/rewards';
 import KailiaActor from '@/components/games/KailiaActor';
@@ -285,6 +285,11 @@ export default function JourneyPage() {
 
   const [level, setLevel] = useState(1);
   const [phase, setPhase] = useState<'intro' | 'starter' | 'walking' | 'rustle' | 'memoryShow' | 'battle' | 'capturing' | 'done'>('intro');
+  // a full-screen scene is over the map (see the map's Kailia below)
+  const mapCovered = phase === 'rustle' || phase === 'memoryShow' || phase === 'battle' || phase === 'capturing' || phase === 'done';
+  // the owl's "remember everyone" lineup: the child says when they're ready
+  const memoryReady = useCallback(() => setPhase(p => p === 'memoryShow' ? 'battle' : p), []);
+  const looksRef = useRef(0); // "Look again" taps on this riddle (measured, never shown)
   const [world, setWorld] = useState<ReturnType<typeof buildWorld> | null>(null);
   const [player, setPlayer] = useState<Pt>({ x: 1, y: H - 2 });
   const [facing, setFacing] = useState<Facing>('front');
@@ -438,14 +443,15 @@ export default function JourneyPage() {
         setPhase('rustle');
         setTimeout(() => {
           setActiveTile(k);
+          looksRef.current = 0;
           setBattleMisses(0);
           setAskedHelp(false);
           sfx.encounter();
           const ch = w.encounters[k].challenge;
           setDialog(`A wild ${creatureName(ch.creature)} appeared!`);
           if (ch.type === 'memory') {
+            // stays until the child taps "I remember!" (RememberButton)
             setPhase('memoryShow');
-            setTimeout(() => setPhase('battle'), 3200);
           } else {
             setPhase('battle');
           }
@@ -534,7 +540,7 @@ export default function JourneyPage() {
   function answer(opt: { label: string; correct: boolean }, challenge: Challenge) {
     if (phase !== 'battle' || !activeTile || !world) return;
     if (opt.correct) {
-      logQuestMetric(DOMAIN[challenge.type], `journey-${challenge.type}`, { level });
+      logQuestMetric(DOMAIN[challenge.type], `journey-${challenge.type}`, challenge.type === 'memory' ? { level, looksAgain: looksRef.current } : { level });
       sfx.catch_();
       setPhase('capturing');
       setCaughtCreature(challenge.creature);
@@ -712,9 +718,15 @@ export default function JourneyPage() {
                 left: player.x * TILE, top: player.y * TILE, width: TILE, height: TILE,
                 transition: 'left 150ms linear, top 150ms linear', zIndex: 30 + player.y * 2,
               }}>
-                <div key={kailiaHop} className={kailiaHop ? 'kp-hop' : undefined} style={{ transform: 'translateY(-6px)' }}>
-                  <OverworldSprite character="kailia" facing={facing} walking={isWalking} size={TILE * 1.15} />
-                </div>
+                {/* Round 11 QA: while a full-screen scene (rustle, riddle, party)
+                    covers the map, the map's Kailia is taken away, so only ONE
+                    Kailia picture is ever on the page: the one you can see.
+                    Muse's checker flagged this hidden one as a broken image. */}
+                {!mapCovered && (
+                  <div key={kailiaHop} className={kailiaHop ? 'kp-hop' : undefined} style={{ transform: 'translateY(-6px)' }}>
+                    <OverworldSprite character="kailia" facing={facing} walking={isWalking} size={TILE * 1.15} />
+                  </div>
+                )}
               </div>
               {/* the friend, one step behind */}
               <div data-pet>
@@ -807,11 +819,12 @@ export default function JourneyPage() {
             <p className="font-extrabold text-lg mb-4" style={{ color: '#FDE047' }}>
               Look closely — remember everyone here!
             </p>
-            <div className="bounce-in flex gap-3 justify-center flex-wrap rounded-3xl p-4" style={{ background: 'rgba(255,255,255,0.92)' }}>
+            <div data-memory-lineup className="bounce-in flex gap-3 justify-center flex-wrap rounded-3xl p-4" style={{ background: 'rgba(255,255,255,0.92)' }}>
               {activeEncounter.challenge.memoryFull?.map((c, i) => (
                 <Critter key={i} emoji={c} size={64} />
               ))}
             </div>
+            <RememberButton onReady={memoryReady} />
           </div>
         </div>
       )}
@@ -882,7 +895,7 @@ export default function JourneyPage() {
                 {activeEncounter.challenge.memoryFull && activeEncounter.challenge.memoryGap != null && (
                   <>
                     <p className="text-center text-sm font-bold" style={{ color: '#475569' }}>{battleMisses > 0 || askedHelp ? 'Who left this shadow?' : 'Who was standing in the empty spot?'}</p>
-                    <MissingFriend full={activeEncounter.challenge.memoryFull} gap={activeEncounter.challenge.memoryGap} size={40} shadow={battleMisses > 0 || askedHelp} />
+                    <MissingFriendWithLook full={activeEncounter.challenge.memoryFull} gap={activeEncounter.challenge.memoryGap} size={40} shadow={battleMisses > 0 || askedHelp} onLook={() => { looksRef.current += 1; }} />
                   </>
                 )}
                 {activeEncounter.challenge.display && (
@@ -970,7 +983,13 @@ function ChallengeDisplay({ ch }: { ch: Challenge }) {
 function OptionArt({ ch, label }: { ch: Challenge; label: string }) {
   if (ch.type === 'memory' || ch.type === 'word') return <Critter emoji={label} size={58} animate={false} />;
   if (ch.type === 'color') return <PaintBlob hex={COLOR_OF[label]?.hex ?? '#999'} size={40} />;
-  if (ch.type === 'feeling') return <FeelingFace happy={label === '😊'} size={40} />;
+  // round 11 QA: the face AND its word, so "happy" and "sad" can't be mixed up
+  if (ch.type === 'feeling') return (
+    <span className="flex flex-col items-center leading-none">
+      <FeelingFace happy={label === '😊'} size={40} />
+      <span data-feeling-word style={{ fontSize: 16, fontWeight: 800, marginTop: 4 }}>{label === '😊' ? 'Happy' : 'Sad'}</span>
+    </span>
+  );
   return <span style={{ fontSize: 26 }}>{label}</span>;
 }
 

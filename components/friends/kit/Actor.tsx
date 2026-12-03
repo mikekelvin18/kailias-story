@@ -79,9 +79,15 @@ export default function Actor({ art, name, x, y, h, mood = 'idle', moodKey = 0, 
         <span aria-hidden="true" className="absolute left-[18%] right-[18%] -bottom-[4%] h-[10%] rounded-[50%]" style={{ background: 'rgba(0,0,0,0.22)', filter: 'blur(2px)' }} />
       )}
       <div style={{ transform: `scaleX(${flip ? -1 : 1})`, transition: 'transform 0.25s', transformOrigin: '50% 100%' }}>
-        <div key={moodKey} className={cls} style={{ transformOrigin: '50% 100%' }}
+        {/* a new mood replays its move by handing the move class to the
+            other of two wrappers (moodKey goes up by one each time), never
+            by re-creating the friend: that used to build a new WebGL
+            drawing context on every cheer (round 11 QA, Potion Sort crash) */}
+        <div className={moodKey % 2 ? cls : ''} style={{ transformOrigin: '50% 100%' }}
           onClick={tap} role={onTap ? 'button' : undefined} aria-label={onTap ? (tapLabel ?? `Tickle ${name}`) : undefined}>
-          <LiveArt src={art} alt={name} size={w} kind="pet" pokeable={false} />
+          <div className={moodKey % 2 ? '' : cls} style={{ transformOrigin: '50% 100%' }}>
+            <LiveArt src={art} alt={name} size={w} kind="pet" pokeable={false} />
+          </div>
         </div>
       </div>
     </div>

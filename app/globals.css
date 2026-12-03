@@ -352,6 +352,17 @@ button:active {
   100% { transform: translateY(0) scale(1, 1); }
 }
 .kp-hop { animation: kp-hop 0.65s ease-in-out; transform-origin: 50% 100%; }
+/* the same hop under a second name: switching .kp-hop ⇄ .kp-hop2 replays it
+   without re-creating what is inside (KailiaActor) */
+@keyframes kp-hop2 {
+  0%   { transform: translateY(0) scale(1, 1); }
+  15%  { transform: translateY(0) scale(1.18, 0.8); }
+  40%  { transform: translateY(-26px) scale(0.86, 1.18); }
+  60%  { transform: translateY(-30px) scale(1, 1) rotate(-4deg); }
+  80%  { transform: translateY(0) scale(1.15, 0.85); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.kp-hop2 { animation: kp-hop2 0.65s ease-in-out; transform-origin: 50% 100%; }
 
 /* Jelly wobble — celebrate a creature, a collected gem, a finished quest. */
 @keyframes kp-jelly {
