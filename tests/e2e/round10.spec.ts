@@ -191,6 +191,9 @@ test('Kailia\'s Trail: every join message names the animal that asked', async ({
       expect(line, 'the join message names the animal that asked').toContain(`The ${name} joins the journey`);
       await expect(page.locator('[data-asker]')).toHaveAttribute('data-asker', name);
       checked++;
+      // a child watches the friend join; after the first one Kailia may ask
+      // "your turn to talk" (it pops up about a second later)
+      await page.waitForTimeout(1500);
     }
     await page.locator('[data-walk]').click({ force: true });
     const finish = await expectFinish(page, 30_000);
