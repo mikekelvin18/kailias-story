@@ -1,0 +1,43 @@
+# Netlify settings for the public mirror (https://kailias-story.netlify.app).
+# The build command and Next.js setup stay as Netlify detects them; this file
+# only saves credits on the free plan (300 a month, then the site goes offline).
+
+[build]
+  # Only rebuild the live site when a merge asks for it with [deploy].
+  # See scripts/netlify-ignore.sh.
+  ignore = "bash scripts/netlify-ignore.sh"
+
+# Voice, sounds and pictures: let browsers reuse them for an hour (and
+# refresh quietly in the background for a day) instead of asking Netlify
+# about every one of the ~2,400 clips on each page. Kept short because the
+# manifest.json lists in /voice and /audio change with new recordings.
+
+[[headers]]
+  for = "/voice/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/audio/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/characters/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/art/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/scenery/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/grasp/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
