@@ -349,7 +349,7 @@ export default function TrailWalkPage() {
         {phase !== 'intro' && (
           <>
             <div ref={sceneRef} data-play-field data-fixed data-scene-k={sceneK.toFixed(2)} className="relative w-full rounded-3xl overflow-hidden select-none"
-              style={{ height: SCENE_H * sceneK, ['--kp-h' as string]: `${SCENE_H}px`, border: '3px solid rgba(14,116,144,0.3)', boxShadow: '0 8px 0 rgba(14,116,144,0.18)',
+              style={{ height: SCENE_H * sceneK, ['--kp-h' as string]: `${SCENE_H * sceneK}px`, border: '3px solid rgba(14,116,144,0.3)', boxShadow: '0 8px 0 rgba(14,116,144,0.18)',
                 background: 'linear-gradient(180deg, #6cc8f5 0%, #bfe7fb 52%, #e3f6ff 66%)' }}>
              <div className="absolute left-0 top-0" style={{ width: sceneW, height: SCENE_H, transform: sceneK !== 1 ? `scale(${sceneK})` : undefined, transformOrigin: '0 0' }}>
               {/* sky: the sun turns slowly, clouds drift by on their own */}
