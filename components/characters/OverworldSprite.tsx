@@ -26,6 +26,9 @@ export default function OverworldSprite({ character, facing, walking = false, si
       width={size}
       height={size * 1.3}
       unoptimized
+      // eager, never lazy: she turns (a new picture) as she walks, and a lazy
+      // picture swapped while a pop-up covers the map never finished loading
+      loading="eager"
       className={`character-art-shadow ${walking ? 'overworld-bob' : ''} ${className ?? ''}`}
       style={{ objectFit: 'contain', ...style }}
     />

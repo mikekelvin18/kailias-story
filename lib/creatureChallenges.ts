@@ -39,7 +39,21 @@ const ALL_CREATURES = Object.keys(CREATURE_NAME);
 const DISTINCT_CREATURES = ALL_CREATURES.filter((c, i) => ALL_CREATURES.findIndex(o => CREATURE_NAME[o] === CREATURE_NAME[c]) === i);
 
 const COLOR_SET = ['🔴', '🔵', '🟢', '🟡', '🟣', '🟠'];
-const FEELINGS: [string, boolean][] = [['🎂🎈', true], ['💔🧸', false], ['🍦☀️', true], ['🌧️⚽', false], ['🎁🎀', true], ['🤕🩹', false]];
+// Round 11 QA (Muse): "How would that feel?" under a rain cloud and a ball
+// was a riddle, not a feelings question; a 6-year-old could not tell what
+// the pictures meant. Each picture now comes with the little story it shows,
+// told to the child about themself, so the question is about a moment they
+// can picture. Fixed sentences only (no changing words), so Noel says every
+// one in his recorded voice.
+export const FEELING_SCENES: [string, boolean, string][] = [
+  ['🎂🎈', true, 'It is your birthday party! There is cake and a big balloon.'],
+  ['💔🧸', false, 'Your favorite teddy bear tore, and you can\'t fix it.'],
+  ['🍦☀️', true, 'It is a sunny day, and you get an ice cream!'],
+  ['🌧️⚽', false, 'You wanted to play ball outside, but it started to rain.'],
+  ['🎁🎀', true, 'A friend gives you a present with a big bow!'],
+  ['🤕🩹', false, 'You fell down and hurt your knee.'],
+];
+export const FEELING_QUESTION = 'How would you feel?';
 
 export const DOMAIN: Record<ChType, string> = { count: 'math', memory: 'processing', color: 'sensory', feeling: 'communication', word: 'reading' };
 
@@ -89,8 +103,8 @@ export function makeChallenge(i: number, tier: string, level = 1, months?: numbe
   }
 
   if (type === 'feeling') {
-    const [scene, happy] = pick(FEELINGS);
-    return { type, creature, ask: 'How would that feel?', display: scene,
+    const [scene, happy, story] = pick(FEELING_SCENES);
+    return { type, creature, ask: `${story} ${FEELING_QUESTION}`, display: scene,
       options: shuffle([{ label: '😊', correct: happy }, { label: '😢', correct: !happy }]) };
   }
 

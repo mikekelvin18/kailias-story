@@ -14,7 +14,7 @@ import LevelPath from '@/components/LevelPath';
 import { logQuestMetric } from '@/lib/metrics';
 import { awardStarlight, recordGameLevel, levelStarlight, levelAfter, nextLabel } from '@/lib/rewards';
 import { makeChallenge as makeChallengeBase, DOMAIN, CREATURE_NAME, type Challenge } from '@/lib/creatureChallenges';
-import MissingFriend from '@/components/games/MissingFriend';
+import { MissingFriendWithLook, RememberButton } from '@/components/games/MissingFriend';
 import { Critter } from '@/components/characters/CritterSprite';
 import RunnerSprite from '@/components/characters/RunnerSprite';
 import { usePlayPet } from '@/components/games/playPet';
@@ -110,6 +110,9 @@ export default function TrailWalkPage() {
   const [noelLine, setNoelLine] = useState('');
   const [tries, setTries] = useState(0);        // misses on the current creature (for the hint)
   const [askedHelp, setAskedHelp] = useState(false); // tapped the friend for help on this one (Muse round 7)
+  // the "remember everyone" lineup: the child says when they're ready (round 11 QA)
+  const memoryReady = useCallback(() => setPhase(p => p === 'memoryShow' ? 'challenge' : p), []);
+  const looksRef = useRef(0); // "Look again" taps on this riddle (measured, never shown)
   const [wobble, setWobble] = useState<number | null>(null);
   const [hop, setHop] = useState(0);
   const [earned, setEarned] = useState(0);
@@ -212,9 +215,10 @@ export default function TrailWalkPage() {
       setChallenge(ch);
       setTries(0);
       attemptsRef.current = 0;
+      looksRef.current = 0;
       if (ch.type === 'memory') {
+        // stays until the child taps "I remember!" (RememberButton)
         setPhase('memoryShow');
-        setTimeout(() => setPhase('challenge'), 3200);
       } else {
         setPhase('challenge');
       }
@@ -239,7 +243,7 @@ export default function TrailWalkPage() {
     if (phase !== 'challenge' || !challenge) return;
     attemptsRef.current += 1;
     if (opt.correct) {
-      logQuestMetric(DOMAIN[challenge.type], `trail-walk-${challenge.type}`, { level, attempts: attemptsRef.current });
+      logQuestMetric(DOMAIN[challenge.type], `trail-walk-${challenge.type}`, challenge.type === 'memory' ? { level, attempts: attemptsRef.current, looksAgain: looksRef.current } : { level, attempts: attemptsRef.current });
       sfx.join();
       setParty(p => [...p, challenge.creature]);
       // the creature that asked (and is drawn in the card) is the one that joins
@@ -462,6 +466,7 @@ export default function TrailWalkPage() {
                 <div className="flex gap-3 justify-center flex-wrap">
                   {challenge.memoryFull.map((c, i) => <Critter key={i} emoji={c} size={56} />)}
                 </div>
+                <RememberButton onReady={memoryReady} />
               </div>
             )}
 
@@ -472,7 +477,7 @@ export default function TrailWalkPage() {
                 {challenge.memoryFull && challenge.memoryGap != null && (
                   <>
                     <p className="text-sm font-bold text-slate-600">{tries > 0 || askedHelp ? 'Who left this shadow?' : 'Who was standing in the empty spot?'}</p>
-                    <div className="mb-2"><MissingFriend full={challenge.memoryFull} gap={challenge.memoryGap} size={40} shadow={tries > 0 || askedHelp} /></div>
+                    <div className="mb-2"><MissingFriendWithLook full={challenge.memoryFull} gap={challenge.memoryGap} size={40} shadow={tries > 0 || askedHelp} onLook={() => { looksRef.current += 1; }} /></div>
                   </>
                 )}
                 {challenge.display && (
@@ -495,7 +500,7 @@ export default function TrailWalkPage() {
                       {(challenge.type === 'memory' || challenge.type === 'word')
                         ? <Critter emoji={o.label} size={58} animate={false} />
                         : challenge.type === 'color' ? <PaintDot emoji={o.label} size={44} />
-                        : challenge.type === 'feeling' ? <Face happy={o.label === '😊'} size={48} />
+                        : challenge.type === 'feeling' ? <span className="flex flex-col items-center leading-none"><Face happy={o.label === '😊'} size={48} /><span data-feeling-word className="text-base font-extrabold mt-1">{o.label === '😊' ? 'Happy' : 'Sad'}</span></span>
                         : o.label}
                     </button>
                   ))}

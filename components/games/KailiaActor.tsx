@@ -58,7 +58,10 @@ export default function KailiaActor({ x, y, h, moveMs = 700, hop = 0, z = 6 }: P
     }}>
       <span aria-hidden="true" className="absolute left-[20%] right-[20%] -bottom-[3%] h-[8%] rounded-[50%]" style={{ background: 'rgba(0,0,0,0.3)', filter: 'blur(2px)' }} />
       <div style={{ transform: `scaleX(${faceLeft ? -1 : 1})`, transition: 'transform 0.18s', transformOrigin: '50% 100%' }}>
-        <div key={hop} className={hop ? 'kp-hop' : undefined} style={{ transformOrigin: '50% 100%' }}>
+        {/* the hop restarts by switching between two copies of the same
+            animation, never by re-creating Kailia (round 11 QA: a re-created
+            Kailia built new drawing contexts on every hop) */}
+        <div className={hop ? (hop % 2 ? 'kp-hop' : 'kp-hop2') : undefined} style={{ transformOrigin: '50% 100%' }}>
           <RunnerSprite character="kailia" action={jumping ? 'jump' : running ? 'run' : 'idle'} width={w} height={h} fps={10} />
         </div>
       </div>

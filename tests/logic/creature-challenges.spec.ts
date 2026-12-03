@@ -57,3 +57,27 @@ test('every wild friend is named the same animal it is drawn as', async () => {
     expect(drawn[emoji], `${emoji} is called "${name}" but drawn as "${drawn[emoji]}"`).toBe(name);
   }
 });
+
+// Round 11 QA (Muse): "How would that feel?" under a rain cloud and a ball
+// left a 6-year-old guessing. Every feelings riddle tells the little story
+// its picture shows, asks about the child, and every sentence of it is
+// recorded in Noel's voice.
+test('every feelings riddle tells what is happening, and Noel has it recorded', async () => {
+  const fs = await import('node:fs');
+  const manifest = JSON.parse(fs.readFileSync('public/voice/manifest.json', 'utf8'));
+  const recorded = new Set(Object.keys(manifest));
+  const seen = new Set<string>();
+  for (let i = 0; i < 3000; i++) {
+    const ch = makeChallenge(i, 'big');
+    if (ch.type !== 'feeling') continue;
+    seen.add(ch.display);
+    expect(ch.ask, 'ends with the question about the child').toMatch(/ How would you feel\?$/);
+    const story = ch.ask.replace(/ How would you feel\?$/, '');
+    expect(story.length, `a real little story, not a bare question: "${ch.ask}"`).toBeGreaterThan(15);
+    for (const sentence of ch.ask.match(/[^.!?]+[.!?]/g)!.map(x => x.trim())) {
+      const key = sentence.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+      expect(recorded.has(key), `Noel recorded "${sentence}" (${key})`).toBe(true);
+    }
+  }
+  expect(seen.size, 'all six feelings pictures come up').toBe(6);
+});

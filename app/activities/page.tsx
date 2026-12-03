@@ -19,7 +19,7 @@ import { isPremium } from '@/lib/premium';
 import { FREE } from '@/src/config/pricing';
 import { loadCustomTasks, customTaskAsActivity } from '@/lib/customTasks';
 import BackButton from '@/components/ui/BackButton';
-import { ParentGateModal, grownUpPassed } from '@/components/ParentGate';
+import { ParentGateModal } from '@/components/ParentGate';
 
 // Free preview size for the browsable library (the 3 daily quests above
 // are always free — this only limits how much of the full 69-activity
@@ -129,10 +129,15 @@ export default function ActivityLibraryPage() {
   const [streak, setStreak] = useState(0);
   const [showLibrary, setShowLibrary] = useState(false);
   // Round 9 QA: another age's shelf opens only after the grown-up check,
-  // so a younger sibling can't wander onto baby quests with one tap
+  // so a younger sibling can't wander onto baby quests with one tap.
+  // Round 11 QA: it asks EVERY time. It used to skip the check when one had
+  // been passed in the last 10 minutes, or when the visit came in through a
+  // review/jump link (which counts as a pass), so Muse's shelf switched on
+  // one tap. A child can be handed the phone right after a grown-up passed
+  // a check somewhere else, so a remembered pass never opens a shelf.
   const [gateFor, setGateFor] = useState<LibraryBand | null>(null);
   const pickShelf = (b: LibraryBand) => {
-    if (b === detectedBand || grownUpPassed()) { setBand(b); setDomainFilter('all'); return; }
+    if (b === detectedBand) { setBand(b); setDomainFilter('all'); return; }
     setGateFor(b);
   };
   const [consented, setConsented] = useState(true);

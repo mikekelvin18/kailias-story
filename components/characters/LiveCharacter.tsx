@@ -91,8 +91,10 @@ export default function LiveCharacter({ character, src, size, mood, className, s
         onAnimationEnd={e => { if (e.animationName === 'live-poke') setPoked(0); }}
         style={{ display: 'block', position: 'absolute', inset: 0, transformOrigin: '50% 100%', animationDelay: poked ? undefined : breathDelay }}
       >
+        {/* eager: a lazy picture inside a full-screen pop-up or party screen
+            could sit unloaded (round 11 QA: "unavailable image") */}
         <Image src={src} alt={character === 'kailia' ? 'Kailia' : 'Noel'} width={size} height={size * rig.aspect}
-          draggable={false} className="live-art" style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: rigReady ? 0 : 1 }} />
+          loading="eager" draggable={false} className="live-art" style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: rigReady ? 0 : 1 }} />
         {meshRig && (
           <span aria-hidden="true" style={{ position: 'absolute', left: (size - artW) / 2, top: (boxH - artH) / 2, width: artW, height: artH, pointerEvents: 'none' }}>
             <RigCanvas src={src} rig={meshRig} poke={taps} seed={seed} onReady={onRigReady} />
