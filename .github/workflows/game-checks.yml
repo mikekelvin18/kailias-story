@@ -23,6 +23,10 @@ on:
       base_url:
         description: 'Check a deployed site instead (e.g. a Vercel preview link). Leave empty to build and check this branch.'
         required: false
+      spend_netlify_credits:
+        description: 'Netlify free plan: a full robot run on netlify.app uses up credits (the site goes offline at 300/month). Type yes only if Kelvin asked for it.'
+        required: false
+        default: 'no'
 
 concurrency:
   group: game-checks-${{ github.event_name }}-${{ github.ref }}-${{ github.event.deployment_status.target_url || '' }}
@@ -141,6 +145,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Keep robots off the free Netlify site
+        if: contains(inputs.base_url, 'netlify.app') && inputs.spend_netlify_credits != 'yes'
+        run: |
+          echo "::error::Robot runs on netlify.app download every picture and voice clip and use up the free plan's 300 monthly credits (then the public link goes offline). Run the checks without base_url (they build and test this branch here, for free), or set spend_netlify_credits=yes if Kelvin asked."
+          exit 1
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.deployment.sha || github.sha }}
