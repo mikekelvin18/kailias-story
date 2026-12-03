@@ -114,6 +114,7 @@ export default function TrailWalkPage() {
   const [hop, setHop] = useState(0);
   const [earned, setEarned] = useState(0);
   const [atFlag, setAtFlag] = useState(false);
+  const [joined, setJoined] = useState<string | null>(null); // the friend who just joined (says the join line)
   const wrongsRef = useRef(0);
   const attemptsRef = useRef(0);
   const startedRef = useRef(0);
@@ -129,15 +130,26 @@ export default function TrailWalkPage() {
   // the scene's width, so everyone stands in proportion on any phone
   const sceneRef = useRef<HTMLDivElement>(null);
   const [sceneW, setSceneW] = useState(364);
+  // On a computer the whole trail is drawn bigger (round 10 QA: on a 1919px
+  // screen it was still a narrow column with empty sides): the scene keeps
+  // its phone proportions inside and is scaled up to fill the wide column,
+  // as tall as the screen allows with the riddle still in view.
+  const [sceneK, setSceneK] = useState(1);
   const inScene = phase !== 'intro';
   useEffect(() => {
     const el = sceneRef.current;
     if (!el) return;
-    const update = () => setSceneW(el.clientWidth);
+    const update = () => {
+      const w = el.clientWidth;
+      const k = w >= 860 ? Math.max(1, Math.min(1.8, w / 700, (window.innerHeight - 450) / SCENE_H)) : 1;
+      setSceneK(k);
+      setSceneW(Math.round(w / k));
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener('resize', update);
+    return () => { ro.disconnect(); window.removeEventListener('resize', update); };
   }, [inScene]);
 
   // a new player starts on their own level (hooks/useGameFit.ts)
@@ -174,6 +186,7 @@ export default function TrailWalkPage() {
     setChallenge(null);
     setTries(0);
     setAtFlag(false);
+    setJoined(null);
     setNoelLine("Off we go! Tap WALK and let's see who we meet!");
     setPhase('walking');
   }, [tier, level, fit.fitMonths]);
@@ -184,6 +197,7 @@ export default function TrailWalkPage() {
     if (phase !== 'walking' || walking.current) return;
     walking.current = true;
     setIsWalking(true);
+    setJoined(null);
     setPetMood('talk'); // hops along
     setOffset((stop + 1) * SEG);
   }
@@ -204,7 +218,7 @@ export default function TrailWalkPage() {
       } else {
         setPhase('challenge');
       }
-      setNoelLine(askText(ch));
+      setNoelLine(`A wild ${nameOf(ch.creature)} appeared! ${askText(ch)}`);
     } else {
       const totalMs = Date.now() - startedRef.current;
       logQuestMetric('processing', 'trail-walk', { level, friends: STOPS, wrongAnswers: wrongsRef.current, totalMs });
@@ -228,6 +242,8 @@ export default function TrailWalkPage() {
       logQuestMetric(DOMAIN[challenge.type], `trail-walk-${challenge.type}`, { level, attempts: attemptsRef.current });
       sfx.join();
       setParty(p => [...p, challenge.creature]);
+      // the creature that asked (and is drawn in the card) is the one that joins
+      setJoined(challenge.creature);
       setNoelLine(`The ${nameOf(challenge.creature)} joins the journey! ${party.length + 2 <= STOPS ? 'Onward!' : 'The flag is close!'}`);
       setPetMood('cheer');
       setHop(n => n + 1);
@@ -277,12 +293,15 @@ export default function TrailWalkPage() {
   const kailiaLeft = Math.round(sceneW * 0.47);
   const creatureX = Math.round(sceneW * 0.82);  // a met creature (or the flag) stops here
   const hintOn = phase === 'challenge' && (tries >= 2 || askedHelp);
+  // who is talking in the banner: the creature met (its riddle), then the
+  // same creature as it joins; Noel the rest of the time
+  const asker = (phase === 'challenge' || phase === 'memoryShow') && challenge ? challenge.creature : joined;
   // the friend hops along just ahead of Kailia; for a hint it runs to the creature
   const petXpct = hintOn ? ((creatureX - 28) / sceneW) * 100 : ((kailiaLeft + 58 + 26) / sceneW) * 100;
 
   return (
     <main className="min-h-screen pb-6" style={{ background: 'linear-gradient(180deg, #7dd3fc 0%, #bae6fd 45%, #86efac 100%)' }}>
-      <div data-play-col data-trail-col className="max-w-md lg:max-w-2xl mx-auto px-3">
+      <div data-play-col data-trail-col className="max-w-md lg:max-w-[1400px] mx-auto px-3 lg:px-6">
         {/* Top bar (Grok 2026-11-27: dark title on a dark bar, crowding the Map
             and sound buttons, dots cut off). One solid deep-teal bar with white
             words (well over 4.5:1): Map, the friends met (they wrap if they need
@@ -329,9 +348,10 @@ export default function TrailWalkPage() {
 
         {phase !== 'intro' && (
           <>
-            <div ref={sceneRef} data-play-field data-fixed className="relative w-full rounded-3xl overflow-hidden select-none"
-              style={{ height: SCENE_H, ['--kp-h' as string]: `${SCENE_H}px`, border: '3px solid rgba(14,116,144,0.3)', boxShadow: '0 8px 0 rgba(14,116,144,0.18)',
+            <div ref={sceneRef} data-play-field data-fixed data-scene-k={sceneK.toFixed(2)} className="relative w-full rounded-3xl overflow-hidden select-none"
+              style={{ height: SCENE_H * sceneK, ['--kp-h' as string]: `${SCENE_H * sceneK}px`, border: '3px solid rgba(14,116,144,0.3)', boxShadow: '0 8px 0 rgba(14,116,144,0.18)',
                 background: 'linear-gradient(180deg, #6cc8f5 0%, #bfe7fb 52%, #e3f6ff 66%)' }}>
+             <div className="absolute left-0 top-0" style={{ width: sceneW, height: SCENE_H, transform: sceneK !== 1 ? `scale(${sceneK})` : undefined, transformOrigin: '0 0' }}>
               {/* sky: the sun turns slowly, clouds drift by on their own */}
               <Sun size={48} className="absolute" style={{ right: 14, top: 12, pointerEvents: 'none' }} />
               {[{ top: 18, s: 64, d: 46, delay: 6 }, { top: 58, s: 44, d: 60, delay: 32 }].map((c, i) => (
@@ -399,14 +419,25 @@ export default function TrailWalkPage() {
                   mood={petMood} moodKey={petMoodKey} moveMs={hintOn ? 700 : 500} onTap={tickle} z={6} tapLabel={`Ask ${pet.name} for a hint`} />
               </div>
               {burstLayer}
+             </div>
             </div>
             <style>{`@keyframes tw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}`}</style>
 
-            {/* Noel's dialogue gets its own banner directly under the scene */}
+            <div className="lg:flex lg:items-start lg:gap-5">
+            <div className="lg:flex-1 min-w-0">
+            {/* The dialogue banner directly under the scene. Round 10 QA: Noel (a
+                panda) asked every creature's riddle, so a reviewer read it as "the
+                panda's question" and then "The peacock joins" looked wrong. Now
+                the creature you met asks its own riddle, with its name. */}
             <div className="flex items-center gap-3 mt-3 rounded-2xl p-3"
               style={{ background: 'rgba(255,255,255,0.85)', border: '2px solid rgba(14,116,144,0.25)' }}>
-              <PandaSprite size={54} expression={phase === 'challenge' ? 'thinking' : 'happy'} style={{ flexShrink: 0 }} />
-              <div data-read-aloud className="rounded-2xl px-4 py-2.5 text-lg font-bold text-gray-900 bg-white relative shadow-sm flex-1">
+              {asker
+                ? <span data-asker={nameOf(asker)} className="flex flex-col items-center flex-none" style={{ width: 62 }}>
+                    <Critter emoji={asker} size={54} />
+                    <span className="text-xs font-extrabold text-sky-900 capitalize -mt-0.5">{nameOf(asker)}</span>
+                  </span>
+                : <PandaSprite size={54} expression="happy" style={{ flexShrink: 0 }} />}
+              <div data-read-aloud data-trail-line className="rounded-2xl px-4 py-2.5 text-lg lg:text-xl font-bold text-gray-900 bg-white relative shadow-sm flex-1">
                 <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0"
                   style={{ borderTop: '8px solid transparent', borderBottom: '8px solid transparent', borderRight: '10px solid white' }} />
                 {noelLine}
@@ -423,6 +454,8 @@ export default function TrailWalkPage() {
               </div>
             )}
 
+            </div>
+            {(phase === 'memoryShow' || phase === 'challenge') && <div className="lg:flex-1 min-w-0">
             {phase === 'memoryShow' && challenge?.memoryFull && (
               <div className="rounded-3xl p-5 mt-3 text-center bounce-in bg-white shadow-xl">
                 <p className="text-base font-extrabold text-sky-900 mb-2">Look closely, remember everyone here!</p>
@@ -433,7 +466,7 @@ export default function TrailWalkPage() {
             )}
 
             {phase === 'challenge' && challenge && (
-              <div className="rounded-3xl p-5 mt-3 text-center bounce-in bg-white shadow-xl">
+              <div data-challenge-creature={nameOf(challenge.creature)} className="rounded-3xl p-5 mt-3 text-center bounce-in bg-white shadow-xl">
                 <div className="flex justify-center mb-1"><Critter emoji={challenge.creature} size={64} /></div>
                 <p className="text-base font-extrabold text-sky-950 mb-2">{askText(challenge)}</p>
                 {challenge.memoryFull && challenge.memoryGap != null && (
@@ -469,6 +502,8 @@ export default function TrailWalkPage() {
                 </div>
               </div>
             )}
+            </div>}
+            </div>
           </>
         )}
       </div>

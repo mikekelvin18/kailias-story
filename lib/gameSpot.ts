@@ -29,7 +29,9 @@ function writeAll(s: Spots) {
 /** The saved spot for this game at this level, if it is from the last day. */
 export function loadSpot(gameId: string, level: number): GameSpot | null {
   const s = readAll()[gameId];
-  if (!s || s.level !== level || !(s.part > 0) || Date.now() - s.at > DAY) return null;
+  // a spot is worth keeping once the child is past the very start: a later
+  // part, or some caught inside the first part (round 10 QA)
+  if (!s || s.level !== level || !(s.part > 0 || (s.caught ?? 0) > 0) || Date.now() - s.at > DAY) return null;
   return s;
 }
 export function saveSpot(gameId: string, spot: Omit<GameSpot, 'at'>) {

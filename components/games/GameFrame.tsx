@@ -257,7 +257,10 @@ export function GameIntro({ title, theme, pet, story, extras, levels, startLabel
     <main data-testid="game-intro" data-game-intro="" className="gf-screen" style={{ background: theme.bg }}>
       <GameBackdrop />
       <StarDust />
-      <div className="relative max-w-sm w-full mx-auto px-4 pt-3 pb-8 text-center">
+      {/* On a phone one column; on a computer (round 10 QA: "a narrow phone
+          column with empty sides") two: the story on the left, the level map
+          and Start on the right, so the screen is used like a game's. */}
+      <div data-intro-col className="relative max-w-sm lg:max-w-5xl w-full mx-auto px-4 lg:px-8 pt-3 pb-8 text-center">
         {/* "← Map" on the left; the sound button docks in the slot on the right
             (components/GameMusic.tsx), inside this screen so nothing covers it */}
         <div className="flex items-center justify-between">
@@ -265,17 +268,23 @@ export function GameIntro({ title, theme, pet, story, extras, levels, startLabel
           <span data-sound-slot="" className="inline-flex items-center" />
         </div>
         <Title text={title} accent={theme.accent} />
-        <Gang pet={pet} accent={theme.accent} />
-        <div className="gf-bubble mt-3 text-left" style={{ animationDelay: '0.1s' }} {...(readAloud ? { 'data-read-aloud': '' } : {})}>
-          <span className="gf-bubble-tail" aria-hidden="true" />
-          <div className="text-gray-900 text-[17px] font-bold leading-snug space-y-2">{story}</div>
+        <div className="lg:grid lg:grid-cols-2 lg:gap-10 lg:items-start lg:mt-2">
+          <div className="min-w-0">
+            <Gang pet={pet} accent={theme.accent} />
+            <div className="gf-bubble mt-3 text-left" style={{ animationDelay: '0.1s' }} {...(readAloud ? { 'data-read-aloud': '' } : {})}>
+              <span className="gf-bubble-tail" aria-hidden="true" />
+              <div className="text-gray-900 text-[17px] lg:text-xl font-bold leading-snug space-y-2">{story}</div>
+            </div>
+            {/* play/pause, replay and speed for Noel reading the story above */}
+            {readAloud && <div className="gf-rise-in mt-3" style={{ animationDelay: '0.11s' }}><ReadAloudControls tone="dark" /></div>}
+            {extras && <div className="gf-rise-in mt-4" style={{ animationDelay: '0.12s' }}>{extras}</div>}
+          </div>
+          <div className="min-w-0 lg:max-w-md lg:mx-auto lg:w-full">
+            {levels && <div className="gf-rise-in mt-4" style={{ animationDelay: '0.14s' }}>{levels}</div>}
+            {onStart && <IntroStart onStart={onStart} theme={theme}>{startLabel}</IntroStart>}
+            {footer && <div className="mt-4">{footer}</div>}
+          </div>
         </div>
-        {/* play/pause, replay and speed for Noel reading the story above */}
-        {readAloud && <div className="gf-rise-in mt-3" style={{ animationDelay: '0.11s' }}><ReadAloudControls tone="dark" /></div>}
-        {extras && <div className="gf-rise-in mt-4" style={{ animationDelay: '0.12s' }}>{extras}</div>}
-        {levels && <div className="gf-rise-in mt-4" style={{ animationDelay: '0.14s' }}>{levels}</div>}
-        {onStart && <IntroStart onStart={onStart} theme={theme}>{startLabel}</IntroStart>}
-        {footer && <div className="mt-4">{footer}</div>}
       </div>
     </main>
   );

@@ -323,6 +323,10 @@ export default function JourneyPage() {
   const phaseRef = useRef(phase);
   const worldRef = useRef<ReturnType<typeof buildWorld> | null>(null);
   const pathQueueRef = useRef<Pt[]>([]);
+  // where a tapped walk was going when a wild friend popped out of the grass:
+  // once the friend joins, Kailia carries on there by herself (round 10 QA:
+  // she stopped short of the flag until it was tapped again)
+  const resumeRef = useRef<Pt | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   // The game canvas measures itself so it can fill the entire screen —
   // any phone, tablet or window size — rather than a fixed tile count.
@@ -427,6 +431,8 @@ export default function JourneyPage() {
       const t = w.grid[ny][nx];
       const k = `${nx},${ny}`;
       if (t === 'tallgrass' && w.encounters[k] && !w.encounters[k].solved) {
+        const rest = pathQueueRef.current;
+        resumeRef.current = rest.length ? rest[rest.length - 1] : null;
         pathQueueRef.current = []; // an encounter always interrupts a tap-to-walk route
         setPendingTile(k);
         setPhase('rustle');
@@ -471,6 +477,8 @@ export default function JourneyPage() {
     pathQueueRef.current = path;
     stepQueue();
   }, [stepQueue]);
+  const walkToRef = useRef(walkTo);
+  useEffect(() => { walkToRef.current = walkTo; }, [walkTo]);
 
   // Tapping the friend asks for help (Muse round 7: it only danced, so a
   // child couldn't tell what it was for). In a riddle it bounces by the right
@@ -550,6 +558,9 @@ export default function JourneyPage() {
         }
         setPetMood('cheer');
         setPhase('walking');
+        const dest = resumeRef.current;
+        resumeRef.current = null;
+        if (dest) setTimeout(() => walkToRef.current(dest.x, dest.y), 900);
       }, 1500);
     } else {
       wrongRef.current += 1;
