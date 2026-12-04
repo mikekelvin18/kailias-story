@@ -4,7 +4,7 @@ import { useTalkMoment } from '@/components/TalkMoment';
 import { buzzGood } from '@/lib/haptics';
 import { levelStory } from '@/lib/variety';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { roundEase } from '@/lib/ageBands';
 import { useGameFit, openingLevel } from '@/hooks/useGameFit';
 import PandaSprite from '@/components/characters/PandaSprite';
@@ -21,8 +21,8 @@ import { usePlayPet } from '@/components/games/playPet';
 import Actor, { usePetMood } from '@/components/friends/kit/Actor';
 import { useBursts } from '@/components/friends/kit/Burst';
 import { chime } from '@/components/friends/voice';
-import { PineTree, Cloud, Mushroom } from '@/components/scenery/Scenery';
-import { Flower, Butterfly } from '@/components/scenery/SkyDecor';
+import { Cloud } from '@/components/scenery/Scenery';
+import { Butterfly } from '@/components/scenery/SkyDecor';
 
 // ─── Kailia's Trail ───────────────────────────────────────────────────────────
 // A side-scrolling adventure walk: Kailia strolls a parallax landscape and
@@ -42,13 +42,15 @@ const STOPS = 4;              // creatures per walk
 const SCENE_H = 300;
 // Kelvin's three painted strips, top to bottom, in scene px (their heights keep his sheet's proportions)
 const PARALLAX = [
-  { name: 'far', src: '/art/trail/far.webp', top: 0, h: 104, speed: 0.2 },
-  { name: 'mid', src: '/art/trail/mid.webp', top: 103, h: 105, speed: 0.5 },
-  { name: 'near', src: '/art/trail/near.webp', top: 207, h: 93, speed: 1 },
+// each lower strip starts a little higher and fades in over the one behind,
+// so no straight line shows where two strips meet; each strip also reaches
+// under the next one's fade, so the sky never shows through as a pale line
+  { name: 'far', src: '/art/trail/far.webp', top: 0, h: 122, speed: 0.2, fade: 0 },
+  { name: 'mid', src: '/art/trail/mid.webp', top: 88, h: 132, speed: 0.5, fade: 26 },
+  { name: 'near', src: '/art/trail/near.webp', top: 190, h: 110, speed: 1, fade: 24 },
 ];
 const FEET = 28;              // px from the scene bottom to the walkers' feet
 
-const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 // level folded into the picked index so each walk's mix of challenge
 // types rotates from level to level, then delegates to the shared,
@@ -85,8 +87,6 @@ const sfx = {
   fanfare: () => playNotes([{ f: 523, t: 0, d: 0.15 }, { f: 659, t: 0.12, d: 0.15 }, { f: 784, t: 0.24, d: 0.15 }, { f: 1047, t: 0.36, d: 0.45 }]),
 };
 
-type NearKind = 'pine' | 'tree' | 'flower' | 'mushroom' | 'rock' | 'bush';
-type FarKind = 'mountain' | 'hill' | 'cloud';
 
 // ── Where the trail goes today: a new little story every level ──
 // (Kelvin 2026-11-23.) Dealt fairly from this deck (lib/variety.ts).
@@ -165,25 +165,6 @@ export default function TrailWalkPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved level is only readable after mount
   useEffect(() => { setLevel(openingLevel('trail-walk', fit.startLevel)); }, [fit.startLevel]);
 
-  const scenery = useMemo(() => {
-    const worldW = (STOPS + 1) * SEG + 600;
-    const near: { x: number; k: NearKind; s: number }[] = [];
-    const far: { x: number; k: FarKind; s: number }[] = [];
-    const nearPool: NearKind[] = ['pine', 'tree', 'flower', 'mushroom', 'flower', 'rock', 'bush'];
-    const farPool: FarKind[] = ['mountain', 'hill', 'mountain', 'cloud'];
-    // at every stop the open path between Kailia and the creature stays
-    // clear of props, so the friend (and its hint spot) never stands in a tree
-    const clearFrom = Math.round(sceneW * 0.47) + 50, clearTo = Math.round(sceneW * 0.82) + 56;
-    const blocked = (x: number) => Array.from({ length: STOPS + 2 }, (_, k) => k * SEG)
-      .some(o => x + 62 > o + clearFrom && x < o + clearTo);
-    for (let x = 100; x < worldW; x += 130 + Math.random() * 160) {
-      const k = pick(nearPool), sc = 0.8 + Math.random() * 0.5;
-      if (!blocked(x)) near.push({ x, k, s: sc });
-    }
-    for (let x = 0; x < worldW; x += 260 + Math.random() * 240) far.push({ x, k: pick(farPool), s: 0.8 + Math.random() * 0.5 });
-    return { near, far, worldW };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level, sceneW]);
 
   const startWalk = useCallback(() => {
     challengesRef.current = Array.from({ length: STOPS }, (_, i) => makeChallenge(i, tier, level, fit.fitMonths));
@@ -370,6 +351,7 @@ export default function TrailWalkPage() {
               {PARALLAX.map(l => (
                 <div key={l.src} data-parallax={l.name} className="absolute left-0 right-0 pointer-events-none" style={{
                   top: l.top, height: l.h,
+                  ...(l.fade ? { maskImage: `linear-gradient(to bottom, transparent 0, #000 ${l.fade}px)`, WebkitMaskImage: `linear-gradient(to bottom, transparent 0, #000 ${l.fade}px)` } : {}),
                   backgroundImage: `url(${l.src})`, backgroundRepeat: 'repeat-x', backgroundSize: 'auto 100%',
                   backgroundPositionX: -offset * l.speed,
                   transition: isWalking ? 'background-position 2.6s linear' : 'none',
@@ -385,11 +367,6 @@ export default function TrailWalkPage() {
               {/* near layer: walks past at full speed */}
               <div onTransitionEnd={arrived} className="absolute inset-0"
                 style={{ transform: `translateX(${-offset}px)`, transition: isWalking ? 'transform 2.6s linear' : 'none' }}>
-                {scenery.near.map((s, i) => (
-                  <span key={i} className="absolute" style={{ left: s.x, bottom: 40 + (i % 2) * 6, pointerEvents: 'none' }}>
-                    <NearThing k={s.k} s={s.s} i={i} />
-                  </span>
-                ))}
                 {stops.map((c, i) => (
                   i >= party.length && (
                     <span key={i} className="absolute" style={{ left: (i + 1) * SEG + creatureX, bottom: FEET - 2, pointerEvents: 'none' }}>
@@ -546,43 +523,6 @@ export default function TrailWalkPage() {
 }
 
 const SK = '#3b2416';
-
-// trees, flowers, mushrooms, rocks and bushes along the trail
-function NearThing({ k, s, i }: { k: NearKind; s: number; i: number }) {
-  if (k === 'pine') return <PineTree size={34 * s} />;
-  if (k === 'mushroom') return <Mushroom size={24 * s} />;
-  if (k === 'flower') return <Flower size={22 * s} />;
-  const w = (k === 'tree' ? 46 : k === 'bush' ? 38 : 30) * s;
-  return (
-    <svg viewBox="0 0 50 50" width={w} height={w} aria-hidden="true" style={{ overflow: 'visible', display: 'block' }}>
-      <g filter="url(#kp-brush)">
-        {k === 'tree' && (
-          <g className="fg-sway" style={{ transformOrigin: '25px 50px', animationDelay: `${-i * 0.7}s`, animationDuration: '5s' }}>
-            <rect x="21" y="30" width="8" height="20" rx="2" fill="#92400E" stroke={SK} strokeWidth="2" />
-            <circle cx="25" cy="20" r="17" fill="#4CAF50" stroke={SK} strokeWidth="2.2" />
-            <circle cx="18" cy="14" r="6" fill="#7ED67F" opacity="0.8" />
-            <circle cx="32" cy="22" r="2" fill="#F87171" stroke={SK} strokeWidth="0.8" />
-            <circle cx="20" cy="27" r="2" fill="#F87171" stroke={SK} strokeWidth="0.8" />
-          </g>
-        )}
-        {k === 'bush' && (
-          <>
-            <circle cx="15" cy="38" r="11" fill="#3FA055" stroke={SK} strokeWidth="2" />
-            <circle cx="35" cy="38" r="11" fill="#3FA055" stroke={SK} strokeWidth="2" />
-            <circle cx="25" cy="30" r="13" fill="#4CB863" stroke={SK} strokeWidth="2" />
-            <path d="M17 26 Q22 20 29 21" stroke="#A7E9A4" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-          </>
-        )}
-        {k === 'rock' && (
-          <>
-            <path d="M6 48 Q4 34 14 28 Q24 22 36 28 Q46 34 44 48z" fill="#B7B2AD" stroke={SK} strokeWidth="2.2" strokeLinejoin="round" />
-            <path d="M12 36 Q18 29 27 29" stroke="#F5F2EE" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-          </>
-        )}
-      </g>
-    </svg>
-  );
-}
 
 // the finish flag on its pole (raised = waving bright yellow)
 function TrailFlag({ size, raised }: { size: number; raised?: boolean }) {

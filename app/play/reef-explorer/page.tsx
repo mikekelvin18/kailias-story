@@ -195,6 +195,7 @@ export default function ReefExplorerPage() {
     setTargetLook(t);
     setFish(list);
     setFoundId(null);
+    hintIdRef.current = null;
     setHintId(null);
     setRound(idx);
     setPetX(36);
@@ -295,6 +296,7 @@ export default function ReefExplorerPage() {
     chime.tap();
     const t = fish.find(q => q.target);
     if (phase === 'playing' && t) {
+      hintIdRef.current = t.id; // holds still from this very frame (round 13)
       setHintId(t.id);
       setPetMood('talk');
       setNoelLine(`${pet.name} spotted it! Look for the glowing ring.`);
@@ -325,6 +327,7 @@ export default function ReefExplorerPage() {
       metrics.current.findMs.push(clock() - roundStart.current);
       sfx.find();
       setFoundId(f.id);
+      hintIdRef.current = null;
       setHintId(null);
       setFound(prev => [...prev, f.look]);
       setPhase('found');
@@ -345,6 +348,7 @@ export default function ReefExplorerPage() {
     if (roundMisses.current >= 2) {
       const t = fish.find(q => q.target);
       if (t) {
+        hintIdRef.current = t.id; // holds still from this very frame (round 13)
         setHintId(t.id);
         setPetX(Math.max(12, Math.min(88, t.x)));
         setPetMood('talk');
