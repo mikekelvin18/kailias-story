@@ -326,6 +326,8 @@ export default function JourneyPage() {
   const { layer: burstLayer, fire } = useBursts();
 
   const movingRef = useRef(false);
+  const heldStepRef = useRef<{ dx: number; dy: number } | null>(null);
+  const moveRef = useRef<(dx: number, dy: number) => void>(() => {});
   const wrongRef = useRef(0);
   const stepsRef = useRef(0);
   const startedRef = useRef(0);
@@ -423,7 +425,10 @@ export default function JourneyPage() {
   // rather than only from a single fresh render (D-pad/keyboard).
   const move = useCallback((dx: number, dy: number) => {
     const w = worldRef.current;
-    if (phaseRef.current !== 'walking' || movingRef.current || !w) return;
+    if (phaseRef.current !== 'walking' || !w) return;
+    // a press that lands while the last step is still finishing is kept and
+    // taken right after it (round 13: quick presses were simply lost)
+    if (movingRef.current) { heldStepRef.current = { dx, dy }; return; }
     const cur = playerRef.current;
     const nx = cur.x + dx, ny = cur.y + dy;
     if (nx < 0 || nx >= W || ny < 0 || ny >= H) return;
@@ -447,6 +452,7 @@ export default function JourneyPage() {
         const rest = pathQueueRef.current;
         resumeRef.current = rest.length ? rest[rest.length - 1] : null;
         pathQueueRef.current = []; // an encounter always interrupts a tap-to-walk route
+        heldStepRef.current = null; // and a press held for after this step
         setPendingTile(k);
         setPhase('rustle');
         setTimeout(() => {
@@ -466,10 +472,16 @@ export default function JourneyPage() {
         }, 650);
       } else if (t === 'flag') {
         pathQueueRef.current = [];
+        heldStepRef.current = null;
         tryFinishRef.current();
+      } else if (heldStepRef.current) {
+        const held = heldStepRef.current;
+        heldStepRef.current = null;
+        moveRef.current(held.dx, held.dy);
       }
     }, 150);
   }, []);
+  useEffect(() => { moveRef.current = move; }, [move]);
 
   // Walks the queued route one tile at a time, re-checking phase/position
   // fresh from refs before every step so an encounter or the level ending

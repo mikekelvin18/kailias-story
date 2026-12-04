@@ -307,8 +307,15 @@ export default function PotionSortPage() {
       timers.push(setTimeout(() => {
         // a potion picked up (or held still by another drag) while teetering
         // follows the drag rules instead
+        // (dragRef too: bottlesRef can be a beat behind a drag that just began,
+        // and a fall scheduled then would carry a held potion away)
         const now = bottlesRef.current.find(b => b.id === bottleId);
-        if (!now || now.dragging || now.held) { setBottles(prev => prev.map(b => b.id === bottleId ? { ...b, teeter: false } : b)); return; }
+        // already taken over by a drag (a hold stops the teeter for good)
+        if (now && !now.teeter) return;
+        if (!now || now.dragging || now.held || dragRef.current) {
+          setBottles(prev => prev.map(b => b.id === bottleId ? { ...b, teeter: false, held: b.dragging ? b.held : !!dragRef.current || b.held } : b));
+          return;
+        }
         setBottles(prev => prev.map(b => b.id === bottleId ? { ...b, teeter: false } : b));
         // One frame later, move the target down: the CSS `transition: top`
         // on the bottle animates this into the actual falling motion.
@@ -416,7 +423,7 @@ export default function PotionSortPage() {
       landingRef.current[b.id] = (landingRef.current[b.id] ?? 0) + 1; // its landing timer no longer counts
     }
     setBottles(prev => prev.map(b => (b.id === exceptId || b.dragging || b.held) ? b
-      : { ...b, held: true, y: now[b.id] ?? b.y }));
+      : { ...b, held: true, teeter: false, y: now[b.id] ?? b.y }));
   }
   function releaseOthers() {
     const { h } = sizeRef.current;
@@ -455,7 +462,7 @@ export default function PotionSortPage() {
     const dx = onIt ? r.left + r.width / 2 - e.clientX : 0;
     const dy = onIt ? r.top + r.height / 2 - e.clientY : 0;
     dragRef.current = { id, startedAt: Date.now(), dx, dy };
-    setBottles(prev => prev.map(b => b.id === id ? { ...b, dragging: true, held: false, y: y ?? b.y } : b));
+    setBottles(prev => prev.map(b => b.id === id ? { ...b, dragging: true, held: false, teeter: false, y: y ?? b.y } : b));
     holdOthers(id);
   }
 

@@ -10,8 +10,12 @@ const MUSE = { width: 1919, height: 950 };
 async function pressStart(page: Page) {
   const intro = page.getByTestId('game-intro');
   await expect(intro).toBeVisible({ timeout: 30_000 });
-  await intro.locator('[data-intro-start] .gf-cta, .gf-cta').first().click({ force: true });
-  await expect(intro).toHaveCount(0);
+  // a tap that lands before the page is ready does nothing, so tap again,
+  // like a child would
+  await expect(async () => {
+    if (await intro.count()) await intro.locator('[data-intro-start] .gf-cta, .gf-cta').first().click({ force: true, timeout: 2000 });
+    await expect(intro).toHaveCount(0, { timeout: 2500 });
+  }).toPass({ timeout: 30_000 });
 }
 
 test('Potion Sort: a drag that moves and lets go in the same beat never crashes', async ({ page }) => {
