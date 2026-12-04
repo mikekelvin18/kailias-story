@@ -221,9 +221,15 @@ test('Map: Firefly Forest lists the same three games every time it opens', async
   await seedFamily(page, { motion: true });
   const list = async () => {
     await expect(page.locator('[data-star-total]')).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: /Firefly Forest/ }).first().click();
+    // the land bobs (never "still" for a normal click), and a pop-up may be
+    // opening on a slow machine: tap it like a child until its box opens
     const dlg = page.getByRole('dialog', { name: 'Firefly Forest' });
-    await expect(dlg).toBeVisible();
+    await expect(async () => {
+      // a different pop-up (the daily pet visit) is set aside first, like a child closing it
+      if (!(await dlg.count()) && await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+      if (!(await dlg.count())) await page.getByRole('button', { name: /Firefly Forest/ }).first().click({ force: true, timeout: 2000 });
+      await expect(dlg).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
     const titles = await dlg.locator('[data-quest-title]').evaluateAll(els => els.map(e => e.getAttribute('data-quest-title') ?? ''));
     await dlg.getByRole('button', { name: /Back to the map/ }).click();
     await expect(dlg).toHaveCount(0);
