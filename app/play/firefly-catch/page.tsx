@@ -198,6 +198,8 @@ export default function FireflyCatchPage() {
   const [praise, setPraise] = useState(PRAISE[0]);
 
   const areaRef = useRef<HTMLDivElement>(null);
+  /** the starlight this level gave, worked out once (round 15 QA) */
+  const [awarded, setAwarded] = useState(0);
   const sizeRef = useRef({ w: 360, h: 480 });
   const rafRef = useRef(0);
   const lastTickRef = useRef(0);
@@ -438,7 +440,10 @@ export default function FireflyCatchPage() {
       totalMs: Date.now() - m.startedAt,
     });
     // ✨ higher levels shine brighter
-    awardStarlight(levelStarlight(level, m.misses));
+    // round 15: worked out once; the party badge shows this same number
+    const gave = levelStarlight(level, m.misses);
+    awardStarlight(gave);
+    setAwarded(gave);
     recordGameLevel('firefly-catch', level, roundEase(m.misses, totalNeeded));
     const t = setTimeout(() => setPhase('done'), 1500);
     return () => clearTimeout(t);
@@ -894,7 +899,7 @@ export default function FireflyCatchPage() {
             pet={pet}
             trophy={<span className="inline-block"><Lantern glow={1} size={96} /></span>}
             message={<>Every firefly made it home. {pet.name} is doing a happy dance!</>}
-            earned={levelStarlight(level, metricsRef.current.misses)}
+            earned={awarded}
             actions={<>
               <PlayButton theme={GOLD} onClick={() => { setLevel(levelAfter('firefly-catch', level)); setPhase('intro'); }}>{nextLabel('firefly-catch', level)} <GoArrow /></PlayButton>
               <SoftButton href="/play">Back to the map</SoftButton>

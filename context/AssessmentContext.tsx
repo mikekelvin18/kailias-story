@@ -279,12 +279,37 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
   const setChildInfo = (name: string, age: number, ageMonths?: number) =>
     setState(s => ({ ...s, childName: name, childAge: age, childAgeMonths: ageMonths ?? null, ageGroup: deriveAgeGroup(age) }));
 
-  const setDomainEvidence = (domain: MilestoneDomain, evidence: Evidence[]) =>
+  // Round 15 QA: "Noel saved your spot" brought a child who had tapped Next
+  // and was looking at an unanswered Question 3 back to the answered
+  // Question 2. The whole state is saved by the effect above, which React
+  // runs a moment AFTER the tap; leaving the page in that moment lost the
+  // newest spot. The spot is written to the saved copy right away, in the
+  // tap itself (the effect still saves everything else as before).
+  const saveSpotNow = (patch: Partial<AssessmentState>) => {
+    if (!loaded) return;
+    try {
+      const fam = JSON.parse(localStorage.getItem('kailia_family_v1') ?? 'null');
+      if (!fam?.consent) return; // COPPA: only after a parent consented
+      const k = scopedKey(STORAGE_KEY);
+      const saved = JSON.parse(localStorage.getItem(k) ?? 'null');
+      if (!saved) return; // nothing saved yet: the effect writes the first copy
+      localStorage.setItem(k, JSON.stringify({ ...saved, ...patch }));
+    } catch { /* the effect saves it a moment later anyway */ }
+  };
+  const setDomainEvidence = (domain: MilestoneDomain, evidence: Evidence[]) => {
+    // a finished game's answers land with the spot, so leaving right after
+    // the last answer never loses the game (round 15)
+    saveSpotNow({ evidence: { ...state.evidence, [domain]: evidence } });
     setState(s => ({ ...s, evidence: { ...s.evidence, [domain]: evidence } }));
-  const setChallengeRound = (round: ChallengeRound | null) =>
+  };
+  const setChallengeRound = (round: ChallengeRound | null) => {
+    saveSpotNow({ challengeRound: round });
     setState(s => ({ ...s, challengeRound: round }));
-  const setPlacementRun = (run: ChallengeRound | null) =>
+  };
+  const setPlacementRun = (run: ChallengeRound | null) => {
+    saveSpotNow({ placementRun: run });
     setState(s => ({ ...s, placementRun: run }));
+  };
 
   const setAssessmentType = (type: 'checklist' | 'games') =>
     setState(s => ({ ...s, assessmentType: type }));

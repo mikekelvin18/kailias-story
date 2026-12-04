@@ -96,7 +96,7 @@ test('Map: tapping Noel makes him hop and talk', async ({ page }) => {
   await until(async () => (await page.locator('[data-noel-bubble]').innerText()) !== line || null, 'Noel to say something new');
 });
 
-test('Party: Kailia and Noel cheer in their party poses and the stars count up', async ({ page }) => {
+test('Party: Kailia and Noel cheer in their party poses and the stars fly in to the real number', async ({ page }) => {
   await page.setViewportSize(MUSE);
   await seedFamily(page, { motion: true });
   await page.addInitScript(() => {
@@ -127,12 +127,13 @@ test('Party: Kailia and Noel cheer in their party poses and the stars count up',
     const w = await page.locator(`[data-party-pose="${who}"]`).evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth).catch(() => 0));
     expect(w, `${who} party picture`).toBeGreaterThan(0);
   }
-  // every number the starlight badge showed, written down as it changed
+  // every number the starlight badge showed, written down as it changed.
+  // Round 15 QA: it used to count up, so a look mid-count read a different
+  // number from the page text and the header. The stars still fly in and
+  // the counter pops, but it shows the one real award from the first frame.
   const shown = await page.evaluate(() => (window as unknown as { __stars: number[] }).__stars);
-  // (a busy computer draws fewer frames, so two numbers on the way are enough)
-  expect(new Set(shown).size, `starlight counts up instead of jumping (${shown.join(',')})`).toBeGreaterThanOrEqual(2);
-  expect(shown[0], 'starts below the total').toBeLessThan(shown[shown.length - 1]);
-  expect(shown[shown.length - 1]).toBe(Math.max(...shown));
+  expect(new Set(shown).size, `the badge shows one number, never one on the way (${shown.join(',')})`).toBe(1);
+  expect(shown[0]).toBeGreaterThan(0);
 });
 
 test('Cargo Count: a picture that will not load never shows a broken box', async ({ page }) => {

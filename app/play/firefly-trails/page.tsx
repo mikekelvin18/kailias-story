@@ -148,6 +148,8 @@ export default function FireflyTrailsPage() {
   const boxRef = useRef<HTMLDivElement>(null);
   const ptsRef = useRef<{ x: number; y: number }[]>([]);
   const litRef = useRef<boolean[]>([]);
+  /** the starlight this level gave, worked out once (round 15 QA) */
+  const [awarded, setAwarded] = useState(0);
   const statsRef = useRef({ devSum: 0, devN: 0, startedAt: 0 });
   const trailId = useRef(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -381,7 +383,10 @@ export default function FireflyTrailsPage() {
         coverage: Math.round((litNow / lit.length) * 100), avgDeviationPx: avgDev,
         peeks, totalMs: Date.now() - s.startedAt,
       });
-      awardStarlight(levelStarlight(level, peeks));
+      // round 15: worked out once; the party badge shows this same number
+      const gave = levelStarlight(level, peeks);
+      awardStarlight(gave);
+      setAwarded(gave);
       recordGameLevel('firefly-trails', level, roundEase(peeks, 3));
       sfx.fanfare();
       // the whole picture lights up and everyone celebrates before the finale
@@ -404,7 +409,11 @@ export default function FireflyTrailsPage() {
   // one woken (if the child went back and missed some, she waits there).
   const furthest = lit.lastIndexOf(true);
   const ahead = furthest >= 0 ? lit.indexOf(false, furthest) : -1;
-  const frontIdx = ahead >= 0 ? ahead : nextIdx;
+  // Round 15 QA: a drag that began mid-path (at the peak) lit the dots all
+  // the way to the end, and with nothing asleep after them she flew back to
+  // the gap, looking stuck behind the trace. She stays with the furthest
+  // light instead; the sleeping gap still shows as dim dots to finish.
+  const frontIdx = ahead >= 0 ? ahead : furthest >= 0 ? furthest : nextIdx;
   // where the firefly waits: flying the picture (watch), else just ahead of
   // the light whenever the trail is showing
   const bugIdx = phase === 'watch' ? watchIdx : frontIdx;
@@ -413,7 +422,6 @@ export default function FireflyTrailsPage() {
     const a = pts[bugIdx], b = pts[Math.min(pts.length - 1, bugIdx + 1)];
     return a && b && (a.x !== b.x || a.y !== b.y) ? Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI : 0;
   })();
-  const stars = levelStarlight(level, peeks);
 
   return (
     <main className="min-h-screen pb-6 relative overflow-hidden" style={{ background: 'linear-gradient(180deg, #071527 0%, #0b2440 60%, #0f3d2e 130%)', isolation: 'isolate' }}>
@@ -560,7 +568,7 @@ export default function FireflyTrailsPage() {
             theme={{ bg: 'linear-gradient(135deg, #0b2440, #14532d)', accent: '#A3E635', accent2: '#16A34A' }}
             pet={pet}
             message={<>{shape.name} shines again! {mode === 'memory' ? 'Traced from memory, incredible!' : 'What a steady, glowing trail!'}</>}
-            earned={stars}
+            earned={awarded}
             actions={<>
               <PlayButton theme={GOLD} onClick={() => { const nl = levelAfter('firefly-trails', level); setLevel(nl); setPhase('intro'); }}>{nextLabel('firefly-trails', level)} <GoArrow /></PlayButton>
               <SoftButton href="/play">Back to the map</SoftButton>

@@ -146,6 +146,8 @@ export default function MoonlightMatchPage() {
   const upRef = useRef<Set<number>>(new Set());
   const missRunRef = useRef(0); // mismatches in a row (for the friend's hint)
   const statsRef = useRef({ flips: 0, mismatches: 0, startedAt: 0, bestStreak: 0 });
+  /** the starlight this level gave, worked out once (round 15 QA) */
+  const [awarded, setAwarded] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const cardEls = useRef<Record<number, HTMLButtonElement | null>>({});
 
@@ -307,7 +309,10 @@ export default function MoonlightMatchPage() {
       bestStreak: s.bestStreak,
       totalMs: Date.now() - s.startedAt,
     });
-    awardStarlight(levelStarlight(level, s.mismatches));
+    // round 15: worked out once; the party badge shows this same number
+    const gave = levelStarlight(level, s.mismatches);
+    awardStarlight(gave);
+    setAwarded(gave);
     recordGameLevel('moonlight-match', level, roundEase(Math.max(0, s.mismatches - pairs), pairs));
     sfx.fanfare();
     setNoelMood('celebrating');
@@ -471,7 +476,7 @@ export default function MoonlightMatchPage() {
             pet={pet}
             trophy={<span className="inline-block" style={{ filter: 'drop-shadow(0 0 18px rgba(255,241,184,0.7))' }}><Shape kind="moon" size={84} /></span>}
             message={<>Every friend found their twin under the moon. {pet.name} is doing a happy dance!{statsRef.current.bestStreak >= 2 && <><br />Best combo ×{statsRef.current.bestStreak}!</>}</>}
-            earned={levelStarlight(level, statsRef.current.mismatches)}
+            earned={awarded}
             actions={<>
               <PlayButton theme={GOLD} onClick={() => { const nl = levelAfter('moonlight-match', level); setLevel(nl); startLevel(nl); }}>{nextLabel('moonlight-match', level)} <GoArrow /></PlayButton>
               <SoftButton href="/play">Back to the map</SoftButton>
