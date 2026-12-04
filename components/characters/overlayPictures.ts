@@ -8,7 +8,7 @@
 // (their moving drawings stay; under the dark backdrop nothing changes for
 // the child). The pop-up marks its inside with <CoveringOverlay>.
 
-import { createContext, createElement, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, createElement, useContext, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
 
 const InsideOverlay = createContext(false);
 let open = 0;
@@ -18,7 +18,8 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 
 /** Wrap a full-screen pop-up's content: pictures inside it stay, others step away. */
 export function CoveringOverlay({ children }: { children: ReactNode }) {
-  useEffect(() => { open += 1; emit(); return () => { open -= 1; emit(); }; }, []);
+  // layout effect: the pictures underneath leave in the same frame the pop-up arrives
+  useLayoutEffect(() => { open += 1; emit(); return () => { open -= 1; emit(); }; }, []);
   return createElement(InsideOverlay.Provider, { value: true }, children);
 }
 

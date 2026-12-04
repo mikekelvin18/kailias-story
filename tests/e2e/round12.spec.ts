@@ -153,30 +153,36 @@ test('Trail at 1919×950: the "Your turn to talk" pop-up has exactly one Kailia 
   await seedFamily(page, { motion: true });
   await page.goto('/play/trail-walk');
   await pressStart(page);
+  // the page itself writes down the Kailia pictures every 100 ms while the
+  // pop-up is up (a slow test machine can't miss it: it closes by itself
+  // after the talking wait)
+  await page.evaluate(() => {
+    const w = window as unknown as { __talkLooks: { n: number; loaded: boolean[] }[] };
+    w.__talkLooks = [];
+    setInterval(() => {
+      if (!document.querySelector('[data-testid="talk-moment"]')) return;
+      const k = Array.from(document.images).filter(i => /kailia/i.test(i.alt) || /\/kailia\//.test(i.src));
+      w.__talkLooks.push({ n: k.length, loaded: k.map(i => i.complete && i.naturalWidth > 0) });
+    }, 100);
+  });
+  const looks = () => page.evaluate(() => (window as unknown as { __talkLooks: { n: number; loaded: boolean[] }[] }).__talkLooks);
   const talk = page.getByRole('dialog', { name: 'Your turn to talk' });
-  let checked = 0;
-  for (let g = 0; g < 300 && !checked; g++) {
-    if (await talk.isVisible()) {
-      // several looks while it is up (Muse sampled it more than once)
-      for (let i = 0; i < 5; i++) {
-        const kp = await kailiaPictures(page);
-        expect(kp.length, `Kailia pictures while the talk pop-up is open: ${JSON.stringify(kp)}`).toBe(1);
-        expect(kp[0].loaded, 'the pop-up\'s Kailia has loaded').toBe(true);
-        await page.waitForTimeout(250);
-      }
-      checked++;
-      await talk.getByRole('button', { name: /Keep going/ }).click();
-      await expect(talk).toHaveCount(0);
-      break;
-    }
+  for (let g = 0; g < 300 && (await looks()).length < 3; g++) {
+    if (await talk.isVisible()) { await page.waitForTimeout(300); continue; }
     const ready = page.locator('[data-remember-ready]');
-    const right = page.locator('[data-correct="true"]');
-    if (await ready.isVisible()) await ready.click().catch(() => {});
-    else if (await right.first().isVisible()) await right.first().click({ force: true }).catch(() => {});
-    else if (await page.locator('[data-walk]').isVisible()) await page.locator('[data-walk]').click({ force: true }).catch(() => {});
+    const right = page.locator('[data-challenge-creature] [data-correct="true"]');
+    if (await ready.isVisible()) await ready.click({ timeout: 3000 }).catch(() => {});
+    else if (await right.first().isVisible()) await right.first().click({ force: true, timeout: 3000 }).catch(() => {});
+    else if (await page.locator('[data-walk]').isVisible()) await page.locator('[data-walk]').click({ force: true, timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(300);
   }
-  expect(checked, 'the talk pop-up showed').toBe(1);
+  const seen = await looks();
+  console.log(`[trail talk] ${seen.length} looks while the pop-up was up: ${[...new Set(seen.map(l => l.n))]} Kailia pictures`);
+  expect(seen.length, 'the talk pop-up showed').toBeGreaterThanOrEqual(3);
+  for (const l of seen) {
+    expect(l.n, 'Kailia pictures while the talk pop-up is open').toBe(1);
+    expect(l.loaded.every(Boolean), 'the pop-up\'s Kailia has loaded').toBe(true);
+  }
   expect(await pics.flags()).toEqual([]);
 });
 
@@ -230,7 +236,11 @@ test('Potion Sort at 1919×950: while a potion is dragged the others hold still,
   await page.mouse.down();
   await page.mouse.move(grab.x + 30, grab.y - 20, { steps: 5 });
   await page.waitForTimeout(150);
-  const before = (await bottles(page)).filter(b => b.id !== grab.id && others.some(o => o.id === b.id));
+  // the one in the hand is the one not hovering (an overlapping potion on top may be the one picked up)
+  const snap = await bottles(page);
+  const inHand = snap.filter(b => !b.held);
+  expect(inHand.length, 'exactly one potion is in the hand, the rest hover').toBe(1);
+  const before = snap.filter(b => b.id !== inHand[0].id && (b.id === grab.id || others.some(o => o.id === b.id)));
   expect(before.length).toBeGreaterThan(0);
   // a slow child holds the potion for 1.5 s, wiggling it around
   for (let i = 0; i < 6; i++) { await page.mouse.move(grab.x + 30 + i * 12, grab.y - 20 + (i % 2) * 15); await page.waitForTimeout(250); }
@@ -272,8 +282,11 @@ test('Potion Sort: a press where a potion was a second ago still picks it up (Mu
     tries++;
     await page.mouse.move(b.x, b.y);
     await page.mouse.down();
-    const held = (await bottles(page)).filter(x => x.held).length;
-    const all = (await bottles(page)).length;
+    // one look at the whole shelf (a potion can arrive between two looks)
+    await expect.poll(async () => { const now = await bottles(page); return now.length - 1 - now.filter(x => x.held).length; },
+      { timeout: 2000, message: 'every other potion holds still while one is held' }).toBe(0);
+    const snap = await bottles(page);
+    const held = snap.filter(x => x.held).length, all = snap.length;
     // the grabbed potion follows the mouse
     await page.mouse.move(b.x, b.y + 40, { steps: 4 });
     await page.waitForTimeout(150);
@@ -309,14 +322,21 @@ test('Echo Song: "Again" after some notes sings every note of the song, and a Hi
   }
   expect((await echo()).progress).toBe(2);
   // a child who forgot the rest taps "Again"
+  // the page writes down every note number it shows (a slow machine can't miss one)
+  await page.evaluate(() => {
+    const w = window as unknown as { __songNumbers: string[] };
+    w.__songNumbers = [];
+    new MutationObserver(() => {
+      document.querySelectorAll('[data-song-number]').forEach(el => {
+        const t = (el.textContent ?? '').trim();
+        if (t && w.__songNumbers[w.__songNumbers.length - 1] !== t) w.__songNumbers.push(t);
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   await page.locator('[data-replay-song]').click();
   await expect(page.locator('[data-song-progress]')).toContainText(`of ${first.seq.length}`, { timeout: 5000 });
-  const seenNumbers = new Set<string>();
-  await until(async () => {
-    const n = await page.locator('[data-song-number]').first().textContent({ timeout: 200 }).catch(() => null);
-    if (n) seenNumbers.add(n.trim());
-    return (await echo()).phase === 'echo';
-  }, 'the song to finish again', 30_000);
+  await until(async () => (await echo()).phase === 'echo', 'the song to finish again', 30_000);
+  const seenNumbers = new Set(await page.evaluate(() => (window as unknown as { __songNumbers: string[] }).__songNumbers));
   const after = await echo();
   expect(after.shown, '"Again" sang the WHOLE song').toBe(first.seq.length);
   expect(after.progress, 'the notes already sung are kept').toBe(2);
