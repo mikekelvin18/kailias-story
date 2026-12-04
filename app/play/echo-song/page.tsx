@@ -347,7 +347,7 @@ export default function EchoSongPage() {
                 style={{ background: 'rgba(7,20,40,0.72)', border: '1.5px solid rgba(255,255,255,0.35)', color: phase === 'echo' ? '#A5F3FC' : '#FDE047' }}>
                 {phase === 'showing'
                   ? <span data-song-progress>{songAt === null ? 'The crystals are singing…' : `Singing note ${songAt + 1} of ${seq.length}`}</span>
-                  : phase === 'echo' ? 'Your turn — echo the song!' : 'The whole cave is ringing!'}
+                  : phase === 'echo' ? 'Your turn!' : 'The whole cave is ringing!'}
               </span>
               {phase === 'echo' && (
                 <button data-replay-song onClick={replay} aria-label="Hear the song again"
@@ -386,9 +386,12 @@ export default function EchoSongPage() {
                     }}>
                     {/* sound rings and notes while it sings */}
                     {lit === i && phase === 'showing' && songAt !== null && (
-                      <span data-song-number aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 -top-3 w-8 h-8 rounded-full flex items-center justify-center text-base font-extrabold bounce-in pointer-events-none"
-                        style={{ background: '#FFFFFF', color: '#1E1B4B', border: `3px solid ${c.color}`, zIndex: 2 }}>
-                        {songAt + 1}
+                      <span data-song-number aria-hidden="true" className="absolute pointer-events-none"
+                        style={{ left: '50%', bottom: 14, marginLeft: -21, zIndex: 20 }}>
+                        <span className="w-[42px] h-[42px] rounded-full flex items-center justify-center text-xl font-extrabold"
+                          style={{ background: '#FFFFFF', color: '#1E1B4B', border: `4px solid ${c.color}`, boxShadow: '0 3px 0 rgba(0,0,0,0.3)' }}>
+                          {songAt + 1}
+                        </span>
                       </span>
                     )}
                     {lit === i && (
