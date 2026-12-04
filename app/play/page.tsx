@@ -1,6 +1,7 @@
 'use client';
 
 import StarTotal from '@/components/ui/StarTotal';
+import { RestSoonSign, useRestSoon } from '@/components/PlayTimer';
 import ChildAvatar from '@/components/characters/ChildAvatar';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, useRef, useSyncExternalStore } from 'react';
@@ -136,6 +137,7 @@ export default function AdventureMap() {
   const togetherBand = bandForMonths(shiftedMonths(devMonths ?? chronoMonths, gameLevel)) === 'together';
   const [progress, setProgress] = useState<AdventureProgress>({ played: {}, celebrated: [] });
   const [hydrated, setHydrated] = useState(false);
+  const restSoon = useRestSoon();
   const [openLand, setOpenLand] = useState<Land | null>(null);
   const [celebrating, setCelebrating] = useState<Land | null>(null);
   const [feelingLand, setFeelingLand] = useState<string | null>(null);
@@ -568,7 +570,9 @@ export default function AdventureMap() {
             <button onClick={() => setShowGuide(true)}
               className={`kp-tap-pad inline-flex items-center gap-1 min-h-[40px] px-3 rounded-full font-bold text-base ${theme.badgeText} transition-transform hover:scale-105`}
               style={{ background: theme.badgeBg, border: `1.5px solid ${theme.badgeBorder}` }}>
-              <StarIcon size={14} /> <StarTotal value={rewards.starlight} /> · Lv {explorerLevel(rewards.starlight)} <span className="hidden sm:inline" style={{ opacity: 0.7 }}>ⓘ</span>
+              {/* the numbers wait for the saved total (round 14: a "0" or a
+                  count from 0 showed before it was read) */}
+              <StarIcon size={14} /> <span className="inline-flex items-center gap-1" style={{ visibility: hydrated ? 'visible' : 'hidden' }}>{hydrated ? <StarTotal value={rewards.starlight} /> : <span className="tabular-nums">0</span>} · Lv {explorerLevel(rewards.starlight)}</span> <span className="hidden sm:inline" style={{ opacity: 0.7 }}>ⓘ</span>
             </button>
           </div>
         </div>
@@ -577,7 +581,9 @@ export default function AdventureMap() {
             so it never covers the pet egg or the tab bar) */}
         <div data-map-switches className="flex items-center gap-2 px-1 mb-1 sm:mb-3 flex-shrink-0">
           <p data-map-sub className={`flex-1 min-w-0 text-base leading-tight font-semibold ${theme.subtitle}`}>
-            {state.childName ? `${state.childName}, six magical lands are waiting!` : 'Six magical lands are waiting!'}
+            {/* two minutes before a break reminder, a small sign takes the greeting's place (round 14) */}
+            {restSoon ? <RestSoonSign />
+              : state.childName ? `${state.childName}, six magical lands are waiting!` : 'Six magical lands are waiting!'}
           </p>
           <div className="flex items-center gap-2 ml-auto flex-shrink-0">
             <ThemeToggle />
@@ -883,7 +889,7 @@ export default function AdventureMap() {
                       {q.icon ? <Thing id={q.icon} size={44} /> : <span className="text-4xl">{q.emoji}</span>}
                     </span>
                     <span className="flex-1">
-                      <span className="block font-extrabold text-base" style={{ color: openLand.color }}>
+                      <span data-quest-title={q.title} className="block font-extrabold text-base" style={{ color: openLand.color }}>
                         {q.title} {done && <StarIcon size={15} />}
                       </span>
                       <span className="block text-sm text-gray-600">{q.desc}</span>

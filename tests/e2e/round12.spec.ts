@@ -360,8 +360,8 @@ test('Echo Song: "Again" after some notes sings every note of the song, and a Hi
 
 // ── Verify: the break reminder still comes during uninterrupted play ──
 // Muse never saw it in a 23-minute session split over many games and tabs:
-// its timer counts uninterrupted play in ONE tab (10 s per tick while the
-// screen is visible and was tapped in the last 90 s), 20 minutes for a
+// its timer counts play (real time between counts while the child tapped in
+// the last 3 minutes; round 14), 20 minutes for a
 // 6-year-old, and only shows at a calm moment (the map, a game's opening or
 // its party). Here the tab has 19½ minutes counted from playing a game; the
 // child keeps tapping and the counter keeps climbing until the break comes.
@@ -371,14 +371,19 @@ test('Break reminder: uninterrupted play counts up and brings it at 20 minutes, 
   await seedFamily(page, { motion: true });
   await page.goto('/play/echo-song');
   await expect(page.getByTestId('game-intro')).toBeVisible({ timeout: 30_000 });
-  const since = () => page.evaluate(() => Number(sessionStorage.getItem('kailia_break_since_ms') ?? 0));
+  // round 14: the count lives with the day's play time (lib/wellbeing.ts)
+  const key = 'kailia_playtime_v1::child-robot';
+  const since = () => page.evaluate(k => Number(JSON.parse(localStorage.getItem(k) ?? '{}').breakMs ?? 0), key);
   // real counting: tapping for ~25 s adds play time
   const start = await since();
   for (let i = 0; i < 6; i++) { await page.mouse.click(5, 300); await page.waitForTimeout(4500); }
   expect(await since(), 'play time counts while the child keeps playing').toBeGreaterThanOrEqual(start + 20_000);
   await expect(page.getByTestId('break-screen'), 'no break before 20 minutes').toHaveCount(0);
   // 19½ minutes in, still tapping: it comes up at the next calm moment
-  await page.evaluate(() => sessionStorage.setItem('kailia_break_since_ms', String(19.5 * 60_000)));
+  await page.evaluate(k => {
+    const v = JSON.parse(localStorage.getItem(k) ?? '{}');
+    localStorage.setItem(k, JSON.stringify({ ...v, breakMs: 19.5 * 60_000, last: Date.now() }));
+  }, key);
   const box = page.getByTestId('break-screen');
   for (let i = 0; i < 16 && !(await box.isVisible()); i++) { await page.mouse.click(5, 300); await page.waitForTimeout(4000); }
   await expect(box).toBeVisible({ timeout: 15_000 });

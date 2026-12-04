@@ -373,7 +373,10 @@ export function childDataInventory(): DataSection[] {
 
   const playtime = read('kailia_playtime_v1');
   if (playtime?.day) {
-    sections.push({ label: '⏱️ Play time', items: [`${playtime.day}: about ${Math.round((playtime.ms ?? 0) / 60000)} minutes`] });
+    sections.push({ label: '⏱️ Play time', items: [
+      `${playtime.day}: about ${Math.round((playtime.ms ?? 0) / 60000)} minutes`,
+      ...(typeof playtime.breakMs === 'number' ? [`Since the last break: about ${Math.round(playtime.breakMs / 60000)} minutes (for the break reminder)`] : []),
+    ] });
   }
 
   const spots = read('kailia_game_spot_v1');

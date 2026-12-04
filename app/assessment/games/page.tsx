@@ -808,8 +808,12 @@ export default function GamesPage() {
     setGameStep(step);
     setEvidence([]);
     const g = step === 1 ? null : GAMES[step < 1 ? step : step - 1];
-    setAsked(g ? [firstQuestion(BANK[g.key], age)] : []);
+    const first = g ? [firstQuestion(BANK[g.key], age)] : [];
+    setAsked(first);
     resetQuestion();
+    // the placement remembers which game it is on, so a replay left between
+    // games comes back to the right one (round 14 QA)
+    if (mode !== 'challenge') setPlacementRun({ step, asked: first, evidence: [] });
   };
 
   /** First challenge area at or after `from` that has a question to ask; else back to results. */
@@ -839,12 +843,17 @@ export default function GamesPage() {
       setAsked([firstQuestion(BANK[GAMES[0].key], age)]);
       // Came back after a break (Muse round 4): offer to pick up where the
       // child stopped. Each finished game saved its answers already.
-      if (!state.assessmentCompleted) {
+      const run = state.placementRun;
+      if (state.assessmentCompleted) {
+        // Round 14 QA: a REPLAY of the placement (the check-up was done
+        // before) never offered the spot, so leaving on Question 2 came back
+        // to Question 1. The run in progress says where the replay is.
+        if (run && (run.step > 0 || run.evidence.length > 0)) setResumeAt(run.step);
+      } else {
         const order: MilestoneDomain[] = ['reading', 'writing', 'communication', 'math'];
         const done = order.map(d => (state.evidence?.[d]?.length ?? 0) > 0);
         const at = done.every(Boolean) ? 4 : done.indexOf(false);
         // a game left part way (Muse round 7) counts as a spot to come back to
-        const run = state.placementRun;
         const midGame = !!run && run.step === at && run.evidence.length > 0;
         if (done.some(Boolean) || midGame) setResumeAt(at);
       }

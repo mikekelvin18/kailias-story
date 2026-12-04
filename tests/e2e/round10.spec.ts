@@ -22,8 +22,12 @@ async function openFirefly(page: Page, level: number) {
 }
 async function pressStart(page: Page) {
   const intro = page.getByTestId('game-intro');
-  await intro.locator('[data-intro-start] .gf-cta').first().click({ force: true });
-  await expect(intro).toHaveCount(0);
+  // a tap that lands before the page is ready does nothing, so tap again,
+  // like a child would (same as round 13's checks)
+  await expect(async () => {
+    if (await intro.count()) await intro.locator('[data-intro-start] .gf-cta, .gf-cta').first().click({ force: true, timeout: 2000 });
+    await expect(intro).toHaveCount(0, { timeout: 2500 });
+  }).toPass({ timeout: 30_000 });
 }
 const partLabel = (page: Page) => page.locator('[data-part-label]').innerText();
 const partCount = async (page: Page) => (await page.locator('[data-part-count]').getAttribute('data-part-count'))!.split('/').map(Number);
