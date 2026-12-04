@@ -27,6 +27,10 @@ on:
         description: 'Netlify free plan: a full robot run on netlify.app uses up credits (the site goes offline at 300/month). Type yes only if Kelvin asked for it.'
         required: false
         default: 'no'
+      specs:
+        description: 'With base_url: run only these check files (space-separated, e.g. tests/e2e/round11.spec.ts) and keep their screenshots. Empty runs everything.'
+        required: false
+        default: ''
 
 concurrency:
   group: game-checks-${{ github.event_name }}-${{ github.ref }}-${{ github.event.deployment_status.target_url || '' }}
@@ -160,7 +164,25 @@ jobs:
       - run: npm ci
       - name: Install the robot's browser
         run: npx playwright install --with-deps chromium
+      - name: Play only the chosen checks on the deployed site (with screenshots)
+        if: inputs.specs != ''
+        run: mkdir -p shots && npx playwright test --project=computer $SPECS
+        env:
+          CI: '1'
+          SHOTS: shots
+          SPECS: ${{ inputs.specs }}
+          BASE_URL: ${{ inputs.base_url }}
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.specs != ''
+        with:
+          name: live-check-shots
+          path: |
+            shots/
+            playwright-report/
+            test-results/
+          retention-days: 14
       - name: Play every game and look at every screen on the preview
+        if: inputs.specs == ''
         run: npx playwright test --project=computer --project=phone --grep-invert "picture:|speed:"
         env:
           CI: '1'

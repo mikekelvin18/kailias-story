@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { characterArt } from './characters.config';
 import RigCanvas from './RigCanvas';
 import { JUMP_RIGS, RUN_RIGS, rigFor } from './rigs';
+import { useHiddenUnderOverlay } from './overlayPictures';
 
 type Cycle = 'run' | 'jump';
 const FRAMES: Record<Cycle, number> = { run: 5, jump: 4 };
@@ -52,6 +53,7 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
     jump: (r: boolean) => setRigOk(o => ({ ...o, jump: r })),
   }), []);
   const rigReady = !!rigOk[action];
+  const underOverlay = useHiddenUnderOverlay();
   // picture sizes (px of the art) of each cycle's shared box and of the portrait
   const [dims, setDims] = useState<Record<Cycle | 'idle', [number, number]> | null>(null);
 
@@ -97,9 +99,14 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
   // full-body image, and squeezing it into this box's short/wide aspect
   // via objectFit:contain leaves most of the box empty, which reads as a
   // faded/translucent character rather than just "not animated yet".
+  // Round 12 QA: the fallback picture no longer flips through the frames
+  // (changing a picture's file 8–10 times a second is a picture that is
+  // forever mid-decode: Muse's checker reads that as "decoding failed").
+  // It holds one still frame per action, and a new action gets a new picture.
+  void ready; void frame;
   const src = action === 'idle'
     ? characterArt(character, 'portrait-front')
-    : frameUrls(character, action)[ready ? frame : 0];
+    : frameUrls(character, action)[0];
 
   // a new rig object would restart the canvas, so build them only when these change
   const cycleRigs = useMemo(() => {
@@ -123,15 +130,22 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
 
   return (
     <span className={className} style={{ display: 'inline-block', position: 'relative', width, height, verticalAlign: 'bottom', ...style }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={character}
-        width={width}
-        height={height}
-        className="character-art-shadow"
-        style={{ display: 'block', objectFit: 'contain', width, height, opacity: rigReady ? 0 : 1 }}
-      />
+      {/* Round 12 QA: the plain picture is only the fallback. Once the
+          moving drawing is up it leaves the page (it was an invisible second
+          Kailia picture swapping its file 8–10 times a second), and it steps
+          away while a full-screen pop-up shows its own (overlayPictures.ts). */}
+      {!rigReady && !underOverlay && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={src}
+          src={src}
+          alt={character}
+          width={width}
+          height={height}
+          className="character-art-shadow"
+          style={{ display: 'block', objectFit: 'contain', width, height }}
+        />
+      )}
       {used.map(a => {
         const box = boxOf(a);
         if (!box || (a === 'idle' && !idleRig)) return null;

@@ -24,6 +24,7 @@ import { useCallback, useId, useState } from 'react';
 import Image from 'next/image';
 import RigCanvas from './RigCanvas';
 import { rigFor } from './rigs';
+import { useHiddenUnderOverlay } from './overlayPictures';
 
 // Eye positions measured on portrait-front.png (pixels of the source art).
 // The overlay SVG uses the same pixel grid, so these line up exactly.
@@ -55,6 +56,7 @@ export default function LiveCharacter({ character, src, size, mood, className, s
   const [poked, setPoked] = useState(0);
   const [taps, setTaps] = useState(0);
   const [rigReady, setRigReady] = useState(false);
+  const underOverlay = useHiddenUnderOverlay();
   const onRigReady = useCallback((r: boolean) => setRigReady(r), []);
   const meshRig = rigFor(src);
   // stable per-instance offsets so a row of characters never moves in sync
@@ -93,8 +95,9 @@ export default function LiveCharacter({ character, src, size, mood, className, s
       >
         {/* eager: a lazy picture inside a full-screen pop-up or party screen
             could sit unloaded (round 11 QA: "unavailable image") */}
-        <Image src={src} alt={character === 'kailia' ? 'Kailia' : 'Noel'} width={size} height={size * rig.aspect}
-          loading="eager" draggable={false} className="live-art" style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: rigReady ? 0 : 1 }} />
+        {/* round 12 QA: no second picture under a pop-up (overlayPictures.ts) */}
+        {!underOverlay && <Image src={src} alt={character === 'kailia' ? 'Kailia' : 'Noel'} width={size} height={size * rig.aspect}
+          loading="eager" draggable={false} className="live-art" style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: rigReady ? 0 : 1 }} />}
         {meshRig && (
           <span aria-hidden="true" style={{ position: 'absolute', left: (size - artW) / 2, top: (boxH - artH) / 2, width: artW, height: artH, pointerEvents: 'none' }}>
             <RigCanvas src={src} rig={meshRig} poke={taps} seed={seed} onReady={onRigReady} />

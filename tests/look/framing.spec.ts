@@ -14,13 +14,27 @@ import { GAMES, SIZES, prepare, openGame, actors, floaters, overlap, type Box } 
 
 /** Where a character's own pixels are inside its box: a picture with it
  *  shown, one with it hidden, and the box around everything that changed. */
-async function drawnPart(page: Page, name: string, box: Box) {
-  const clip = { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.max(1, box.width), height: Math.max(1, box.height) };
+async function drawnPart(page: Page, name: string, measured: Box) {
   const sel = `[data-actor="${name}"]`;
+  // a friend may wander (Firefly Catch's fox walks about), so measure its box
+  // again right now rather than using where it stood a moment ago
+  const box = (await page.locator(sel).first().boundingBox()) ?? measured;
+  const clip = { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.max(1, box.width), height: Math.max(1, box.height) };
   const shown = await page.screenshot({ clip, animations: 'disabled' });
-  await page.evaluate(s => { const e = document.querySelector(s) as HTMLElement; e.style.visibility = 'hidden'; }, sel);
-  const hidden = await page.screenshot({ clip, animations: 'disabled' });
-  await page.evaluate(s => { const e = document.querySelector(s) as HTMLElement; e.style.visibility = ''; }, sel);
+  // display:none, not visibility: a moving picture's canvas sets its own
+  // visibility, so hiding the box with visibility could leave it drawn
+  await page.evaluate(s => { const e = document.querySelector(s) as HTMLElement; e.style.display = 'none'; }, sel);
+  // A busy page with moving (WebGL) pictures can hand back the picture from
+  // before the friend was hidden. Seen 2026-12-03 on the old and new build
+  // alike: hidden with display:none, yet the shot was byte-for-byte the same.
+  // So take it again (up to ~1.5 s) until it really changed; a friend that is
+  // truly not drawn still gives the same picture every time and still fails.
+  let hidden = await page.screenshot({ clip, animations: 'disabled' });
+  for (let i = 0; i < 6 && hidden.equals(shown); i++) {
+    await page.waitForTimeout(250);
+    hidden = await page.screenshot({ clip, animations: 'disabled' });
+  }
+  await page.evaluate(s => { const e = document.querySelector(s) as HTMLElement; e.style.display = ''; }, sel);
   const a = await sharp(shown).raw().toBuffer({ resolveWithObject: true });
   const b = await sharp(hidden).raw().toBuffer();
   const { width, height, channels } = a.info;
