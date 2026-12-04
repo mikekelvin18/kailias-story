@@ -1592,3 +1592,28 @@ html[data-reduced-motion="true"] .home-bounce, html[data-reduced-motion="true"] 
   100% { transform: translate(0, 0) scale(1); }
 }
 .tw-join { animation: tw-join 1.1s ease-in-out both; transform-origin: 50% 100%; }
+
+/* ── Kailia on the world map (components/world/MapKailia.tsx) ──
+   little dust puffs behind her feet as she walks the trail, a hop in her
+   cheer pose, and stars bursting out around her */
+.map-dust {
+  background: radial-gradient(circle, rgba(255,248,230,0.95), rgba(240,220,190,0.55) 60%, transparent 72%);
+  animation: map-dust 0.54s ease-out infinite; opacity: 0;
+}
+@keyframes map-dust {
+  0%   { transform: translate(0, 0) scale(0.4); opacity: 0.9; }
+  100% { transform: translate(0, -60%) scale(1.5); opacity: 0; }
+}
+.map-cheer-hop { animation: map-cheer-hop 0.55s cubic-bezier(.3,.7,.4,1) 3; }
+@keyframes map-cheer-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  18%      { transform: translateY(0) scale(1.08, 0.9); }
+  50%      { transform: translateY(-22%) scale(0.95, 1.06); }
+  82%      { transform: translateY(0) scale(1.06, 0.94); }
+}
+.map-cheer-star { left: 0; top: 0; opacity: 0; animation: map-cheer-star 1.1s ease-out 2 both; }
+@keyframes map-cheer-star {
+  0%   { transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(0.3); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--a))) scale(1); opacity: 0; }
+}

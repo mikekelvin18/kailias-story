@@ -253,6 +253,24 @@ export function rememberLaunchLand(landId: string) {
   try { sessionStorage.setItem(LAUNCH_KEY, landId); } catch { /* fine without */ }
 }
 
+/** the land the last quest was started from (this visit only), or null */
+export function launchLand(): string | null {
+  try { return sessionStorage.getItem(LAUNCH_KEY); } catch { return null; }
+}
+
+// After a won quest Kailia cheers on that land when the map opens again
+// (components/world/MapKailia.tsx). One cheer per win, this visit only.
+export const MAP_CHEER_KEY = 'kailia_map_cheer';
+/** the land to cheer on (kept until the cheer has really played: the map
+ *  can mount more than once while it settles) */
+export function mapCheerLand(): string | null {
+  try { return sessionStorage.getItem(MAP_CHEER_KEY); } catch { return null; }
+}
+/** the cheer has played: forget it */
+export function clearMapCheer() {
+  try { sessionStorage.removeItem(MAP_CHEER_KEY); } catch { /* fine without */ }
+}
+
 /** Call when a quest's level (or round) is finished. Effort counts, not score. */
 export function recordQuestWin(href: string): AdventureProgress | null {
   if (typeof window === 'undefined') return null;
@@ -261,6 +279,7 @@ export function recordQuestWin(href: string): AdventureProgress | null {
   const all = [...LANDS, ...BONUS_LANDS];
   const launched = all.find(l => l.id === landId && l.quests.some(q => q.href === href));
   const land = launched ?? LANDS.find(l => l.quests.some(q => q.href === href));
+  if (land && LANDS.includes(land)) { try { sessionStorage.setItem(MAP_CHEER_KEY, land.id); } catch { /* fine without */ } }
   return land ? recordQuestPlay(land.id, href) : null;
 }
 

@@ -9,10 +9,12 @@ import { subscribeTapToStart, tapToStartShowing } from '@/components/TapToStart'
 import { useRouter } from 'next/navigation';
 import { useAssessment } from '@/context/AssessmentContext';
 import KailiaSprite from '@/components/characters/KailiaSprite';
+import MapKailia, { walkMs } from '@/components/world/MapKailia';
+import { useReducedMotion } from '@/components/world/useReducedMotion';
 import LiveArt from '@/components/characters/LiveArt';
 import PandaSprite from '@/components/characters/PandaSprite';
 import {
-  LANDS, BONUS_LANDS, Land, AdventureProgress, loadProgress, rememberLaunchLand, markCelebrated,
+  LANDS, BONUS_LANDS, Land, AdventureProgress, loadProgress, rememberLaunchLand, markCelebrated, launchLand, mapCheerLand, clearMapCheer,
   landStars, isLandComplete, isLandUnlocked, isBonusLandUnlocked, areRealmsOpen, currentLandIndex, isQuestFree,
 } from '@/lib/adventure';
 import { developmentalBand, BAND_INFO } from '@/lib/difficulty';
@@ -76,6 +78,10 @@ const sfx = {
   locked: () => playNotes([{ f: 392, t: 0, d: 0.1 }, { f: 440, t: 0.09, d: 0.14 }]), // a soft "not yet", never a low buzz
   play:   () => playNotes([{ f: 523, t: 0, d: 0.1 }, { f: 659, t: 0.07, d: 0.1 }, { f: 784, t: 0.14, d: 0.25 }]),
   fanfare:() => playNotes([{ f: 523, t: 0, d: 0.15 }, { f: 659, t: 0.12, d: 0.15 }, { f: 784, t: 0.24, d: 0.15 }, { f: 1047, t: 0.36, d: 0.4 }]),
+  // Kailia's soft little footsteps along the trail (low and short, never a high hold)
+  steps:  (ms: number) => playNotes(Array.from({ length: Math.max(2, Math.floor(ms / 250)) }, (_, i) => ({ f: i % 2 ? 330 : 294, t: i * 0.25, d: 0.06 }))),
+  // her "yay!" pose back on the map after a won game
+  cheer:  () => playNotes([{ f: 659, t: 0, d: 0.12 }, { f: 784, t: 0.1, d: 0.12 }, { f: 1047, t: 0.2, d: 0.3 }]),
 };
 
 // ── Map decorations (pure charm) ──────────────────────────────────────────────
@@ -139,6 +145,16 @@ export default function AdventureMap() {
   const [hydrated, setHydrated] = useState(false);
   const restSoon = useRestSoon();
   const [openLand, setOpenLand] = useState<Land | null>(null);
+  // Kailia on the map (components/world/MapKailia.tsx): the land she stands
+  // on (null = the current land), a walk along the trail in progress, and
+  // a cheer after a won game
+  const [kailiaAt, setKailiaAt] = useState<number | null>(null);
+  const [walk, setWalk] = useState<{ from: number; to: number; n: number } | null>(null);
+  const walkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [kailiaCheer, setKailiaCheer] = useState(0);
+  const [cheerWaiting, setCheerWaiting] = useState(false);
+  const reducedMotion = useReducedMotion();
+  useEffect(() => () => { if (walkTimer.current) clearTimeout(walkTimer.current); }, []);
   const [celebrating, setCelebrating] = useState<Land | null>(null);
   const [feelingLand, setFeelingLand] = useState<string | null>(null);
   const [shakeId, setShakeId] = useState<string | null>(null);
@@ -153,6 +169,22 @@ export default function AdventureMap() {
   const [rewards, setRewards] = useState<RewardsState>({ starlight: 0, gameLevels: {}, celebratedCompanions: [] });
   const [showGuide, setShowGuide] = useState(false);
   const [newCompanion, setNewCompanion] = useState<(typeof COMPANIONS)[number] | null>(null);
+  // Kailia's cheer after a won game waits until the child can see the map:
+  // "Tap to start!" gone and no pop-up over it
+  const mapCovered = waitForStart || !!openLand || !!celebrating || !!newCompanion || !!feelingLand || showGuide || !!dailyPrompt;
+  // (the daily pet waits too, until she has finished cheering)
+  const cheered = useRef(false);
+  useEffect(() => {
+    if (!cheerWaiting || mapCovered || cheered.current) return;
+    const t = setTimeout(() => {
+      cheered.current = true;
+      clearMapCheer();
+      setKailiaCheer(n => n + 1);
+      sfx.cheer();
+      setTimeout(() => setCheerWaiting(false), 2400);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [cheerWaiting, mapCovered]);
   const { theme, name: themeName } = useHubTheme();
   const bright = themeName === 'bright';
   const [child, setChild] = useState<ReturnType<typeof activeChild>>(null);
@@ -205,6 +237,15 @@ export default function AdventureMap() {
     if (done) {
       setCelebrating(done);
       sfx.fanfare();
+    }
+    // back from a game: Kailia stands on the land she played in, and after a
+    // won game she cheers there (lib/adventure.ts mapCheerLand)
+    const launched = LANDS.findIndex(l => l.id === launchLand());
+    if (launched >= 0) setKailiaAt(launched);
+    const cheerAt = LANDS.findIndex(l => l.id === mapCheerLand());
+    if (cheerAt >= 0) {
+      setKailiaAt(cheerAt);
+      if (!done) setCheerWaiting(true);
     }
     // a preview jump link (/go/feelings) opens the feelings check-in
     try {
@@ -295,10 +336,27 @@ export default function AdventureMap() {
       setNoelMood('thinking');
       return;
     }
-    sfx.open();
-    setOpenLand(land);
     setNoelLine(land.noelIntro);
     setNoelMood('excited');
+    const arrive = () => {
+      if (walkTimer.current) clearTimeout(walkTimer.current);
+      walkTimer.current = null;
+      setWalk(null);
+      setKailiaAt(idx);
+      sfx.open();
+      setOpenLand(land);
+    };
+    // a second tap on the land she is walking to opens it straight away
+    if (walk && walk.to === idx) { arrive(); return; }
+    const from = walk ? walk.to : (kailiaAt ?? curIdx);
+    if (reducedMotion || from === idx || from < 0) { arrive(); return; }
+    // Kailia walks along the trail to the land, then its card opens
+    if (walkTimer.current) clearTimeout(walkTimer.current);
+    const ms = walkMs(Math.abs(idx - from));
+    setKailiaAt(from);
+    setWalk(w => ({ from, to: idx, n: (w?.n ?? 0) + 1 }));
+    sfx.steps(ms);
+    walkTimer.current = setTimeout(arrive, ms + 60);
   }
 
   // Bonus realms (Space Outpost, Coral Reef) are only ever rendered once
@@ -344,7 +402,7 @@ export default function AdventureMap() {
     const VBH = mode === 'portrait' ? 800 : 460;
     const gx = (land: Land) => mode === 'portrait' ? land.x : land.dx;
     const gy = (land: Land) => mode === 'portrait' ? land.y : land.dy;
-    const cur = LANDS[curIdx];
+    const landPts = LANDS.map(l => ({ x: gx(l), y: gy(l) }));
 
     return (
       <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl"
@@ -521,21 +579,12 @@ export default function AdventureMap() {
           );
         })}
 
-        {/* Kailia stands right on top of the current land, like a "you are
-            here" pin. She used to stand out on the trail beside it, where she
-            covered the path and made the first land look cut off. */}
+        {/* Kailia stands on her land's front-left grass (so the land's own
+            picture stays visible), breathing and blinking. Tap another land
+            and she walks there along the trail (components/world/MapKailia.tsx). */}
         {hydrated && (
-          <div className="absolute" style={{
-            // on a painted island she stands on its front-left grass, so the
-            // land's own picture (signpost, tower door) stays visible
-            left: `${((gx(cur) - (cur.art ? (mode === 'portrait' ? 24 : 34) : 0)) / VBW) * 100}%`,
-            top: `${((gy(cur) - (cur.art ? (mode === 'portrait' ? 26 : 30) : (mode === 'portrait' ? 58 : 72))) / VBH) * 100}%`,
-            transform: 'translate(-50%, -50%)', pointerEvents: 'none', transition: 'left 1s ease, top 1s ease',
-          }}>
-            {/* the bob animation lives on an inner wrapper: on the outer one
-                it replaced the centering transform and shifted her sideways */}
-            <div className="float"><KailiaSprite size={mode === 'portrait' ? 44 : 56} expression="happy" /></div>
-          </div>
+          <MapKailia lands={landPts} vbw={VBW} vbh={VBH} at={kailiaAt ?? curIdx} walk={walk} cheer={kailiaCheer}
+            offset={mode === 'portrait' ? { x: -24, y: -26 } : { x: -34, y: -30 }} size={mode === 'portrait' ? 50 : 46} />
         )}
       </div>
     );
@@ -697,7 +746,7 @@ export default function AdventureMap() {
             {noelLine}
           </div>
           {/* the daily care pet (components/carepet) — pops up once a day */}
-          <CarePet holdAutoOpen={dailyPopped || showGuide || !!openLand || !!celebrating || !!newCompanion || !!feelingLand} />
+          <CarePet holdAutoOpen={cheerWaiting || dailyPopped || showGuide || !!openLand || !!celebrating || !!newCompanion || !!feelingLand} />
         </div>
 
         {/* Companions no longer sit in a permanent row here — unlocking one
