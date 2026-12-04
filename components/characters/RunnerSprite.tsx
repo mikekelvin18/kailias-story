@@ -27,7 +27,8 @@ const FRAMES: Record<Cycle, number> = { run: 5, jump: 4 };
 
 interface Props {
   character: 'kailia' | 'noel';
-  action: 'run' | 'jump' | 'idle';
+  /** 'walk': Kelvin's 4-pose walk (Kailia only; Noel runs instead) */
+  action: 'run' | 'jump' | 'idle' | 'walk';
   width: number;
   height: number;
   fps?: number;
@@ -35,7 +36,9 @@ interface Props {
   style?: React.CSSProperties;
 }
 
-export default function RunnerSprite({ character, action, width, height, fps, className, style }: Props) {
+export default function RunnerSprite({ character, action: asked, width, height, fps, className, style }: Props) {
+  // only Kailia has walk pictures; Noel trots with his run
+  const action = asked === 'walk' && character !== 'kailia' ? 'run' : asked;
   const imgFps = fps ?? 8;
   const [frame, setFrame] = useState(0);
   const [ready, setReady] = useState(false);
@@ -43,7 +46,7 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
   // ONE moving canvas the first time it is used and keeps it, paused and
   // hidden while another cycle plays. Before, every switch built a new WebGL
   // drawing context: 500+ in four Potion Sort levels, enough to crash a tab.
-  type Act = 'run' | 'jump' | 'idle';
+  type Act = 'run' | 'jump' | 'idle' | 'walk';
   const [used, setUsed] = useState<Act[]>([action]);
   if (!used.includes(action)) setUsed([...used, action]);
   const [rigOk, setRigOk] = useState<Partial<Record<Act, boolean>>>({});
@@ -52,7 +55,8 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
     run: (r: boolean) => setRigOk(o => ({ ...o, run: r })),
     jump: (r: boolean) => setRigOk(o => ({ ...o, jump: r })),
   }), []);
-  const rigReady = !!rigOk[action];
+  // the walk has no moving-parts rig: its four drawn poses are the motion
+  const rigReady = action !== 'walk' && !!rigOk[action];
   const underOverlay = useHiddenUnderOverlay();
   // picture sizes (px of the art) of each cycle's shared box and of the portrait
   const [dims, setDims] = useState<Record<Cycle | 'idle', [number, number]> | null>(null);
@@ -64,6 +68,8 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
   useEffect(() => {
     let cancelled = false;
     let loaded = 0;
+    // Kailia's walk pictures are fetched early too, so her first step never blinks
+    if (character === 'kailia') for (const u of WALK_URLS()) { const w = new window.Image(); w.src = u; }
     const urls = [...frameUrls(character, 'run'), ...frameUrls(character, 'jump')];
     const imgs = urls.map(url => {
       const img = new window.Image();
@@ -88,25 +94,25 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
 
   useEffect(() => {
     if (action === 'idle') { setFrame(0); return; }
-    const n = FRAMES[action];
+    const n = action === 'walk' ? WALK_ORDER.length : FRAMES[action];
     setFrame(0);
-    const id = setInterval(() => setFrame(f => action === 'jump' ? Math.min(f + 1, n - 1) : (f + 1) % n), 1000 / imgFps);
+    // the moving drawing plays its own frames; this count is for the plain fallback
+    if (rigReady) return;
+    // a walk step every ~120 ms (Kelvin's sheet notes)
+    const ms = action === 'walk' ? 125 : 1000 / imgFps;
+    const id = setInterval(() => setFrame(f => action === 'jump' ? Math.min(f + 1, n - 1) : (f + 1) % n), ms);
     return () => clearInterval(id);
-  }, [action, imgFps]);
+  }, [action, imgFps, rigReady]);
 
   // While the run frames are still preloading, hold on a STATIC run frame
   // (run-1) rather than the idle portrait — the portrait is a tall
   // full-body image, and squeezing it into this box's short/wide aspect
   // via objectFit:contain leaves most of the box empty, which reads as a
   // faded/translucent character rather than just "not animated yet".
-  // Round 12 QA: the fallback picture no longer flips through the frames
-  // (changing a picture's file 8–10 times a second is a picture that is
-  // forever mid-decode: Muse's checker reads that as "decoding failed").
-  // It holds one still frame per action, and a new action gets a new picture.
-  void ready; void frame;
-  const src = action === 'idle'
-    ? characterArt(character, 'portrait-front')
-    : frameUrls(character, action)[0];
+  // The plain standing picture (used without WebGL); moving cycles are drawn
+  // as stacked backgrounds below, so no picture ever swaps its file (round 12)
+  void ready;
+  const src = characterArt(character, 'portrait-front');
 
   // a new rig object would restart the canvas, so build them only when these change
   const cycleRigs = useMemo(() => {
@@ -119,7 +125,7 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
   // Fit like objectFit: contain. The run box sets the scale for both drawn
   // cycles, and the jump box stands on the run box's floor, so she stays the
   // same size when she jumps and the drawn take-off really lifts her.
-  const boxOf = (a: Act) => {
+  const boxOf = (a: Exclude<Act, 'walk'>) => {
     if (!dims) return null;
     const [rw, rh] = a === 'idle' ? dims.idle : dims.run;
     const k = Math.min(width / rw, height / rh);
@@ -130,23 +136,48 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
 
   return (
     <span className={className} style={{ display: 'inline-block', position: 'relative', width, height, verticalAlign: 'bottom', ...style }}>
+     {/* each stride lifts her a little and lands with a squash (round 13) */}
+     <span className={action === 'run' ? 'kp-run-bob' : action === 'walk' ? 'kp-walk-bob' : undefined} style={{ display: 'block', position: 'absolute', inset: 0, transformOrigin: '50% 100%' }}>
       {/* Round 12 QA: the plain picture is only the fallback. Once the
           moving drawing is up it leaves the page (it was an invisible second
           Kailia picture swapping its file 8–10 times a second), and it steps
           away while a full-screen pop-up shows its own (overlayPictures.ts). */}
-      {!rigReady && !underOverlay && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={src}
-          src={src}
-          alt={character}
-          width={width}
-          height={height}
-          className="character-art-shadow"
-          style={{ display: 'block', objectFit: 'contain', width, height }}
-        />
+      {!rigReady && !underOverlay && action !== 'walk' && action !== 'idle' && (
+          <span data-fallback-frames={action} role="img" aria-label={character} className="character-art-shadow" style={{ display: 'block', position: 'relative', width, height }}>
+            {frameUrls(character, action).map((u, i) => (
+              <span key={u} data-frame-on={i === frame ? '' : undefined}
+                style={{ position: 'absolute', inset: 0, backgroundImage: `url(${u})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: '50% 100%',
+                  visibility: i === frame ? 'visible' : 'hidden' }} />
+            ))}
+          </span>
+      )}
+      {!rigReady && !underOverlay && (action === 'walk' || action === 'idle') && (
+        // Round 13 (animation review): with no WebGL (many computers without
+        // a graphics chip, and Muse's browser) this plain version is all a
+        // child sees, so it must move too. Every frame of the cycle is its
+        // own picture that never changes its file; only which one shows
+        // changes (no "decoding failed", round 12), and standing breathes.
+        action === 'idle' ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={character} width={width} height={height} data-fallback-frames="idle"
+            className="character-art-shadow art-breathe"
+            style={{ display: 'block', objectFit: 'contain', width, height, transformOrigin: '50% 100%' }} />
+        ) : (
+          // Kelvin's walk: left step, pass, right step, pass (sheet frames
+          // 2, 1, 4, 1; his frames 3 and 4 are nearly the same pose)
+          <span data-walk-frames role="img" aria-label={character} className="character-art-shadow" style={{ display: 'block', position: 'relative', width, height }}>
+            {WALK_URLS().map((u, i) => (
+              // painted as backgrounds, not <img>: one Kailia picture in the
+              // page, and nothing ever swaps a picture's file (round 12)
+              <span key={u} data-frame-on={WALK_ORDER[frame % WALK_ORDER.length] === i ? '' : undefined}
+                style={{ position: 'absolute', inset: 0, backgroundImage: `url(${u})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: '50% 100%',
+                  visibility: WALK_ORDER[frame % WALK_ORDER.length] === i ? 'visible' : 'hidden' }} />
+            ))}
+          </span>
+        )
       )}
       {used.map(a => {
+        if (a === 'walk') return null;
         const box = boxOf(a);
         if (!box || (a === 'idle' && !idleRig)) return null;
         return (
@@ -158,8 +189,16 @@ export default function RunnerSprite({ character, action, width, height, fps, cl
           </span>
         );
       })}
+     </span>
     </span>
   );
+}
+
+// Kelvin's four walk pictures (index 0 = standing) and the order they play in
+const WALK_ORDER = [1, 0, 3, 0];
+let walkUrls: string[] | null = null;
+function WALK_URLS() {
+  return walkUrls ??= [1, 2, 3, 4].map(i => characterArt('kailia', `walk-${i}` as `walk-${1 | 2 | 3 | 4}`));
 }
 
 // one array per character and cycle, so RigCanvas sees the same frames prop every render

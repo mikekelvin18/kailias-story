@@ -825,8 +825,11 @@ export default function SnackQuestPage() {
                 <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 rounded-[50%]" style={{
                   bottom: -2, width: tilePx * 0.9, height: tilePx * 0.26, background: 'radial-gradient(ellipse, rgba(255,250,225,0.85) 0%, rgba(255,250,225,0) 70%)' }} />
                 <div style={{ transform: `scaleX(${faceLeft ? -1 : 1})`, transition: 'transform 0.15s', transformOrigin: '50% 100%' }}>
-                  <div key={hop} className={hop ? 'kp-hop' : undefined} style={{ transformOrigin: '50% 100%' }}>
-                    <RunnerSprite character={skin.id} action={walking ? 'run' : 'idle'}
+                  {/* the hop replays by switching between two copies of the animation,
+                      never by re-creating her (round 11 rule); Kailia walks with
+                      Kelvin's walk cycle (round 13) */}
+                  <div className={hop ? (hop % 2 ? 'kp-hop' : 'kp-hop2') : undefined} style={{ transformOrigin: '50% 100%' }}>
+                    <RunnerSprite character={skin.id} action={walking ? 'walk' : 'idle'}
                       width={Math.round(tilePx * (skin.id === 'noel' ? 1.3 : 1.05))} height={Math.round(tilePx * 1.02)} fps={walking ? 13 : 10} />
                   </div>
                 </div>

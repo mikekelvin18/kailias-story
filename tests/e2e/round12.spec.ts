@@ -11,8 +11,12 @@ const MUSE = { width: 1919, height: 950 };
 async function pressStart(page: Page) {
   const intro = page.getByTestId('game-intro');
   await expect(intro).toBeVisible({ timeout: 30_000 });
-  await intro.locator('[data-intro-start] .gf-cta, .gf-cta').first().click({ force: true });
-  await expect(intro).toHaveCount(0);
+  // a tap that lands before the page is ready does nothing, so tap again,
+  // like a child would
+  await expect(async () => {
+    if (await intro.count()) await intro.locator('[data-intro-start] .gf-cta, .gf-cta').first().click({ force: true, timeout: 2000 });
+    await expect(intro).toHaveCount(0, { timeout: 2500 });
+  }).toPass({ timeout: 30_000 });
 }
 
 // An image checker like Muse's, running all the time: every 120 ms it looks
@@ -287,11 +291,16 @@ test('Potion Sort: a press where a potion was a second ago still picks it up (Mu
       { timeout: 2000, message: 'every other potion holds still while one is held' }).toBe(0);
     const snap = await bottles(page);
     const held = snap.filter(x => x.held).length, all = snap.length;
-    // the grabbed potion follows the mouse
+    // the grabbed potion follows the mouse. Round 13: a press ON the potion
+    // keeps its grip point (no jump to the finger), so it moves by exactly
+    // as much as the mouse did from where it was picked up
+    const at = snap.find(x => x.id === b.id);
     await page.mouse.move(b.x, b.y + 40, { steps: 4 });
     await page.waitForTimeout(150);
     const moved = (await bottles(page)).find(x => x.id === b.id);
-    if (moved && Math.abs(moved.x - b.x) < 6 && Math.abs(moved.y - (b.y + 40)) < 6) grabbed++;
+    const follows = (from?: { x: number; y: number }) => !!(moved && from && Math.abs(moved.x - from.x) < 6 && Math.abs(moved.y - (from.y + 40)) < 6);
+    // a press beside it brings it to the finger; a press on it keeps the grip
+    if (follows(b) || follows(at)) grabbed++;
     else console.log(`[potion aim miss] saw ${JSON.stringify(b)} moved ${JSON.stringify(moved)} held ${held}/${all}`);
     expect(held, 'every other potion holds still while one is held').toBe(all - 1);
     await page.mouse.up();

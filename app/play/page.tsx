@@ -1,5 +1,6 @@
 'use client';
 
+import StarTotal from '@/components/ui/StarTotal';
 import ChildAvatar from '@/components/characters/ChildAvatar';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, useRef, useSyncExternalStore } from 'react';
@@ -49,6 +50,7 @@ const DAILY_SEEN_KEY = 'kailia_daily_seen_v1';
 
 import { soundEnabled } from '@/lib/accessibility';
 import { audioCtx, sfxOut } from '@/lib/sfx';
+import { say } from '@/lib/voice';
 function playNotes(notes: { f: number; t: number; d: number }[]) {
   if (!soundEnabled()) return;
   try {
@@ -249,6 +251,19 @@ export default function AdventureMap() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+
+  // tapping Noel: a happy jump, a giggle and the next thing he wants to say
+  const [noelHop, setNoelHop] = useState(0);
+  const noelTalkRef = useRef(0);
+  function tapNoel() {
+    setNoelHop(n => n + 1);
+    setNoelMood('celebrating');
+    noelTalkRef.current = (noelTalkRef.current + 1) % IDLE_LINES.length;
+    const line = IDLE_LINES[noelTalkRef.current];
+    setNoelLine(line);
+    say(line);
+    setTimeout(() => setNoelMood('happy'), 1400);
+  }
 
   // Noel chats while idle
   useEffect(() => {
@@ -553,7 +568,7 @@ export default function AdventureMap() {
             <button onClick={() => setShowGuide(true)}
               className={`kp-tap-pad inline-flex items-center gap-1 min-h-[40px] px-3 rounded-full font-bold text-base ${theme.badgeText} transition-transform hover:scale-105`}
               style={{ background: theme.badgeBg, border: `1.5px solid ${theme.badgeBorder}` }}>
-              <StarIcon size={14} /> {rewards.starlight} · Lv {explorerLevel(rewards.starlight)} <span className="hidden sm:inline" style={{ opacity: 0.7 }}>ⓘ</span>
+              <StarIcon size={14} /> <StarTotal value={rewards.starlight} /> · Lv {explorerLevel(rewards.starlight)} <span className="hidden sm:inline" style={{ opacity: 0.7 }}>ⓘ</span>
             </button>
           </div>
         </div>
@@ -661,7 +676,14 @@ export default function AdventureMap() {
             Noel's words instead of squeezing them to one word per line */}
         <div className="flex flex-wrap items-center gap-3 mt-2 sm:mt-4 rounded-2xl p-2.5 sm:p-3 flex-shrink-0"
           style={{ background: theme.panelBg, border: `1.5px solid ${theme.panelBorder}` }}>
-          <PandaSprite size={46} expression={noelMood} style={{ flexShrink: 0 }} />
+          {/* Round 13: tap Noel and he jumps, giggles and tells you something
+              (he used to do nothing at all); he bobs gently while waiting */}
+          <button type="button" data-noel-tap={noelHop} aria-label="Tap Noel" onClick={tapNoel}
+            className="flex-shrink-0 rounded-full" style={{ background: 'none', border: 0, padding: 0, lineHeight: 0 }}>
+            <span className={noelHop ? (noelHop % 2 ? 'kp-hop' : 'kp-hop2') : 'kp-idle-bob'} style={{ display: 'inline-block', transformOrigin: '50% 100%' }}>
+              <PandaSprite size={46} expression={noelMood} />
+            </span>
+          </button>
           <div data-noel-bubble className="flex-1 min-w-[7.5rem] rounded-2xl px-4 py-2 sm:py-2.5 text-base leading-snug font-semibold text-gray-800 relative"
             style={{ background: 'white' }}>
             <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0"

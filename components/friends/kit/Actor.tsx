@@ -65,7 +65,10 @@ export default function Actor({ art, name, x, y, h, mood = 'idle', moodKey = 0, 
   }, [mood, moodKey, art]);
   // its call is ready before the first tap
   useEffect(() => { preloadPetCall(art); }, [art]);
-  const tap = onTap ? () => { petCall(art); onTap(); } : undefined;
+  // round 13: a tap always shows a reaction right away, whatever the game
+  // does with it: a little puff of hearts and sparkles rises from the friend
+  const [giggles, setGiggles] = useState(0);
+  const tap = onTap ? () => { petCall(art); setGiggles(g => g + 1); onTap(); } : undefined;
   return (
     <div data-actor={name} className="absolute" style={{
       left: `${x}%`, top: `${y}%`, width: w, height: h, marginLeft: -w / 2, marginTop: -h, zIndex: z,
@@ -74,6 +77,19 @@ export default function Actor({ art, name, x, y, h, mood = 'idle', moodKey = 0, 
     }}>
       {halo && (
         <span aria-hidden="true" className="absolute rounded-full" style={{ left: '-30%', right: '-30%', top: '-12%', bottom: '-6%', background: `radial-gradient(closest-side, ${halo}, ${halo}00)`, opacity: 0.7 }} />
+      )}
+      {giggles > 0 && (
+        <span key={giggles} data-giggle aria-hidden="true" className="absolute pointer-events-none" style={{ left: '50%', top: '8%', zIndex: 2 }}>
+          {[-1, 0, 1].map(k => (
+            <span key={k} className="fg-giggle absolute" style={{ ['--gx' as string]: `${k * 22}px`, animationDelay: `${(k + 1) * 70}ms` } as React.CSSProperties}>
+              <svg viewBox="0 0 24 24" width={k === 0 ? 22 : 16} height={k === 0 ? 22 : 16}>
+                {k === 0
+                  ? <path d="M12 21 C5 15 2 12 2 8 A4.6 4.6 0 0 1 12 5.5 A4.6 4.6 0 0 1 22 8 C22 12 19 15 12 21Z" fill="#FF7AB6" stroke="#3b2416" strokeWidth="1.6" />
+                  : <path d="M12 2 L14.6 9.4 L22 12 L14.6 14.6 L12 22 L9.4 14.6 L2 12 L9.4 9.4Z" fill="#FFE066" stroke="#3b2416" strokeWidth="1.4" strokeLinejoin="round" />}
+              </svg>
+            </span>
+          ))}
+        </span>
       )}
       {shadow && mood !== 'fly' && (
         <span aria-hidden="true" className="absolute left-[18%] right-[18%] -bottom-[4%] h-[10%] rounded-[50%]" style={{ background: 'rgba(0,0,0,0.22)', filter: 'blur(2px)' }} />

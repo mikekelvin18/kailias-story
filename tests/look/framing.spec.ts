@@ -18,6 +18,11 @@ async function drawnPart(page: Page, name: string, measured: Box) {
   const sel = `[data-actor="${name}"]`;
   // a friend may wander (Firefly Catch's fox walks about), so measure its box
   // again right now rather than using where it stood a moment ago
+  // Round 13: a picture taken with animations disabled FINISHES any walk that
+  // is under way, so a friend part-way through a stroll jumped out of the box
+  // measured a moment before (seen as "only a corner drawn"). One throwaway
+  // picture first ends the stroll, then the box is measured where it stands.
+  await page.screenshot({ animations: 'disabled' });
   const box = (await page.locator(sel).first().boundingBox()) ?? measured;
   const clip = { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.max(1, box.width), height: Math.max(1, box.height) };
   const shown = await page.screenshot({ clip, animations: 'disabled' });
@@ -29,10 +34,16 @@ async function drawnPart(page: Page, name: string, measured: Box) {
   // alike: hidden with display:none, yet the shot was byte-for-byte the same.
   // So take it again (up to ~1.5 s) until it really changed; a friend that is
   // truly not drawn still gives the same picture every time and still fails.
+  // Round 13: a busy page can also hand back a HALF-updated picture (part of
+  // the friend gone, part still there), which read as "only a corner drawn".
+  // So keep taking it until it has changed AND two shots in a row agree.
   let hidden = await page.screenshot({ clip, animations: 'disabled' });
-  for (let i = 0; i < 6 && hidden.equals(shown); i++) {
+  for (let i = 0; i < 10; i++) {
     await page.waitForTimeout(250);
-    hidden = await page.screenshot({ clip, animations: 'disabled' });
+    const again = await page.screenshot({ clip, animations: 'disabled' });
+    const settled = again.equals(hidden) && !again.equals(shown);
+    hidden = again;
+    if (settled) break;
   }
   await page.evaluate(s => { const e = document.querySelector(s) as HTMLElement; e.style.display = ''; }, sel);
   const a = await sharp(shown).raw().toBuffer({ resolveWithObject: true });
@@ -74,7 +85,14 @@ for (const game of GAMES) {
       }
       const pet = cast.find(a => a.name !== 'Kailia');
       if (pet) {
-        const part = await drawnPart(page, pet.name, pet);
+        // a strolling friend (Firefly Catch's fox follows the fireflies) can
+        // set off between the measuring and the picture; a friend that really
+        // is not drawn whole fails every look, so look up to three times
+        let part = await drawnPart(page, pet.name, pet);
+        for (let i = 0; i < 2 && (part.h <= 0.6 || part.w <= 0.5 || part.top >= 0.3); i++) {
+          await page.waitForTimeout(400);
+          part = await drawnPart(page, pet.name, pet);
+        }
         expect(part.h, `${where}: ${pet.name} is drawn head to feet, not just a corner`).toBeGreaterThan(0.6);
         expect(part.w, `${where}: ${pet.name} is drawn side to side, not just a corner`).toBeGreaterThan(0.5);
         expect(part.top, `${where}: ${pet.name}'s head is at the top of its box`).toBeLessThan(0.3);

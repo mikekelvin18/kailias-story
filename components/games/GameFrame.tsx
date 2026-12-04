@@ -18,6 +18,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { characterArt } from '@/components/characters/characters.config';
 import PandaSprite from '@/components/characters/PandaSprite';
 import RunnerSprite from '@/components/characters/RunnerSprite';
 import KailiaSprite from '@/components/characters/KailiaSprite';
@@ -167,7 +168,15 @@ function Gang({ pet, accent, party, kailiaH = 132 }: { pet: Pet; accent: string;
       }} />
       <div className="absolute flex items-end justify-center gap-1" style={{ left: 0, right: 0, bottom: 18 }}>
         <span className={reduced ? '' : 'gf-enter-right'} style={{ animationDelay: '0.15s' }}>
-          <PandaSprite size={Math.round(kailiaH * 0.84)} expression={party ? 'celebrating' : 'excited'} />
+          {/* at a party Noel keeps jumping for joy (round 13: he stood still) */}
+          <span className={party && !reduced ? 'gf-party-bounce inline-block' : 'inline-block'} style={{ animationDelay: '1.1s', transformOrigin: '50% 100%' }}>
+            {party
+              // Noel cheers with both paws up (Kelvin's pose, in his own scarf)
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={characterArt('noel', 'cheer')} alt="Noel" data-party-pose="noel" className="character-art-shadow block"
+                  style={{ height: Math.round(kailiaH * 0.92), width: 'auto' }} />
+              : <PandaSprite size={Math.round(kailiaH * 0.84)} expression="excited" />}
+          </span>
         </span>
         <span style={{
           display: 'inline-block', transform: arrived ? 'translateX(0)' : 'translateX(-70vw)',
@@ -179,7 +188,14 @@ function Gang({ pet, accent, party, kailiaH = 132 }: { pet: Pet; accent: string;
             ? <RunnerSprite character="kailia" action="run" width={kw} height={kailiaH} fps={11} />
             : (
               <span className={reduced ? 'inline-block' : 'gf-turn inline-block'} style={{ transformOrigin: '50% 100%' }}>
-                <KailiaSprite size={frontSize} expression={party ? 'celebrating' : 'happy'} />
+                <span className={party && !reduced ? 'gf-party-bounce inline-block' : 'inline-block'} style={{ animationDelay: '0.45s', transformOrigin: '50% 100%' }}>
+                  {/* at a party she jumps for joy in Kelvin's jump pose (2026-12-04) */}
+                  {party
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={characterArt('kailia', 'cheer')} alt="Kailia" data-party-pose="kailia" className="character-art-shadow block"
+                        style={{ height: Math.round(kailiaH * 1.06), width: 'auto' }} />
+                    : <KailiaSprite size={frontSize} expression="happy" />}
+                </span>
               </span>
             )}
         </span>
@@ -291,12 +307,12 @@ export function GameIntro({ title, theme, pet, story, extras, levels, startLabel
 }
 
 /** Confetti falling over the whole screen: paper bits, stars and ribbons. */
-function Confetti({ n = 60, colors }: { n?: number; colors: string[] }) {
+function Confetti({ n = 60, colors, only, big }: { n?: number; colors: string[]; only?: number; big?: boolean }) {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true" style={{ zIndex: 1 }}>
       {Array.from({ length: n }, (_, i) => {
-        const kind = i % 4;
-        const s = 8 + seeded(i, 41) * 9;
+        const kind = only ?? i % 4;
+        const s = (big ? 14 : 8) + seeded(i, big ? 48 : 41) * 9;
         const c = colors[i % colors.length];
         return (
           <span key={i} className="gf-confetti absolute" style={{
@@ -320,6 +336,70 @@ function Confetti({ n = 60, colors }: { n?: number; colors: string[] }) {
   );
 }
 
+// Round 13 (animation review: "every celebration is the same sparse
+// template"): three kinds of party, picked from the game and level so the
+// next level throws a different one. Each is fuller than the old confetti.
+type PartyKind = 'confetti' | 'stars' | 'balloons';
+function partyKind(title: string, game: string): PartyKind {
+  const key = `${game}|${title}`;
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  return (['confetti', 'stars', 'balloons'] as const)[Math.abs(h) % 3];
+}
+function Party({ kind, colors }: { kind: PartyKind; colors: string[] }) {
+  return (
+    <div data-party={kind} className="contents">
+      <Confetti n={kind === 'confetti' ? 96 : 54} colors={colors} only={kind === 'stars' ? 2 : undefined} />
+      {kind === 'balloons' && <Balloons colors={colors} />}
+      {kind === 'stars' && <Confetti n={30} colors={['#FDE047', '#FFFFFF', '#FDE68A']} only={2} big />}
+    </div>
+  );
+}
+/** Balloons float up past the party, swaying on their strings. */
+function Balloons({ colors }: { colors: string[] }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true" style={{ zIndex: 1 }}>
+      {Array.from({ length: 14 }, (_, i) => {
+        const s = 34 + seeded(i, 71) * 26;
+        const c = colors[i % colors.length] === '#FFFFFF' ? '#C4B5FD' : colors[i % colors.length];
+        return (
+          <span key={i} className="gf-balloon absolute" style={{
+            left: `${4 + seeded(i, 72) * 92}%`, bottom: -s * 2,
+            animationDuration: `${5 + seeded(i, 73) * 3}s`, animationDelay: `${seeded(i, 74) * 3 - 0.6}s`,
+            ['--sway' as string]: `${(seeded(i, 75) - 0.5) * 80}px`,
+          } as CSSProperties}>
+            <svg viewBox="0 0 40 64" width={s} height={s * 1.6} className="block">
+              <path d="M20 46 Q16 54 22 58 Q26 61 20 64" stroke="#3b2416" strokeWidth="1.3" fill="none" />
+              <ellipse cx="20" cy="22" rx="17" ry="21" fill={c} stroke="#3b2416" strokeWidth="2" />
+              <path d="M17 43 L23 43 L20 47 Z" fill={c} stroke="#3b2416" strokeWidth="1.5" strokeLinejoin="round" />
+              <ellipse cx="13" cy="14" rx="4" ry="6" fill="#FFFFFF" opacity="0.55" />
+            </svg>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A number that counts up to `to` over `ms`, starting from `from` × to, after `delay` ms. */
+function useCountUp(to: number, ms: number, from = 0, delay = 0) {
+  const start = Math.max(1, Math.round(to * from));
+  const [n, setN] = useState(ms > 0 ? Math.min(to, start) : to);
+  useEffect(() => {
+    if (ms <= 0) return;
+    let raf = 0;
+    const t0 = performance.now() + delay;
+    const step = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - t0) / ms));
+      setN(Math.round(start + (to - start) * (1 - (1 - k) * (1 - k))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms, start, delay]);
+  return ms > 0 ? n : to;
+}
+
 /** Starlight earned: little stars fly in and the number counts up with a pop. */
 function StarCounter({ earned, accent }: { earned: number; accent: string }) {
   const reduced = useReducedMotion();
@@ -331,6 +411,10 @@ function StarCounter({ earned, accent }: { earned: number; accent: string }) {
     const t = setTimeout(() => setPops(p => p + 1), 1000);
     return () => clearTimeout(t);
   }, [earned, reduced]);
+  // Round 13: the number counts up while the stars fly in (from a little
+  // under half, so a quick look never catches "+0"), landing on the total
+  // as the counter pops
+  const shown = useCountUp(earned, reduced ? 0 : 900, 0.4, 250);
   return (
     <div className="relative inline-flex items-center justify-center mt-2" style={{ height: 64 }}>
       {!reduced && Array.from({ length: 6 }, (_, i) => (
@@ -341,8 +425,8 @@ function StarCounter({ earned, accent }: { earned: number; accent: string }) {
           <StarIcon size={26} />
         </span>
       ))}
-      <span key={pops} className="gf-counter" style={{ ['--gf-accent' as string]: accent } as CSSProperties}>
-        <StarIcon size={30} /> <span className="tabular-nums">+{earned}</span> <span className="text-base font-extrabold opacity-80">starlight</span>
+      <span key={pops} className="gf-counter" data-star-count={shown} style={{ ['--gf-accent' as string]: accent } as CSSProperties}>
+        <StarIcon size={30} /> <span className="tabular-nums">+{shown}</span> <span className="text-base font-extrabold opacity-80">starlight</span>
       </span>
     </div>
   );
@@ -364,10 +448,11 @@ interface FinishProps {
 
 export function GameFinish({ title, theme, pet, message, earned, trophy, actions }: FinishProps) {
   const reduced = useReducedMotion();
+  const path = usePathname() ?? '';
   return (
     <main data-testid="game-finish" data-game-finish="" className="gf-screen flex items-center" style={{ background: theme.bg }}>
       <GameBackdrop />
-      {!reduced && <Confetti colors={['#FDE047', '#F472B6', '#60A5FA', '#4ADE80', '#FFFFFF', '#FB923C', theme.accent]} />}
+      {!reduced && <Party kind={partyKind(title, path)} colors={['#FDE047', '#F472B6', '#60A5FA', '#4ADE80', '#FFFFFF', '#FB923C', theme.accent]} />}
       <div className="relative max-w-sm w-full mx-auto px-4 py-8 text-center" style={{ zIndex: 2 }}>
         {/* Low visual (grown-ups' setting): one still gold star in place of the confetti */}
         <span aria-hidden="true" className="gf-still-star mx-auto mb-2"><StarIcon size={64} /></span>

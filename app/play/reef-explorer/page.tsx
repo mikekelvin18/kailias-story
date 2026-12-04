@@ -195,6 +195,7 @@ export default function ReefExplorerPage() {
     setTargetLook(t);
     setFish(list);
     setFoundId(null);
+    hintIdRef.current = null;
     setHintId(null);
     setRound(idx);
     setPetX(36);
@@ -295,6 +296,7 @@ export default function ReefExplorerPage() {
     chime.tap();
     const t = fish.find(q => q.target);
     if (phase === 'playing' && t) {
+      hintIdRef.current = t.id; // holds still from this very frame (round 13)
       setHintId(t.id);
       setPetMood('talk');
       setNoelLine(`${pet.name} spotted it! Look for the glowing ring.`);
@@ -325,6 +327,7 @@ export default function ReefExplorerPage() {
       metrics.current.findMs.push(clock() - roundStart.current);
       sfx.find();
       setFoundId(f.id);
+      hintIdRef.current = null;
       setHintId(null);
       setFound(prev => [...prev, f.look]);
       setPhase('found');
@@ -345,6 +348,7 @@ export default function ReefExplorerPage() {
     if (roundMisses.current >= 2) {
       const t = fish.find(q => q.target);
       if (t) {
+        hintIdRef.current = t.id; // holds still from this very frame (round 13)
         setHintId(t.id);
         setPetX(Math.max(12, Math.min(88, t.x)));
         setPetMood('talk');
@@ -451,7 +455,10 @@ export default function ReefExplorerPage() {
                   aria-label={f.target ? 'Sea friend' : 'Sea friend'}
                   onPointerDown={e => tapFish(f, e)}
                   className="absolute"
-                  style={{ left: `${f.x}%`, top: `${f.y}%`, width: plan.size + 24, height: plan.size * 0.7 + 12, marginLeft: -(plan.size + 24) / 2, marginTop: -(plan.size * 0.7 + 12) / 2, zIndex: 10, background: 'none', border: 0, padding: '6px 12px', touchAction: 'none' }}>
+                  style={{ left: `${f.x}%`, top: `${f.y}%`, width: plan.size + 24, height: plan.size * 0.7 + 12, marginLeft: -(plan.size + 24) / 2, marginTop: -(plan.size * 0.7 + 12) / 2, zIndex: 10, background: 'none', border: 0, padding: '6px 12px', touchAction: 'none',
+                    // moved every frame by the swim loop: no transition, so where it is
+                    // drawn is always where it really is (a tap is judged by what is drawn)
+                    transitionProperty: 'none' }}>
                   <span data-fish-art key={wobbleId?.id === f.id ? wobbleId.n : 0} className={`block ${foundId === f.id ? 'rf-found' : wobbleId?.id === f.id ? 'kp-jelly' : 'rf-bob'}`} style={{ animationDelay: foundId === f.id ? undefined : `${-f.bob}s` }}>
                     <FishArt look={f.look} size={plan.size} flip={f.vx < 0} />
                   </span>
