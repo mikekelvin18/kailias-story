@@ -226,6 +226,7 @@ export default function StorySparksPage() {
   // the scene: Kailia walks the page stones, the friend plays along
   const pet = usePlayPet();
   const [petMood, petMoodKey, setPetMood] = usePetMood('idle');
+  const [turning, setTurning] = useState(false);  // the page is folding away
   const [step, setStep] = useState(0);           // page stones Kailia has reached
   const [kailiaHop, setKailiaHop] = useState(0);
   const [picked, setPicked] = useState<'good' | null>(null);
@@ -273,6 +274,13 @@ export default function StorySparksPage() {
         busyRef.current = false;
         if (beatIdx + 1 < story.beats.length) {
           const goOn = () => {
+            // the page folds away first, then the next one opens with its
+            // title, words and dots all changing together (round 13: the
+            // title used to change a beat before the words)
+            setTurning(true);
+            setTimeout(() => { setTurning(false); nextPage(); }, 320);
+          };
+          const nextPage = () => {
             setBeatIdx(i => i + 1);
             setFlipped(Math.random() < 0.5);
             setBeatKey(k => k + 1);
@@ -347,7 +355,10 @@ export default function StorySparksPage() {
           </h1>
           <span className="flex justify-end gap-1 w-14">
             {phase === 'playing' && story.beats.map((_, i) => (
-              <span key={i} className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: '#FDE047', boxShadow: i < step ? '0 0 8px #FDE047' : undefined, opacity: i < step ? 1 : 0.3 }} />
+              // one dot per page: done pages glow, this page has a ring
+              <span key={i} data-page-dot={i < beatIdx ? 'done' : i === beatIdx ? 'now' : 'next'} className="inline-block w-2.5 h-2.5 rounded-full"
+                style={{ background: i <= beatIdx ? '#FDE047' : 'rgba(255,255,255,0.35)', boxShadow: i < beatIdx ? '0 0 8px #FDE047' : i === beatIdx ? '0 0 0 2px #FFFFFF' : undefined,
+                  transform: i === beatIdx ? 'scale(1.2)' : undefined, transition: 'all 0.3s' }} />
             ))}
           </span>
         </div>
@@ -377,7 +388,7 @@ export default function StorySparksPage() {
         {phase === 'playing' && (
           <div className="relative z-10">
             {/* the story page */}
-            <div key={beatKey} className="rounded-3xl px-5 py-4 mt-1 text-center bounce-in shadow-2xl relative"
+            <div key={beatKey} data-story-page={beatIdx + 1} className={`rounded-3xl px-5 py-4 mt-1 text-center shadow-2xl relative ${turning ? 'page-out' : 'page-in'}`}
               style={{ background: 'linear-gradient(180deg, #FFFBEB, #FEF3C7)', border: '3px solid #3b2416' }}>
               <p className="text-xs font-bold text-amber-700 uppercase tracking-widest mb-1">{story.title} · page {beatIdx + 1}</p>
               <span className="block my-2 float"><Pic s={beat.scene} size={66} /></span>

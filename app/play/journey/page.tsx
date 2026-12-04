@@ -639,7 +639,9 @@ export default function JourneyPage() {
     <main className="fixed inset-0 overflow-hidden" style={{ background: '#0f172a' }}>
       <style>{`
         @keyframes kwiggle{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
-        @keyframes kshrink{0%{transform:scale(1);opacity:1}100%{transform:scale(0.15);opacity:0.9}}
+        @keyframes kjoinwalk{0%{left:72%}100%{left:35%}}
+        @keyframes kjoinhop{0%,100%{transform:translateY(0) scale(1.08,0.92)}15%{transform:translateY(0) scale(0.95,1.06)}50%{transform:translateY(-34px) scale(0.97,1.03)}85%{transform:translateY(0) scale(1.06,0.94)}}
+        @keyframes kjoinsettle{0%{transform:scale(1)}100%{transform:scale(0.72)}}
       `}</style>
 
       {(phase === 'intro' || phase === 'starter') && (
@@ -871,9 +873,14 @@ export default function JourneyPage() {
           {/* battle stage: a fixed height, so it never jumps when the riddle box changes size */}
           <div className="relative overflow-hidden flex-none" style={{ height: 'max(250px, calc(100dvh - 440px))', background: world.biome.sky }}>
             <BattleBackdrop biome={world.biome} />
-            <div className="absolute" style={{ left: '72%', top: '40%', transform: 'translate(-50%, -100%)', zIndex: 4 }}>
-              <div className={phase === 'capturing' ? '' : 'float'}
-                style={{ animation: phase === 'capturing' ? 'kshrink 0.5s ease-in forwards, kwiggle 0.4s ease-in-out 0.5s 3' : undefined }}>
+            {/* Round 13 (animation review): the new friend hops over to Kailia
+                and falls in beside her, instead of shrinking away */}
+            <div className="absolute" data-join={phase === 'capturing' ? 'hopping' : undefined}
+              style={{ left: '72%', top: phase === 'capturing' ? '93%' : '40%', transform: 'translate(-50%, -100%)', zIndex: 8,
+                transition: phase === 'capturing' ? 'top 0.35s cubic-bezier(.3,1.4,.6,1)' : undefined,
+                animation: phase === 'capturing' ? 'kjoinwalk 1s ease-in-out 0.35s forwards' : undefined }}>
+              <div className={phase === 'capturing' ? '' : 'float'} style={{ transformOrigin: '50% 100%',
+                animation: phase === 'capturing' ? 'kjoinhop 0.33s ease-in-out 0.35s 3, kjoinsettle 0.25s ease-out 1.35s forwards' : undefined }}>
                 <Critter emoji={activeEncounter.challenge.creature} size={96} />
               </div>
             </div>

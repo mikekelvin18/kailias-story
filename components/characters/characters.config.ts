@@ -29,7 +29,10 @@ export const PAINTED_ART = true;
 
 export type CharacterPose =
   | 'portrait-front' | 'portrait-back' | 'portrait-left' | 'portrait-right' | 'overworld-sheet'
-  | `run-${1 | 2 | 3 | 4 | 5}` | `jump-${1 | 2 | 3 | 4}`;
+  | `run-${1 | 2 | 3 | 4 | 5}` | `jump-${1 | 2 | 3 | 4}`
+  // Kelvin's walk sheet (2026-12-04, Kailia only; cut out by scripts/cut-art.py)
+  // and the party poses (Kailia jumping, Noel cheering)
+  | `walk-${1 | 2 | 3 | 4}` | 'cheer';
 
 // The one place every sprite gets its picture path from, so the switch
 // above flips the whole app at once.

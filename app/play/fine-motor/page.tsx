@@ -402,6 +402,8 @@ export default function MazeRunnerPage() {
   // Kailia on the canvas: a 5-frame run cycle while she follows the
   // finger, a standing pose (breathing) while she waits on GO
   const runImgsRef   = useRef<HTMLImageElement[]>([]);
+  const walkImgsRef  = useRef<HTMLImageElement[]>([]);
+  const fastRef      = useRef(0);   // when she last moved fast enough to run
   const standImgRef  = useRef<HTMLImageElement | null>(null);
   const shownRef     = useRef<Pt|null>(null);   // where Kailia is drawn (eases toward the finger)
   const facingRef    = useRef(1);               // 1 = facing right, -1 = left
@@ -432,6 +434,8 @@ export default function MazeRunnerPage() {
       const img = new window.Image(); img.src = characterArt('kailia', pose); return img;
     };
     runImgsRef.current = (['run-1', 'run-2', 'run-3', 'run-4', 'run-5'] as const).map(load);
+    // Kelvin's walk (2026-12-04): left step, pass, right step, pass
+    walkImgsRef.current = (['walk-2', 'walk-1', 'walk-4', 'walk-1'] as const).map(load);
     standImgRef.current = load('portrait-right');
   }, []);
 
@@ -542,10 +546,17 @@ export default function MazeRunnerPage() {
     shown.x += dx * 0.35; shown.y += dy * 0.35;
     shownRef.current = shown;
     if (Math.abs(dx) > 0.8) facingRef.current = dx > 0 ? 1 : -1;
-    if (Math.hypot(dx, dy) > 1.2) lastStepRef.current = now;
-    const running = now - lastStepRef.current < 140;
-    const runImgs = runImgsRef.current;
-    const img = running && runImgs.length ? runImgs[Math.floor(now / 85) % runImgs.length] : standImgRef.current;
+    // Round 13 (Muse: she glided in a frozen pose): any movement now walks
+    // her with Kelvin's walk cycle, and a quick finger makes her run
+    const step = Math.hypot(dx, dy);
+    if (step > 0.35) lastStepRef.current = now;
+    if (step > 5) fastRef.current = now;
+    const running = now - lastStepRef.current < 220;
+    const fast = now - fastRef.current < 260;
+    const runImgs = runImgsRef.current, walkImgs = walkImgsRef.current;
+    const img = !running ? standImgRef.current
+      : fast && runImgs.length ? runImgs[Math.floor(now / 85) % runImgs.length]
+      : walkImgs.length ? walkImgs[Math.floor(now / 125) % walkImgs.length] : standImgRef.current;
     // soft ground shadow
     ctx.beginPath(); ctx.ellipse(shown.x, shown.y + 4, 14, 4.5, 0, 0, Math.PI*2);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();

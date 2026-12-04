@@ -392,8 +392,10 @@ export default function MoonlightMatchPage() {
                     aria-label={c.state === 'down' ? 'Sleeping feather' : c.face.replace(/^(shape|pic):/, '')}
                     className="relative w-full"
                     style={{ aspectRatio: '3 / 4', perspective: 600 }}>
-                    <div className="absolute inset-0 transition-transform duration-300"
-                      style={{ transformStyle: 'preserve-3d', transform: c.state === 'down' ? 'rotateY(0deg)' : 'rotateY(180deg)' }}>
+                    {/* round 13: a slower flip with a little overshoot, so the turn itself is seen */}
+                    <div className="absolute inset-0" data-card-turn
+                      style={{ transformStyle: 'preserve-3d', transform: c.state === 'down' ? 'perspective(600px) rotateY(0deg)' : 'perspective(600px) rotateY(180deg)',
+                        transition: 'transform 0.5s cubic-bezier(.3,1.35,.55,1)' }}>
                       {/* feather back: light and moonlit so it shows on the night glade */}
                       <div className="absolute inset-0 rounded-2xl flex items-center justify-center"
                         style={{ backfaceVisibility: 'hidden', background: 'linear-gradient(160deg, #FFF8E1 0%, #E4DBFF 100%)', border: '2.5px solid #3b2416',

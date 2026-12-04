@@ -208,6 +208,9 @@ export default function DragonBridgePage() {
     setChestGems(g => g + 1);
     sfx.good();
     fire(86, 24, ['#FDE047', '#FFFFFF', '#F472B6', '#67E8F9'], 14, 60);
+    // round 13: a fuller party across the whole scene, not one small burst
+    later(() => fire(30, 40, ['#FDE047', '#FFFFFF', '#A78BFA'], 14, 70), 180);
+    later(() => fire(60, 30, ['#F472B6', '#FFFFFF', '#67E8F9'], 14, 70), 360);
     say(line, 'celebrating');
     later(() => {
       if (ri + 1 < rounds.length) startRound(rounds, ri + 1);
@@ -312,6 +315,12 @@ export default function DragonBridgePage() {
         later(() => roundWon(`Fair and square! Everyone has ${lo}. ${round.story.done}`), 500);
       }
       return;
+    }
+    if (lo === hi && lo > 0) {
+      // everyone has the same for now, but the basket still has more to
+      // share: a little sparkle over every nest, and the babies bounce
+      // (round 13: Muse waited for something at 1–1, 2–2, 3–3)
+      for (let j = 0; j < k; j++) later(() => fire(nestX(j, k), PLATE_Y - 8, ['#FDE047', '#FFFFFF'], 6, 30), j * 70);
     }
     if (left === 0 || (left < k && hi - lo > left)) {
       // out of berries (or too few to even it out): gently ask to fix it
@@ -587,10 +596,10 @@ export default function DragonBridgePage() {
           </div>
           {burstLayer}
 
-          {phase === 'roundDone' && ri + 1 < rounds.length && (
-            <div className="absolute inset-x-0 top-[6%] flex justify-center pointer-events-none" style={{ zIndex: 40 }}>
+          {phase === 'roundDone' && (
+            <div data-round-won className="absolute inset-x-0 top-[6%] flex justify-center pointer-events-none" style={{ zIndex: 40 }}>
               <p className="bounce-in px-5 py-2 rounded-full text-lg font-extrabold text-amber-950" style={{ background: '#FFF8E7', border: '3px solid #3b2416' }}>
-                A gem for the treasure!
+                {ri + 1 < rounds.length ? 'A gem for the treasure!' : 'The treasure is full!'}
               </p>
             </div>
           )}

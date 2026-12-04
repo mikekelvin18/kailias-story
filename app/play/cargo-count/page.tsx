@@ -1,5 +1,6 @@
 'use client';
 
+import { useStepCount } from '@/components/ui/useStepCount';
 import { buzzGood } from '@/lib/haptics';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -177,6 +178,8 @@ export default function CargoCountPage() {
   const metrics = useRef({ firstTry: 0, launches: 0, orderMs: [] as number[], slips: 0, maxTarget: 0, startedAt: 0 });
 
   const loaded = hold.reduce((s, p) => s + p.value, 0);
+  // the hold's number and dots count up one at a time (round 13)
+  const shownLoaded = useStepCount(loaded);
 
   const lastTarget = useRef(0);
   const startOrder = useCallback((idx: number) => {
@@ -209,6 +212,9 @@ export default function CargoCountPage() {
   }, [plan, level]);
 
   function startGame() {
+    // every space friend's picture is fetched now, so a friend never
+    // arrives as an empty picture box on a later rocket (round 13)
+    for (const m of MISSIONS) if (m.who) { const img = new Image(); img.src = `/art/critters/${m.who}.webp`; }
     metrics.current = { firstTry: 0, launches: 0, orderMs: [], slips: 0, maxTarget: 0, startedAt: Date.now() };
     chime.good();
     startOrder(0);
@@ -330,7 +336,7 @@ export default function CargoCountPage() {
       recordGameLevel('cargo-count', level, roundEase(m.slips, 4));
       chime.fanfare();
       setPhase('done');
-    }, 1900);
+    }, 2300);
     return () => clearTimeout(t);
   }, [phase, orderIdx, startOrder, level, plan.values]);
 
@@ -387,8 +393,8 @@ export default function CargoCountPage() {
               </div>
               <div data-loaded={loaded} className="rounded-2xl px-3 py-2 text-center" style={{ background: 'rgba(255,255,255,0.1)', border: `1.5px solid ${loaded === target ? 'rgba(134,239,172,0.8)' : 'rgba(165,243,252,0.45)'}`, transition: 'border-color 0.3s' }}>
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-cyan-200">In the hold</p>
-                <p key={loaded} className="text-3xl font-black text-white leading-tight bounce-in">{loaded}</p>
-                <TenFrames n={loaded} color="#A5F3FC" />
+                <p key={shownLoaded} data-hold-shown={shownLoaded} className="text-3xl font-black text-white leading-tight bounce-in">{shownLoaded}</p>
+                <TenFrames n={shownLoaded} color="#A5F3FC" />
               </div>
             </div>
 
@@ -510,7 +516,8 @@ function TenFrames({ n, color }: { n: number; color: string }) {
         <div key={f} className="grid gap-[2px] p-[3px] rounded-md" style={{ gridTemplateColumns: `repeat(5, ${dot}px)`, background: 'rgba(0,0,0,0.25)' }}>
           {Array.from({ length: 10 }, (_, i) => {
             const on = f * 10 + i < n;
-            return <span key={i} className="rounded-full" style={{ width: dot, height: dot, background: on ? color : 'transparent', border: on ? 'none' : '1px solid rgba(255,255,255,0.25)', boxShadow: on ? `0 0 4px ${color}` : 'none' }} />;
+            const newest = f * 10 + i === n - 1;
+            return <span key={i} className={`rounded-full ${newest ? 'kp-dot-pop' : ''}`} style={{ width: dot, height: dot, background: on ? color : 'transparent', border: on ? 'none' : '1px solid rgba(255,255,255,0.25)', boxShadow: on ? `0 0 4px ${color}` : 'none' }} />;
           })}
         </div>
       ))}

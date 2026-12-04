@@ -199,6 +199,7 @@ export default function EchoSongPage() {
     setPetX(x < 50 ? x + 19 : x - 19);
   }
 
+  const [slipFx, setSlipFx] = useState({ i: -1, n: 0 });
   function tap(c: number) {
     // a fast second tap can land before the 'cheer' screen renders; the
     // song is already finished then, so it must not count as a slip
@@ -240,6 +241,8 @@ export default function EchoSongPage() {
         }, 1800));
       }
     } else {
+      // the crystal tapped by mistake gives a friendly jelly wobble (round 13)
+      setSlipFx(f => ({ i: c, n: f.n + 1 }));
       statsRef.current.attempts += 1;
       statsRef.current.replays += 1;
       const n = slips + 1;
@@ -378,7 +381,8 @@ export default function EchoSongPage() {
                 const glow = hintCrystal === i && lit !== i;
                 return (
                   <button key={i} data-crystal={i} onClick={() => tap(i)} aria-label={`${c.name} crystal`}
-                    className="absolute"
+                    data-slip={slipFx.i === i ? '' : undefined}
+                    className={`absolute ${slipFx.i === i ? (slipFx.n % 2 ? 'soft-wobble' : 'soft-wobble2') : ''}`}
                     style={{
                       left: `${x}%`, top: `${y}%`, width: CRYSTAL_W + 24, height: 132,
                       marginLeft: -(CRYSTAL_W + 24) / 2, marginTop: -128, zIndex: 8,

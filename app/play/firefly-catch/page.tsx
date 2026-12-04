@@ -487,7 +487,7 @@ export default function FireflyCatchPage() {
       setGulp(n => n + 1);
       const l = lanternPos();
       fire((l.x / w) * 100, ((l.y - 30) / h) * 100, ['#FFE066', '#FFF7B0', '#FFFFFF'], 8, 44);
-    }, 700);
+    }, 900);
   }
 
   // after a few misses the friend runs under a firefly to point it out

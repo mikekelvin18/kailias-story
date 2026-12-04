@@ -9,6 +9,7 @@ import SoundStart from '@/components/SoundStart';
 import GameMusic from '@/components/GameMusic';
 import TapToStart from '@/components/TapToStart';
 import ImageRetry from '@/components/ImageRetry';
+import PressFeedback from '@/components/PressFeedback';
 
 // A big, round, bouncy display font — reads as a kids' storybook/game
 // instead of a generic system font, for every bit of on-screen text.
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider />
         <ImageRetry />
+        <PressFeedback />
         <PaintKit />
         <BigKidLook />
         <SoundStart />

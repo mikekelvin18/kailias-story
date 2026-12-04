@@ -37,7 +37,9 @@ import { loadSpot, saveSpot, clearSpot } from '@/lib/gameSpot';
 
 // ms: how long its current fall takes (a released bottle falls the rest of the way)
 // `held`: hovering still while the child drags another potion (round 12 QA)
-interface Bottle { id: number; color: string; x: number; y: number; dragging: boolean; ms?: number; held?: boolean }
+interface Bottle { id: number; color: string; x: number; y: number; dragging: boolean; ms?: number; held?: boolean; teeter?: boolean }
+// how long a new potion teeters on the shelf before it falls
+const TEETER_MS = 650;
 
 const COLORS = [
   { key: 'red',    hex: '#EF4444', dark: '#B91C1C' },
@@ -170,6 +172,7 @@ export default function PotionSortPage() {
   const [hintColor, setHintColor] = useState<string | null>(null);
   const hintAtRef = useRef(-Infinity);
   // the last cauldron that got a potion (jelly gulp) or a wrong one (wobble)
+  const [splashes, setSplashes] = useState<{ id: number; hex: string; fromX: number; fromY: number; toX: number; toY: number }[]>([]);
   const [potFx, setPotFx] = useState<{ idx: number; n: number; kind: 'gulp' | 'wobble' }>({ idx: -1, n: 0, kind: 'gulp' });
   const { layer: burstLayer, fire } = useBursts();
 
@@ -190,7 +193,10 @@ export default function PotionSortPage() {
   const roundMissesRef = useRef(0);
   const slipStreakRef = useRef(0);   // slips (fallen or wrong cauldron) since the last good sort
   const spawnTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const dragRef = useRef<{ id: number; startedAt: number } | null>(null);
+  // dx/dy: where on the potion the finger or mouse took hold, so the potion
+  // stays under it instead of jumping to centre itself (Muse: it floated
+  // ~70px above the cursor on a computer)
+  const dragRef = useRef<{ id: number; startedAt: number; dx: number; dy: number } | null>(null);
   const bottlesRef = useRef<Bottle[]>([]);
   useEffect(() => { bottlesRef.current = bottles; }, [bottles]);
   const metricsRef = useRef({ correct: 0, wrong: 0, missed: 0, sortMs: [] as number[], bestCombo: 0, startedAt: 0 });
@@ -274,9 +280,12 @@ export default function PotionSortPage() {
     if (area) sizeRef.current = { w: area.getBoundingClientRect().width, h: area.getBoundingClientRect().height };
     const cfg = ROUNDS[roundIdx];
     const spawnMs = cfg.spawnMs * tuning.spawn;
-    spawnTimerRef.current = setInterval(() => {
-      if (spawnedRef.current >= cfg.bottles) { if (spawnTimerRef.current) clearInterval(spawnTimerRef.current); return; }
+    let lastAt = 0;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const spawnOne = () => {
+      if (spawnedRef.current >= cfg.bottles) return;
       spawnedRef.current += 1;
+      lastAt = performance.now();
       const colors = activeColors();
       const color = colors[Math.floor(Math.random() * colors.length)].key;
       const { w, h } = sizeRef.current;
@@ -287,21 +296,38 @@ export default function PotionSortPage() {
       // while the child is dragging a potion, a new one waits on the shelf
       // (round 12 QA: nothing moves under a child who is aiming)
       const holding = !!dragRef.current;
-      const bottle: Bottle = { id: idRef.current, color, x, y: 56, dragging: false, held: holding };
+      // Round 13 (animation review): a new potion first teeters and glows on
+      // the shelf for a moment, so the child sees where the next one comes
+      // from before it falls (no more potions popping out of nowhere)
+      const bottle: Bottle = { id: idRef.current, color, x, y: 56, dragging: false, held: holding, teeter: !holding };
       setBottles(prev => [...prev, bottle]);
       if (holding) return;
-      // schedule its fall onto the cauldron rims (a slip) unless caught first
       const bottleId = bottle.id;
       const fallMs = cfg.fallMs * tuning.fall;
-      // One frame after mount, move the target down — the CSS
-      // `transition: top` on the bottle animates this into the actual
-      // falling motion (without this second step it never moves at all).
-      requestAnimationFrame(() => {
-        setBottles(prev => prev.map(b => (b.id === bottleId && !b.dragging) ? { ...b, y: h * LAND_Y } : b));
-      });
-      scheduleLanding(bottleId, fallMs);
-    }, spawnMs);
-    return () => { if (spawnTimerRef.current) clearInterval(spawnTimerRef.current); };
+      timers.push(setTimeout(() => {
+        // a potion picked up (or held still by another drag) while teetering
+        // follows the drag rules instead
+        const now = bottlesRef.current.find(b => b.id === bottleId);
+        if (!now || now.dragging || now.held) { setBottles(prev => prev.map(b => b.id === bottleId ? { ...b, teeter: false } : b)); return; }
+        setBottles(prev => prev.map(b => b.id === bottleId ? { ...b, teeter: false } : b));
+        // One frame later, move the target down: the CSS `transition: top`
+        // on the bottle animates this into the actual falling motion.
+        requestAnimationFrame(() => {
+          setBottles(prev => prev.map(b => (b.id === bottleId && !b.dragging && !b.held) ? { ...b, y: h * LAND_Y } : b));
+        });
+        // schedule its fall onto the cauldron rims (a slip) unless caught first
+        scheduleLanding(bottleId, fallMs);
+      }, TEETER_MS));
+    };
+    // the first potion comes right away, then one every spawnMs; and the
+    // board is never left empty for long (Muse once waited ~15 s)
+    timers.push(setTimeout(spawnOne, 450));
+    spawnTimerRef.current = setInterval(() => {
+      if (spawnedRef.current >= cfg.bottles) { if (spawnTimerRef.current) clearInterval(spawnTimerRef.current); return; }
+      const empty = bottlesRef.current.length === 0 && !dragRef.current;
+      if (performance.now() - lastAt >= spawnMs || (empty && performance.now() - lastAt > 900)) spawnOne();
+    }, 150);
+    return () => { if (spawnTimerRef.current) clearInterval(spawnTimerRef.current); timers.forEach(clearTimeout); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, roundIdx]);
 
@@ -418,12 +444,17 @@ export default function PotionSortPage() {
 
   function onDragStart(e: React.PointerEvent, id: number, target?: HTMLElement) {
     e.preventDefault();
-    dragRef.current = { id, startedAt: Date.now() };
     // hold it where it is right now (it was mid-fall)
     const el = target ?? e.currentTarget as HTMLElement;
     const rect = areaRef.current?.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const y = rect ? r.top + r.height / 2 - rect.top : undefined;
+    // a press on the potion keeps its grip point; a press beside it (grabNear)
+    // brings the potion to the finger
+    const onIt = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    const dx = onIt ? r.left + r.width / 2 - e.clientX : 0;
+    const dy = onIt ? r.top + r.height / 2 - e.clientY : 0;
+    dragRef.current = { id, startedAt: Date.now(), dx, dy };
     setBottles(prev => prev.map(b => b.id === id ? { ...b, dragging: true, held: false, y: y ?? b.y } : b));
     holdOthers(id);
   }
@@ -454,16 +485,24 @@ export default function PotionSortPage() {
   }
 
   function onDragMove(e: React.PointerEvent) {
-    if (!dragRef.current) return;
+    const drag = dragRef.current;
+    if (!drag) return;
     const p = pointerPos(e);
-    setBottles(prev => prev.map(b => b.id === dragRef.current!.id ? { ...b, x: p.x, y: p.y } : b));
+    // Round 13 QA (the "This page couldn't load" crash, seen twice): read the
+    // potion's id NOW. React runs this update a moment later, and a drop in
+    // the same beat had already emptied dragRef, so `dragRef.current!.id`
+    // threw and took the whole page down.
+    const { id, dx, dy } = drag;
+    setBottles(prev => prev.map(b => b.id === id ? { ...b, x: p.x + dx, y: p.y + dy } : b));
   }
 
   function onDragEnd(e: React.PointerEvent) {
     const drag = dragRef.current;
     if (!drag) return;
     dragRef.current = null;
-    const p = pointerPos(e);
+    // where the potion is drawn (it keeps the grip point), which is what the child aims
+    const at = pointerPos(e);
+    const p = { x: at.x + drag.dx, y: at.y + drag.dy };
     const { w, h } = sizeRef.current;
     const zoneCount = activeColors().length;
     const zoneW = w / zoneCount;
@@ -500,6 +539,14 @@ export default function PotionSortPage() {
         setPetX(px => besideKailia(px, cx));
         setPetMood('cheer');
         setPotFx(f => ({ idx: zoneIdx, n: f.n + 1, kind: 'gulp' }));
+        {
+          const sid = bottle.id;
+          const area = areaRef.current?.getBoundingClientRect();
+          const pot = areaRef.current?.querySelector(`[data-pot="${bottle.color}"]`)?.getBoundingClientRect();
+          const mouth = pot && area ? { x: pot.left + pot.width / 2 - area.left, y: pot.top + pot.height * 0.3 - area.top } : { x: (cx / 100) * w, y: h * 0.7 };
+          setSplashes(list => [...list.slice(-3), { id: sid, hex: COLORS.find(c => c.key === bottle.color)!.hex, fromX: p.x, fromY: p.y, toX: mouth.x, toY: mouth.y }]);
+          setTimeout(() => setSplashes(list => list.filter(x => x.id !== sid)), 1100);
+        }
         fire(cx, 66, ['#FFE066', '#FFFFFF', COLORS.find(c => c.key === bottle.color)!.hex], 12, 56);
         slipStreakRef.current = 0;
         hintAtRef.current = -Infinity;
@@ -636,7 +683,9 @@ export default function PotionSortPage() {
                   transition: (b.dragging || b.held) ? 'none' : `top ${b.ms ?? fallMs}ms linear`,
                   zIndex: b.dragging ? 20 : 10, touchAction: 'none',
                 }}>
-                <div className={(b.dragging || b.held) ? '' : 'wiggle'} style={{ transform: b.dragging ? 'scale(1.12) rotate(-8deg)' : undefined, transition: 'transform 0.15s' }}>
+                <div data-potion-teeter={b.teeter ? '' : undefined} className={b.teeter ? 'potion-teeter' : (b.dragging || b.held) ? '' : 'wiggle'}
+                  style={{ transform: b.dragging ? 'scale(1.12) rotate(-8deg)' : undefined, transition: 'transform 0.15s', transformOrigin: '50% 90%',
+                    ['--glow' as string]: c.hex } as CSSProperties}>
                   <PotionBottle color={c.hex} size={50 * roomK} />
                 </div>
               </div>
@@ -650,6 +699,31 @@ export default function PotionSortPage() {
               mood={hintIdx >= 0 ? 'talk' : petMood} moodKey={petMoodKey} moveMs={800}
               flip={petAt < kailiaAt} onTap={tickle} z={13} />
           </div>
+          {/* a sorted potion tips into its cauldron: the bottle dives in, the
+              brew splashes up in its own color and a burst of bubbles rises */}
+          {splashes.map(sp => (
+            <div key={sp.id} data-potion-splash className="absolute pointer-events-none" style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: 14 }}>
+              <div className="potion-dive absolute" style={{ left: sp.fromX, top: sp.fromY,
+                ['--dx' as string]: `${sp.toX - sp.fromX}px`, ['--dy' as string]: `${sp.toY - sp.fromY}px` } as CSSProperties}>
+                <div style={{ transform: 'translate(-50%,-50%)' }}><PotionBottle color={sp.hex} size={50 * roomK} /></div>
+              </div>
+              <div className="absolute" style={{ left: sp.toX, top: sp.toY }}>
+                <span className="potion-ring absolute rounded-[50%]" style={{ width: 90 * roomK, height: 26 * roomK, marginLeft: -45 * roomK, marginTop: -13 * roomK, border: `4px solid ${sp.hex}` }} />
+                {[-60, -30, -8, 14, 38, 64].map((deg, k) => (
+                  <span key={k} className="potion-drop absolute rounded-full" style={{
+                    width: (8 + (k % 3) * 3) * roomK, height: (8 + (k % 3) * 3) * roomK, background: sp.hex, border: '2px solid #FFF8E7',
+                    ['--a' as string]: `${deg}deg`, ['--h' as string]: `${(46 + (k % 2) * 22) * roomK}px`, animationDelay: `${k * 25}ms`,
+                  } as CSSProperties} />
+                ))}
+                {[0, 1, 2, 3, 4].map(k => (
+                  <span key={`b${k}`} className="potion-bubble absolute rounded-full" style={{
+                    left: (k - 2) * 14 * roomK, width: (10 + (k % 2) * 6) * roomK, height: (10 + (k % 2) * 6) * roomK,
+                    border: `2px solid ${sp.hex}`, background: 'rgba(255,255,255,0.35)', animationDelay: `${180 + k * 70}ms`,
+                  } as CSSProperties} />
+                ))}
+              </div>
+            </div>
+          ))}
           {burstLayer}
 
           {phase === 'roundDone' && roundIdx + 1 < ROUNDS.length && (

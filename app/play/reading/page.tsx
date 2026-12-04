@@ -337,7 +337,7 @@ export default function WordWizardPage() {
       setWobble(choice);
       setPetMood('oops');
       chime([392]);
-      timersRef.current.push(setTimeout(() => setWobble(null), 600));
+      timersRef.current.push(setTimeout(() => setWobble(null), 850));
       // Noel reads the word that was tapped — real reading support, never "wrong"
       const line = triesThisQ + 1 >= 2
         ? `That one says "${choice}". Look, ${pet.name} found the glowing one!`

@@ -21,8 +21,8 @@ import { usePlayPet } from '@/components/games/playPet';
 import Actor, { usePetMood } from '@/components/friends/kit/Actor';
 import { useBursts } from '@/components/friends/kit/Burst';
 import { chime } from '@/components/friends/voice';
-import { Mountain, PineTree, Cloud, Mushroom } from '@/components/scenery/Scenery';
-import { Sun, Flower, Butterfly } from '@/components/scenery/SkyDecor';
+import { PineTree, Cloud, Mushroom } from '@/components/scenery/Scenery';
+import { Flower, Butterfly } from '@/components/scenery/SkyDecor';
 
 // ─── Kailia's Trail ───────────────────────────────────────────────────────────
 // A side-scrolling adventure walk: Kailia strolls a parallax landscape and
@@ -40,6 +40,12 @@ import { Sun, Flower, Butterfly } from '@/components/scenery/SkyDecor';
 const SEG = 860;              // px walked between encounters
 const STOPS = 4;              // creatures per walk
 const SCENE_H = 300;
+// Kelvin's three painted strips, top to bottom, in scene px (their heights keep his sheet's proportions)
+const PARALLAX = [
+  { name: 'far', src: '/art/trail/far.webp', top: 0, h: 104, speed: 0.2 },
+  { name: 'mid', src: '/art/trail/mid.webp', top: 103, h: 105, speed: 0.5 },
+  { name: 'near', src: '/art/trail/near.webp', top: 207, h: 93, speed: 1 },
+];
 const FEET = 28;              // px from the scene bottom to the walkers' feet
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -356,27 +362,25 @@ export default function TrailWalkPage() {
               style={{ height: SCENE_H * sceneK, ['--kp-h' as string]: `${SCENE_H * sceneK}px`, border: '3px solid rgba(14,116,144,0.3)', boxShadow: '0 8px 0 rgba(14,116,144,0.18)',
                 background: 'linear-gradient(180deg, #6cc8f5 0%, #bfe7fb 52%, #e3f6ff 66%)' }}>
              <div className="absolute left-0 top-0" style={{ width: sceneW, height: SCENE_H, transform: sceneK !== 1 ? `scale(${sceneK})` : undefined, transformOrigin: '0 0' }}>
-              {/* sky: the sun turns slowly, clouds drift by on their own */}
-              <Sun size={48} className="absolute" style={{ right: 14, top: 12, pointerEvents: 'none' }} />
-              {[{ top: 18, s: 64, d: 46, delay: 6 }, { top: 58, s: 44, d: 60, delay: 32 }].map((c, i) => (
-                <div key={i} className="fg-drift absolute left-0 pointer-events-none" style={{ top: c.top, animationDuration: `${c.d}s`, animationDelay: `${-c.delay}s`, opacity: 0.9 }}>
+              {/* Round 13: Kelvin's painted trail in three depths (public/art/trail,
+                  cut from his sheet; each strip is the picture and its mirror image
+                  side by side, so it repeats without a seam). While everyone
+                  walks, the sky and hills slide at 0.2x, the trees at 0.5x and
+                  the meadow path at 1x: the 2.5D look, no 3D. */}
+              {PARALLAX.map(l => (
+                <div key={l.src} data-parallax={l.name} className="absolute left-0 right-0 pointer-events-none" style={{
+                  top: l.top, height: l.h,
+                  backgroundImage: `url(${l.src})`, backgroundRepeat: 'repeat-x', backgroundSize: 'auto 100%',
+                  backgroundPositionX: -offset * l.speed,
+                  transition: isWalking ? 'background-position 2.6s linear' : 'none',
+                }} />
+              ))}
+              {/* a few clouds drift on their own over the evening sky */}
+              {[{ top: 14, s: 56, d: 50, delay: 6 }, { top: 46, s: 40, d: 66, delay: 32 }].map((c, i) => (
+                <div key={i} className="fg-drift absolute left-0 pointer-events-none" style={{ top: c.top, animationDuration: `${c.d}s`, animationDelay: `${-c.delay}s`, opacity: 0.55 }}>
                   <Cloud size={c.s} />
                 </div>
               ))}
-
-              {/* far layer (slow parallax): mountains, hills and puffy clouds */}
-              <div className="absolute inset-0" style={{ transform: `translateX(${-offset * 0.35}px)`, transition: isWalking ? 'transform 2.6s linear' : 'none', pointerEvents: 'none' }}>
-                {scenery.far.map((s, i) => (
-                  s.k === 'cloud'
-                    ? <Cloud key={i} size={46 * s.s} className="absolute" style={{ left: s.x, top: 30 + (i % 3) * 14, opacity: 0.85 }} />
-                    : s.k === 'hill'
-                      ? <Hill key={i} w={150 * s.s} className="absolute" style={{ left: s.x, bottom: 70 }} />
-                      : <Mountain key={i} size={92 * s.s} className="absolute" style={{ left: s.x, bottom: 70 }} />
-                ))}
-              </div>
-
-              {/* the meadow and the dirt path everyone walks on */}
-              <Ground />
 
               {/* near layer: walks past at full speed */}
               <div onTransitionEnd={arrived} className="absolute inset-0"
@@ -402,20 +406,28 @@ export default function TrailWalkPage() {
               <Butterfly size={24} className="absolute" style={{ left: '30%', top: 110, pointerEvents: 'none' }} />
 
               {/* the new friends follow at the back of the line */}
-              {party.map((p, i) => (
-                <span key={i} className="absolute" style={{ left: Math.max(2, noelLeft - 34 - i * 22), bottom: FEET + 2 + (i % 2) * 6, zIndex: 3 - (i % 2),
-                  animation: isWalking ? `tw-bob 0.5s ${i * 0.1}s infinite` : 'none' }}>
-                  <Critter emoji={p} size={28} />
-                </span>
-              ))}
+              {party.map((p, i) => {
+                const lineX = Math.max(2, noelLeft - 34 - i * 22);
+                // Round 13: the friend who just joined hops over from where it
+                // stood and falls in at the back of the line
+                const fresh = i === party.length - 1 && !!joined;
+                return (
+                  <span key={i} data-joined-friend={fresh ? '' : undefined} className="absolute" style={{ left: lineX, bottom: FEET + 2 + (i % 2) * 6, zIndex: 3 - (i % 2) }}>
+                    <span className={fresh ? 'tw-join inline-block' : 'inline-block'} style={{ ['--jx' as string]: `${creatureX - lineX}px`,
+                      animation: !fresh && isWalking ? `tw-bob 0.5s ${i * 0.1}s infinite` : undefined } as React.CSSProperties}>
+                      <Critter emoji={p} size={28} />
+                    </span>
+                  </span>
+                );
+              })}
               {/* Noel runs alongside Kailia — bigger, since he's a giant panda,
                   with a clear gap so neither sprite covers the other */}
               <div className="absolute" style={{ left: noelLeft, bottom: FEET - 2, zIndex: 4 }}>
                 <RunnerSprite character="noel" action={isWalking ? 'run' : 'idle'} width={88} height={57} />
               </div>
               <div className="absolute" style={{ left: kailiaLeft, bottom: FEET, zIndex: 5 }}>
-                <div key={hop} className={hop ? 'kp-hop' : undefined} style={{ transformOrigin: '50% 100%' }}>
-                  <RunnerSprite character="kailia" action={isWalking ? 'run' : 'idle'} width={58} height={57} />
+                <div className={hop ? (hop % 2 ? 'kp-hop' : 'kp-hop2') : undefined} style={{ transformOrigin: '50% 100%' }}>
+                  <RunnerSprite character="kailia" action={isWalking ? 'walk' : 'idle'} width={58} height={57} />
                 </div>
               </div>
               <div data-pet>
@@ -534,38 +546,6 @@ export default function TrailWalkPage() {
 }
 
 const SK = '#3b2416';
-
-// ── The meadow floor: grass with a dirt path and tufts that sway ──
-function Ground() {
-  return (
-    <svg className="absolute left-0 bottom-0 w-full pointer-events-none" height="78" viewBox="0 0 100 78" preserveAspectRatio="none" aria-hidden="true">
-      <g filter="url(#kp-brush)">
-        <path d="M0 18 Q20 10 40 16 T80 14 T100 15 V78 H0z" fill="#6CC46A" stroke={SK} strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
-        <path d="M0 30 Q30 25 60 30 T100 28 V78 H0z" fill="#58B35A" />
-        {/* the trail */}
-        <path d="M0 48 Q25 44 50 48 T100 47 V66 Q75 70 50 66 T0 67z" fill="#E7C796" stroke={SK} strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
-        <path d="M0 70 Q30 66 60 70 T100 69 V78 H0z" fill="#4E9E4F" />
-      </g>
-      {[6, 19, 33, 46, 58, 71, 84, 95].map((x, i) => (
-        <g key={i} className="fg-sway" style={{ transformOrigin: `${x}px 30px`, transformBox: 'view-box', animationDelay: `${-i * 0.55}s` } as React.CSSProperties}>
-          <path d={`M${x} 30 q-1 -6 -2.4 -8 M${x} 30 q0.2 -8 0.8 -10 M${x} 30 q1.2 -5 2.8 -6.5`} stroke="#2F7A41" strokeWidth="1.4" fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-// a soft rolling hill for the far layer
-function Hill({ w, className, style }: { w: number; className?: string; style?: React.CSSProperties }) {
-  return (
-    <svg viewBox="0 0 100 40" width={w} height={w * 0.4} className={className} style={style} aria-hidden="true">
-      <g filter="url(#kp-brush)">
-        <path d="M0 40 Q25 2 55 8 Q85 14 100 40z" fill="#8FD18A" stroke={SK} strokeWidth="1.6" />
-        <path d="M30 14 Q42 8 54 10" stroke="#C8F0C0" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
 
 // trees, flowers, mushrooms, rocks and bushes along the trail
 function NearThing({ k, s, i }: { k: NearKind; s: number; i: number }) {
