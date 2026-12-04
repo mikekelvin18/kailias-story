@@ -36,7 +36,8 @@ import { loadSpot, saveSpot, clearSpot } from '@/lib/gameSpot';
 // wrong cauldron is always gentle.
 
 // ms: how long its current fall takes (a released bottle falls the rest of the way)
-interface Bottle { id: number; color: string; x: number; y: number; dragging: boolean; ms?: number }
+// `held`: hovering still while the child drags another potion (round 12 QA)
+interface Bottle { id: number; color: string; x: number; y: number; dragging: boolean; ms?: number; held?: boolean }
 
 const COLORS = [
   { key: 'red',    hex: '#EF4444', dark: '#B91C1C' },
@@ -283,8 +284,12 @@ export default function PotionSortPage() {
       idRef.current += 1;
       // Spawn just below the shelf (not at y:0) so the bottle's own height
       // never clips against the container's overflow:hidden top edge.
-      const bottle: Bottle = { id: idRef.current, color, x, y: 56, dragging: false };
+      // while the child is dragging a potion, a new one waits on the shelf
+      // (round 12 QA: nothing moves under a child who is aiming)
+      const holding = !!dragRef.current;
+      const bottle: Bottle = { id: idRef.current, color, x, y: 56, dragging: false, held: holding };
       setBottles(prev => [...prev, bottle]);
+      if (holding) return;
       // schedule its fall onto the cauldron rims (a slip) unless caught first
       const bottleId = bottle.id;
       const fallMs = cfg.fallMs * tuning.fall;
@@ -367,21 +372,85 @@ export default function PotionSortPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, roundIdx, level]);
 
+  // ── Round 12 QA: steady potions while the child drags one ──
+  // Muse saw potions drifting during a drag, so a grab could land where a
+  // potion was a moment ago. While a potion is held, every other potion
+  // hovers exactly where it is (its fall and its landing timer stop), and
+  // they all carry on falling from there once it is let go.
+  function holdOthers(exceptId: number) {
+    const area = areaRef.current?.getBoundingClientRect();
+    if (!area) return;
+    const now: Record<number, number> = {};
+    areaRef.current!.querySelectorAll<HTMLElement>('[data-bottle-id]').forEach(el => {
+      const r = el.getBoundingClientRect();
+      now[Number(el.dataset.bottleId)] = r.top + r.height / 2 - area.top;
+    });
+    for (const b of bottlesRef.current) {
+      if (b.id === exceptId || b.dragging) continue;
+      landingRef.current[b.id] = (landingRef.current[b.id] ?? 0) + 1; // its landing timer no longer counts
+    }
+    setBottles(prev => prev.map(b => (b.id === exceptId || b.dragging || b.held) ? b
+      : { ...b, held: true, y: now[b.id] ?? b.y }));
+  }
+  function releaseOthers() {
+    const { h } = sizeRef.current;
+    const fallTo = h * LAND_Y;
+    const full = ROUNDS[roundIdx].fallMs * tuning.fall;
+    const timing: Record<number, number> = {};
+    for (const b of bottlesRef.current) {
+      if (!b.held) continue;
+      timing[b.id] = Math.max(300, full * Math.max(0, fallTo - b.y) / Math.max(1, fallTo - 56));
+    }
+    const ids = Object.keys(timing).map(Number);
+    if (!ids.length) return;
+    setBottles(prev => prev.map(b => b.held ? { ...b, held: false, ms: timing[b.id] ?? b.ms } : b));
+    requestAnimationFrame(() => {
+      setBottles(prev => prev.map(b => (ids.includes(b.id) && !b.dragging && !b.held) ? { ...b, y: fallTo } : b));
+    });
+    for (const id of ids) scheduleLanding(id, timing[id] + 30);
+  }
+
   function pointerPos(e: React.PointerEvent) {
     const rect = areaRef.current?.getBoundingClientRect();
     if (!rect) return { x: 0, y: 0 };
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   }
 
-  function onDragStart(e: React.PointerEvent, id: number) {
+  function onDragStart(e: React.PointerEvent, id: number, target?: HTMLElement) {
     e.preventDefault();
     dragRef.current = { id, startedAt: Date.now() };
     // hold it where it is right now (it was mid-fall)
-    const el = e.currentTarget as HTMLElement;
+    const el = target ?? e.currentTarget as HTMLElement;
     const rect = areaRef.current?.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const y = rect ? r.top + r.height / 2 - rect.top : undefined;
-    setBottles(prev => prev.map(b => b.id === id ? { ...b, dragging: true, y: y ?? b.y } : b));
+    setBottles(prev => prev.map(b => b.id === id ? { ...b, dragging: true, held: false, y: y ?? b.y } : b));
+    holdOthers(id);
+  }
+
+  // a press just beside a potion (a small finger missed), or where a potion
+  // WAS a moment ago (it kept falling while the child aimed: Muse round 12),
+  // picks up the nearest potion within reach. Reach goes further downwards:
+  // about 1.2 s of falling, because that is where an aimed-at potion went.
+  function grabNear(e: React.PointerEvent) {
+    if (dragRef.current) return; // a potion's own press got there first
+    const p = { x: e.clientX, y: e.clientY };
+    const { h } = sizeRef.current;
+    const pxPerMs = Math.max(0, h * LAND_Y - 56) / Math.max(1, ROUNDS[roundIdx].fallMs * tuning.fall);
+    const fell = pxPerMs * 1200;
+    let best: { id: number; el: HTMLElement; d: number } | null = null;
+    areaRef.current?.querySelectorAll<HTMLElement>('[data-bottle-id]').forEach(el => {
+      const r = el.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - p.x;
+      const dy = r.top + r.height / 2 - p.y; // + = the potion is below the press
+      const reachX = r.width * 0.9, reachUp = r.height * 0.9, reachDown = r.height * 0.9 + fell;
+      if (Math.abs(dx) > reachX || dy < -reachUp || dy > reachDown) return;
+      // measured as if the potion were back where the child saw it
+      const d = Math.hypot(dx, dy > 0 ? dy * (r.height * 0.9) / reachDown : dy);
+      if (!best || d < best.d) best = { id: Number(el.dataset.bottleId), el, d };
+    });
+    const hit = best as { id: number; el: HTMLElement; d: number } | null;
+    if (hit) onDragStart(e, hit.id, hit.el);
   }
 
   function onDragMove(e: React.PointerEvent) {
@@ -401,10 +470,12 @@ export default function PotionSortPage() {
     const inZoneY = p.y > h * DROP_Y;
     const zoneIdx = Math.min(zoneCount - 1, Math.max(0, Math.floor(p.x / zoneW)));
     const bottle = bottles.find(b => b.id === drag.id);
-    if (!bottle) return;
+    if (!bottle) { releaseOthers(); return; }
     // little ones (age bands under 5, lib/ageBands.ts): tap a potion, then tap
     // its cauldron; a tap up high keeps holding the potion, no dragging needed
     if (fit.look.tapToMove && !inZoneY) { dragRef.current = drag; return; }
+    // the others carry on falling from where they hovered
+    releaseOthers();
 
     if (inZoneY) {
       const targetColor = activeColors()[zoneIdx].key;
@@ -530,7 +601,7 @@ export default function PotionSortPage() {
           </span>
         </div>
 
-        <div ref={areaRef} data-play-field data-potion-round={roundIdx} data-potion-done={handledRef.current} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerLeave={onDragEnd}
+        <div ref={areaRef} data-play-field data-potion-round={roundIdx} data-potion-done={handledRef.current} onPointerDown={grabNear} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerLeave={onDragEnd}
           className="relative w-full rounded-[28px] overflow-hidden select-none aspect-[3/4.2] [@media(min-width:1024px)_and_(min-height:601px)]:aspect-auto [@media(min-width:1024px)_and_(min-height:601px)]:h-[max(480px,calc(100dvh-190px))]"
           style={{ touchAction: 'none', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.3), 0 10px 0 rgba(0,0,0,0.25)' }}>
 
@@ -557,14 +628,15 @@ export default function PotionSortPage() {
           {bottles.map(b => {
             const c = COLORS.find(x => x.key === b.color)!;
             return (
-              <div key={b.id} onPointerDown={e => onDragStart(e, b.id)} data-bottle={b.color}
+              <div key={b.id} onPointerDown={e => onDragStart(e, b.id)} data-bottle={b.color} data-bottle-id={b.id}
+                data-bottle-held={b.held ? '' : undefined}
                 className="absolute cursor-grab active:cursor-grabbing flex items-center justify-center"
                 style={{
                   left: b.x, top: b.y, width: 76 * roomK, height: 92 * roomK, transform: 'translate(-50%, -50%)',
-                  transition: b.dragging ? 'none' : `top ${b.ms ?? fallMs}ms linear`,
+                  transition: (b.dragging || b.held) ? 'none' : `top ${b.ms ?? fallMs}ms linear`,
                   zIndex: b.dragging ? 20 : 10, touchAction: 'none',
                 }}>
-                <div className={b.dragging ? '' : 'wiggle'} style={{ transform: b.dragging ? 'scale(1.12) rotate(-8deg)' : undefined, transition: 'transform 0.15s' }}>
+                <div className={(b.dragging || b.held) ? '' : 'wiggle'} style={{ transform: b.dragging ? 'scale(1.12) rotate(-8deg)' : undefined, transition: 'transform 0.15s' }}>
                   <PotionBottle color={c.hex} size={50 * roomK} />
                 </div>
               </div>

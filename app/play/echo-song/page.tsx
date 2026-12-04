@@ -112,6 +112,11 @@ export default function EchoSongPage() {
   const [earned, setEarned] = useState(0);
   const [slips, setSlips] = useState(0);   // echo slips this level (for the friend's hint)
   const [hintOn, setHintOn] = useState(false);
+  // which note of the song is singing right now (0-based), while it plays:
+  // shown as "note 2 of 4" and a number over the crystal, so it is plain
+  // that "Again" sings the WHOLE song every time (round 12 QA)
+  const [songAt, setSongAt] = useState<number | null>(null);
+  const shownRef = useRef(0); // notes sung in the latest playing of the song (robot checks)
 
   // Kailia and the friend on the cave floor
   const pet = usePlayPet();
@@ -123,7 +128,7 @@ export default function EchoSongPage() {
 
   const posRef = useRef(0);
   // what the robot player in tests/ needs to know (does nothing for real players)
-  useEffect(() => { testHook('echo', { phase, level, seq, progress }); });
+  useEffect(() => { testHook('echo', { phase, level, seq, progress, shown: shownRef.current }); });
   const statsRef = useRef({ attempts: 0, replays: 0, startedAt: 0 });
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -156,11 +161,14 @@ export default function EchoSongPage() {
     setKailiaX(42); setPetX(60);
     // younger age bands hear the song a little slower (lib/ageBands.ts speed)
     const gap = Math.round(endlessRamp(level, tier === 'big' ? 620 : 780, tier === 'tiny' ? 600 : 400, 14) * (1 + (1 - fit.look.speed) * 0.6));
+    shownRef.current = 0;
+    setSongAt(null);
     s.forEach((c, i) => {
-      timersRef.current.push(setTimeout(() => sing(c), 500 + i * gap));
+      timersRef.current.push(setTimeout(() => { shownRef.current = i + 1; setSongAt(i); sing(c); }, 500 + i * gap));
       timersRef.current.push(setTimeout(() => setLit(null), 500 + i * gap + gap * 0.6));
     });
     timersRef.current.push(setTimeout(() => {
+      setSongAt(null);
       setPhase('echo');
       setNoelLine(keep > 0 ? `Your turn! Carry on from note ${keep + 1}.` : 'Your turn — echo the song!');
       setNoelMood('excited');
@@ -300,7 +308,9 @@ export default function EchoSongPage() {
           <span className="flex justify-end flex-wrap gap-1 w-16" aria-hidden="true">
             {(phase === 'showing' || phase === 'echo' || phase === 'cheer') && seq.map((_, i) => (
               <span key={i} className="inline-block w-2.5 h-2.5 rounded-full"
-                style={i < progress ? { background: '#FDE047', boxShadow: '0 0 8px #FDE047' } : { border: '2px solid #FDE68A' }} />
+                data-song-dot={i} data-song-dot-now={phase === 'showing' && songAt === i ? '' : undefined}
+                style={phase === 'showing' && songAt === i ? { background: '#A5F3FC', boxShadow: '0 0 10px #A5F3FC', transform: 'scale(1.35)' }
+                  : i < progress ? { background: '#FDE047', boxShadow: '0 0 8px #FDE047' } : { border: '2px solid #FDE68A' }} />
             ))}
           </span>
         </div>
@@ -332,10 +342,12 @@ export default function EchoSongPage() {
         {(phase === 'showing' || phase === 'echo' || phase === 'cheer') && (
           <div className="relative z-10">
             {/* who's singing now: above the cave, so it never covers a crystal */}
-            <div className="flex justify-center items-center gap-2 mb-1" style={{ minHeight: 44 }}>
+            <div className="flex flex-wrap justify-center items-center gap-2 mb-1" style={{ minHeight: 44 }}>
               <span className="px-4 py-1 rounded-full text-sm font-extrabold pointer-events-none"
                 style={{ background: 'rgba(7,20,40,0.72)', border: '1.5px solid rgba(255,255,255,0.35)', color: phase === 'echo' ? '#A5F3FC' : '#FDE047' }}>
-                {phase === 'showing' ? 'The crystals are singing…' : phase === 'echo' ? 'Your turn — echo the song!' : 'The whole cave is ringing!'}
+                {phase === 'showing'
+                  ? <span data-song-progress>{songAt === null ? 'The crystals are singing…' : `Singing note ${songAt + 1} of ${seq.length}`}</span>
+                  : phase === 'echo' ? 'Your turn — echo the song!' : 'The whole cave is ringing!'}
               </span>
               {phase === 'echo' && (
                 <button data-replay-song onClick={replay} aria-label="Hear the song again"
@@ -343,6 +355,16 @@ export default function EchoSongPage() {
                   style={{ background: '#FDE047', color: '#1E1B4B', border: '2px solid #3b2416', boxShadow: '0 3px 0 rgba(0,0,0,0.3)' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   Again
+                </button>
+              )}
+              {/* Round 12 QA: the friend's hint had to be found by tapping the
+                  friend; now it has its own button beside "Again" */}
+              {phase === 'echo' && (
+                <button data-hint-button onClick={tickle} aria-label={`Ask ${pet.name} which crystal is next`}
+                  className="h-11 pl-2.5 pr-3.5 rounded-full inline-flex items-center gap-1.5 text-sm font-extrabold"
+                  style={{ background: '#A5F3FC', color: '#1E1B4B', border: '2px solid #3b2416', boxShadow: '0 3px 0 rgba(0,0,0,0.3)' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 6.1 6.6.6-5 4.4 1.5 6.5L12 16.7 6.3 20.1l1.5-6.5-5-4.4 6.6-.6z" fill="#FDE047" stroke="#1E1B4B" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+                  Hint
                 </button>
               )}
             </div>
@@ -363,6 +385,12 @@ export default function EchoSongPage() {
                       cursor: phase === 'echo' ? 'pointer' : 'default', background: 'none', border: 'none', padding: 0,
                     }}>
                     {/* sound rings and notes while it sings */}
+                    {lit === i && phase === 'showing' && songAt !== null && (
+                      <span data-song-number aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 -top-3 w-8 h-8 rounded-full flex items-center justify-center text-base font-extrabold bounce-in pointer-events-none"
+                        style={{ background: '#FFFFFF', color: '#1E1B4B', border: `3px solid ${c.color}`, zIndex: 2 }}>
+                        {songAt + 1}
+                      </span>
+                    )}
                     {lit === i && (
                       <span key={`r${ringKey}`} aria-hidden="true">
                         <span className={`${styles.ring} absolute rounded-full pointer-events-none`}

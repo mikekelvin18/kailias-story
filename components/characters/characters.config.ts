@@ -28,7 +28,7 @@ export type CharacterExpression = 'happy' | 'excited' | 'thinking' | 'celebratin
 export const PAINTED_ART = true;
 
 export type CharacterPose =
-  | 'portrait-front' | 'portrait-back' | 'portrait-left' | 'portrait-right'
+  | 'portrait-front' | 'portrait-back' | 'portrait-left' | 'portrait-right' | 'overworld-sheet'
   | `run-${1 | 2 | 3 | 4 | 5}` | `jump-${1 | 2 | 3 | 4}`;
 
 // The one place every sprite gets its picture path from, so the switch

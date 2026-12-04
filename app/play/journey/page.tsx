@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useCallback, useMemo, type CSSProperties }
 import { roundEase } from '@/lib/ageBands';
 import { useGameFit, openingLevel } from '@/hooks/useGameFit';
 import OverworldSprite, { type Facing } from '@/components/characters/OverworldSprite';
+import { characterArt } from '@/components/characters/characters.config';
 import PandaSprite from '@/components/characters/PandaSprite';
 import SkillIntro from '@/components/SkillIntro';
 import LevelPath from '@/components/LevelPath';
@@ -282,6 +283,13 @@ const JOURNEYS = [
 export default function JourneyPage() {
   const fit = useGameFit('journey');
   const tier = fit.tier;
+  // Round 12 QA: fetch and decode Kailia's walking picture while the intro
+  // is up, so she is ready (never half-loaded) every time the map shows
+  useEffect(() => {
+    const pre = new window.Image();
+    pre.src = characterArt('kailia', 'overworld-sheet');
+    pre.decode().catch(() => {});
+  }, []);
 
   const [level, setLevel] = useState(1);
   const [phase, setPhase] = useState<'intro' | 'starter' | 'walking' | 'rustle' | 'memoryShow' | 'battle' | 'capturing' | 'done'>('intro');
@@ -723,7 +731,10 @@ export default function JourneyPage() {
                     Kailia picture is ever on the page: the one you can see.
                     Muse's checker flagged this hidden one as a broken image. */}
                 {!mapCovered && (
-                  <div key={kailiaHop} className={kailiaHop ? 'kp-hop' : undefined} style={{ transform: 'translateY(-6px)' }}>
+                  // Round 12 QA: the hop switches .kp-hop ⇄ .kp-hop2 instead of
+                  // re-creating her (a fresh picture on every hop is a picture
+                  // that is still loading when a checker looks)
+                  <div className={kailiaHop ? (kailiaHop % 2 ? 'kp-hop' : 'kp-hop2') : undefined} style={{ transform: 'translateY(-6px)' }}>
                     <OverworldSprite character="kailia" facing={facing} walking={isWalking} size={TILE * 1.15} />
                   </div>
                 )}

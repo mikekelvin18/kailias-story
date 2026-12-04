@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import KailiaSprite from '@/components/characters/KailiaSprite';
 import { OnTop } from '@/components/PopupClose';
+import { CoveringOverlay } from '@/components/characters/overlayPictures';
 import { GoArrow } from '@/components/games/GameFrame';
 import { say, hush } from '@/lib/voice';
 import { narrationOn, soundEnabled } from '@/lib/accessibility';
@@ -108,7 +109,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
 
   const listening = stage === 'wait';
   return (
-    <OnTop>
+    <OnTop><CoveringOverlay>
       <div className="fixed inset-0 z-[80] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Your turn to talk"
         data-testid="talk-moment" style={{ background: 'rgba(10,8,40,0.86)' }}>
         {/* grown-ups' corner button: small, out of the child's way */}
@@ -163,7 +164,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
           </div>
         )}
       </div>
-    </OnTop>
+    </CoveringOverlay></OnTop>
   );
 }
 
@@ -175,6 +176,7 @@ let pending: Pending = null;
 const hostListeners = new Set<() => void>();
 function setPending(p: Pending) { pending = p; hostListeners.forEach(l => l()); }
 const subscribeHost = (l: () => void) => { hostListeners.add(l); return () => { hostListeners.delete(l); }; };
+
 
 /** Shows the talking moment a game asked for. Mount once per page. */
 export function TalkHost() {

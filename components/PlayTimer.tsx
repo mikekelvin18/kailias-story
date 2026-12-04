@@ -17,6 +17,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import KailiaSprite from '@/components/characters/KailiaSprite';
 import PandaSprite from '@/components/characters/PandaSprite';
 import PopupClose, { OnTop } from '@/components/PopupClose';
+import { CoveringOverlay } from '@/components/characters/overlayPictures';
 import { GoArrow } from '@/components/games/GameFrame';
 import { say, hush } from '@/lib/voice';
 import { A11Y_EVENT } from '@/lib/accessibility';
@@ -72,7 +73,7 @@ function BreakScreen({ onDone, onLater }: { onDone: () => void; onLater: () => v
     return () => window.removeEventListener('keydown', key);
   }, [onLater]);
   return (
-    <OnTop>
+    <OnTop><CoveringOverlay>
       <div className="fixed inset-0 z-[85] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Time for a little break"
         data-testid="break-screen" style={{ background: 'linear-gradient(170deg, rgba(30,58,95,0.9), rgba(23,37,84,0.94))' }}
         onClick={e => { if (e.target === e.currentTarget) onLater(); }}>
@@ -107,7 +108,7 @@ function BreakScreen({ onDone, onLater }: { onDone: () => void; onLater: () => v
           </div>
         </div>
       </div>
-    </OnTop>
+    </CoveringOverlay></OnTop>
   );
 }
 
@@ -116,7 +117,7 @@ function DoneScreen({ onMore }: { onMore: () => void }) {
   const path = usePathname();
   useEffect(() => { say(DONE_LINE, { voice: 'kailia' }); return () => hush(); }, []);
   return (
-    <OnTop>
+    <OnTop><CoveringOverlay>
       <div className="fixed inset-0 z-[85] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Done for today"
         data-testid="done-today" style={{ background: 'radial-gradient(120% 80% at 50% 30%, rgba(124,45,18,0.88), rgba(30,20,50,0.95))' }}>
         {/* a few still stars and a moon: the map gets cozy for the night */}
@@ -148,7 +149,7 @@ function DoneScreen({ onMore }: { onMore: () => void }) {
           </button>
         </div>
       </div>
-    </OnTop>
+    </CoveringOverlay></OnTop>
   );
 }
 
