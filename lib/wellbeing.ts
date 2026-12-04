@@ -70,8 +70,17 @@ export function feelingSummary(notes = loadFeelings()): string[] {
 }
 
 // ── Play time ──
+// One saved record per child: today's minutes (for "Done for today") and the
+// play since the last break (for the break reminder), with the moment it was
+// last counted. Round 14 QA: the break reminder never came in a 26-minute
+// session. The old count added a fixed 10 s per timer tick, only while the
+// browser called the page visible, and only on /play pages; a reviewer's
+// unfocused or covered window is "hidden" and its timers slow to once a
+// minute, so almost nothing was counted. Now the real time between two
+// counts is added (up to 2 minutes, so a closed or forgotten tab never
+// counts), and the placement games count too.
 const TIME_KEY = 'kailia_playtime_v1';
-interface PlayDay { day: string; ms: number }
+interface PlayDay { day: string; ms: number; breakMs?: number; last?: number }
 export function today(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -81,17 +90,55 @@ export function today(): string {
 function store(): Storage | null {
   try { return hasActiveConsent() ? localStorage : sessionStorage; } catch { return null; }
 }
-export function playedTodayMs(): number {
+function readDay(): PlayDay {
   try {
     const v: PlayDay | null = JSON.parse(store()?.getItem(scopedKey(TIME_KEY)) ?? 'null');
-    return v && v.day === today() ? v.ms : 0;
-  } catch { return 0; }
-}
-export function addPlayTime(ms: number) {
-  try {
-    const s = store(); if (!s) return;
-    s.setItem(scopedKey(TIME_KEY), JSON.stringify({ day: today(), ms: playedTodayMs() + ms }));
+    if (v && typeof v.ms === 'number') return v;
   } catch { /* fine */ }
+  return { day: today(), ms: 0 };
+}
+function writeDay(v: PlayDay) {
+  try { store()?.setItem(scopedKey(TIME_KEY), JSON.stringify(v)); } catch { /* fine */ }
+}
+export function playedTodayMs(): number {
+  const v = readDay();
+  return v.day === today() ? v.ms : 0;
+}
+/** A gap longer than this between counts is a real rest: the break count starts again. */
+const REST_MS = 30 * 60_000;
+/** The most one count may add (timers in a background window tick about once a minute). */
+const MAX_STEP_MS = 120_000;
+/**
+ * Counts the play since the last count. `playing` = the child tapped in the
+ * last few minutes. Returns the play since the last break, in ms.
+ */
+export function countPlay(playing: boolean, now = Date.now()): number {
+  const v = readDay();
+  const t = today();
+  if (v.day !== t) { v.day = t; v.ms = 0; }
+  const gap = v.last ? now - v.last : 0;
+  let brk = v.breakMs ?? 0;
+  if (gap > REST_MS) brk = 0;
+  const add = playing && gap > 0 && gap <= MAX_STEP_MS ? gap : 0;
+  writeDay({ day: v.day, ms: v.ms + add, breakMs: brk + add, last: now });
+  return brk + add;
+}
+/** Play since the last break, in ms (0 after a long rest). */
+export function playedSinceBreakMs(now = Date.now()): number {
+  const v = readDay();
+  if (v.last && now - v.last > REST_MS) return 0;
+  return v.breakMs ?? 0;
+}
+/** The break happened (or was put off): the break count starts from `ms`. */
+export function setPlayedSinceBreak(ms: number) {
+  const v = readDay();
+  writeDay({ ...v, breakMs: Math.max(0, ms), last: Date.now() });
+}
+/** @deprecated use countPlay */
+export function addPlayTime(ms: number) {
+  const v = readDay();
+  const t = today();
+  writeDay({ ...v, day: t, ms: (v.day === t ? v.ms : 0) + ms });
 }
 
 /** Break reminder minutes from the grown-ups' setting: 'auto' = 15 under 5, 20 from 5. 0 = off. */

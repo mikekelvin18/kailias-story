@@ -152,7 +152,9 @@ export default function FireflyTrailsPage() {
   const trailId = useRef(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   // one finger stroke: did it wake any dot? (a stroke that wakes none is a "miss")
-  const strokeRef = useRef<{ active: boolean; woke: number }>({ active: false, woke: 0 });
+  // `at`: the last dot this stroke touched (-1 before it touches one), so the
+  // dots between two touches light too (round 14: see handleMove)
+  const strokeRef = useRef<{ active: boolean; woke: number; at: number }>({ active: false, woke: 0, at: -1 });
   const quietStrokesRef = useRef(0);
   const quarterRef = useRef(0);
   const lastLitRef = useRef(0);
@@ -224,11 +226,25 @@ export default function FireflyTrailsPage() {
     timersRef.current.push(setTimeout(() => setShowGuide(false), 1400));
   }
 
-  function handleMove(e: React.PointerEvent) {
-    if (phase !== 'trace' || e.buttons === 0) return;
+  // Round 14 QA: some pointers (pens, test tools, a few tablets) report the
+  // press itself with no button held. The press was dropped, so a stroke
+  // began wherever the first MOVE arrived, often already past the first
+  // dots by the firefly, and those dots never woke however often the child
+  // started there. A press always starts the stroke now, and the moves of
+  // that stroke count until the finger lifts.
+  function handleDown(e: React.PointerEvent) {
+    if (phase !== 'trace') return;
+    strokeRef.current = { active: false, woke: 0, at: -1 };
+    handleMove(e, true);
+  }
+
+  function handleMove(e: React.PointerEvent, pressed = false) {
+    if (phase !== 'trace') return;
+    if (e.buttons === 0 && !pressed && !strokeRef.current.active) return;
     const rect = boxRef.current!.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    if (!strokeRef.current.active) { strokeRef.current = { active: true, woke: 0 }; prevPtRef.current = null; }
+    const starting = !strokeRef.current.active;
+    if (starting) { strokeRef.current = { active: true, woke: 0, at: -1 }; prevPtRef.current = null; }
     // glowing finger trail
     const id = ++trailId.current;
     setTrail(prev => [...prev.slice(-12), { x, y, id }]);
@@ -261,13 +277,34 @@ export default function FireflyTrailsPage() {
         if (i >= 0) wake.push(i);
       }
     }
-    if ((best <= tolerance && bestI >= 0) || wake.length) {
+    // A finger pressed down on the firefly (she hovers just above her dot)
+    // starts right there, even a little off the dot (round 14: the first
+    // dots by the firefly were the hardest to wake).
+    const reach = starting ? tolerance * 1.8 : tolerance;
+    if ((best <= reach && bestI >= 0) || wake.length) {
       let changed = false;
-      const here = best <= tolerance ? [bestI - 1, bestI, bestI + 1] : [];
-      [...here, ...wake].forEach(i => {
-        if (i >= 0 && i < litRef.current.length && !litRef.current[i]) { litRef.current[i] = true; changed = true; }
+      const here = best <= reach ? [bestI - 1, bestI, bestI + 1] : [];
+      // Round 14 QA: a slow drag that rounds a curve a little wide (the
+      // first valley by the firefly) skipped dots, and the child had to
+      // scrub the same spot three times. Within one stroke, the dots between
+      // the last dot touched and this one wake too: the finger was clearly
+      // following the trail between them. Only short gaps (a jump across
+      // the picture never lights a whole side).
+      const s = strokeRef.current;
+      const touched = [...here, ...wake].filter(i => i >= 0 && i < litRef.current.length);
+      const fill: number[] = [];
+      let at = s.at;
+      for (const i of best <= reach ? [...wake, bestI] : wake) {
+        if (at >= 0 && Math.abs(i - at) > 1 && Math.abs(i - at) <= 10) {
+          for (let k = Math.min(i, at) + 1; k < Math.max(i, at); k++) fill.push(k);
+        }
+        at = i;
+      }
+      s.at = at;
+      [...touched, ...fill].forEach(i => {
+        if (!litRef.current[i]) { litRef.current[i] = true; changed = true; }
       });
-      if (best > tolerance && wake.length) bestI = wake[wake.length - 1];
+      if (best > reach && wake.length) bestI = wake[wake.length - 1];
       if (changed) {
         sfx.dot(bestI);
         strokeRef.current.woke += 1;
@@ -282,7 +319,7 @@ export default function FireflyTrailsPage() {
   function endStroke() {
     const s = strokeRef.current;
     if (!s.active) return;
-    strokeRef.current = { active: false, woke: 0 };
+    strokeRef.current = { active: false, woke: 0, at: -1 };
     if (phase !== 'trace') return;
     if (s.woke > 0) { quietStrokesRef.current = 0; return; }
     quietStrokesRef.current += 1;
@@ -362,9 +399,15 @@ export default function FireflyTrailsPage() {
   }, [lit, phase, level, mode, peeks, shape.name, shape.kind, fire, setPetMood]);
 
   const nextIdx = lit.findIndex(v => !v);
-  // where the firefly waits: flying the picture (watch), else at the next
-  // sleeping dot whenever the trail is showing
-  const bugIdx = phase === 'watch' ? watchIdx : nextIdx;
+  // Round 14 QA: the firefly sat at the start while the dots lit up. She now
+  // flies just ahead of the light: the first sleeping dot after the furthest
+  // one woken (if the child went back and missed some, she waits there).
+  const furthest = lit.lastIndexOf(true);
+  const ahead = furthest >= 0 ? lit.indexOf(false, furthest) : -1;
+  const frontIdx = ahead >= 0 ? ahead : nextIdx;
+  // where the firefly waits: flying the picture (watch), else just ahead of
+  // the light whenever the trail is showing
+  const bugIdx = phase === 'watch' ? watchIdx : frontIdx;
   const showBug = (phase === 'watch' || phase === 'trace') && bugIdx >= 0 && pts[bugIdx] && (showGuide || hintIdx !== null);
   const bugAngle = (() => {
     const a = pts[bugIdx], b = pts[Math.min(pts.length - 1, bugIdx + 1)];
@@ -427,7 +470,7 @@ export default function FireflyTrailsPage() {
               <NightForest glow={litCount / Math.max(1, lit.length)} />
 
               <div ref={boxRef} data-trace
-                onPointerDown={handleMove} onPointerMove={handleMove}
+                onPointerDown={handleDown} onPointerMove={e => handleMove(e)}
                 onPointerUp={endStroke} onPointerCancel={endStroke} onPointerLeave={endStroke}
                 className="absolute left-0 top-0 w-full"
                 style={{ aspectRatio: '1', touchAction: 'none', cursor: 'crosshair', zIndex: 8 }}>
@@ -460,7 +503,7 @@ export default function FireflyTrailsPage() {
                 )}
                 {/* the firefly: flies the picture while you watch, then waits at the next sleeping dot */}
                 {showBug && (
-                  <div className="absolute" style={{
+                  <div className="absolute" data-firefly={bugIdx} style={{
                     left: `calc(${pts[bugIdx].x * 100}% - 19px)`, top: `calc(${pts[bugIdx].y * 100}% - 34px)`,
                     width: 38, height: 38, pointerEvents: 'none',
                     transition: phase === 'watch' ? 'left 60ms linear, top 60ms linear' : 'left 0.35s ease-out, top 0.35s ease-out',

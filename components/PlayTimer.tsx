@@ -1,8 +1,10 @@
 'use client';
 
 // ── Break reminders and "Done for today" ──
-// Counts play time while the child is actively playing on the map and in
-// the games (visible screen, a tap in the last 90 s). Then, only at a calm
+// Counts play time while the child is actively playing on the map, in the
+// games and in the placement games (a tap in the last 3 minutes; real time
+// between counts, lib/wellbeing.ts countPlay). Two minutes before a break a
+// small "Rest time soon" sign shows. Then, only at a calm
 // moment (the map, a game's opening or its end party, never mid-round):
 //   • Break reminder (grown-ups' setting, default 15 min under 5, 20 from 5):
 //     Kailia says "Let's give our eyes a rest!" and a gentle wind-down
@@ -22,16 +24,13 @@ import { GoArrow } from '@/components/games/GameFrame';
 import { say, hush } from '@/lib/voice';
 import { A11Y_EVENT } from '@/lib/accessibility';
 import {
-  addPlayTime, breakMinutes, doneForToday, addExtraMinutes, MOVE_QUEST, BREAK_LINE, DONE_LINE,
+  countPlay, playedSinceBreakMs, setPlayedSinceBreak, breakMinutes, doneForToday, addExtraMinutes, MOVE_QUEST, BREAK_LINE, DONE_LINE,
 } from '@/lib/wellbeing';
 import { JUMP_BREAK_KEY } from '@/lib/jump';
 
-const TICK = 10_000;
-const SINCE_KEY = 'kailia_break_since_ms';
+const TICK = 5_000;
 const INK = '#3b2416';
 
-function sinceBreak(): number { try { return Number(sessionStorage.getItem(SINCE_KEY) ?? 0) || 0; } catch { return 0; } }
-function setSinceBreak(ms: number) { try { sessionStorage.setItem(SINCE_KEY, String(ms)); } catch { /* fine */ } }
 
 /** The map, a game's opening card or its end party: places a break never interrupts. */
 function calmMoment(path: string): boolean {
@@ -153,7 +152,50 @@ function DoneScreen({ onMore }: { onMore: () => void }) {
   );
 }
 
-export default function PlayTimer() {
+/** Two minutes before the break the map's greeting becomes a small "Rest
+ *  time soon" sign (no numbers, no clock), so a grown-up or tester can see
+ *  the timer is counting. It takes the greeting's place, so nothing on the
+ *  map moves or gets covered. */
+export const REST_SOON_EVENT = 'kailia:rest-soon';
+let restSoonNow = false;
+function announceRestSoon(on: boolean) {
+  if (on === restSoonNow) return;
+  restSoonNow = on;
+  window.dispatchEvent(new CustomEvent(REST_SOON_EVENT, { detail: on }));
+}
+export function useRestSoon(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const hear = (e: Event) => setOn(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener(REST_SOON_EVENT, hear);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- catch up with a sign already showing
+    setOn(restSoonNow);
+    return () => window.removeEventListener(REST_SOON_EVENT, hear);
+  }, []);
+  return on;
+}
+export function RestSoonSign() {
+  return (
+    <span data-testid="break-soon" role="status"
+      className="inline-flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1 text-sm font-extrabold whitespace-nowrap"
+      style={{ background: 'rgba(30,58,95,0.92)', color: '#E0F2FE', border: '1.5px solid rgba(125,211,252,0.6)' }}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+        <path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z" fill="#FDE68A" stroke="#3b2416" strokeWidth="1.4" strokeLinejoin="round" />
+      </svg>
+      Rest time soon
+    </span>
+  );
+}
+
+/** How long after the last tap the child still counts as playing (watching a story, thinking). */
+const PLAYING_MS = 180_000;
+const SOON_MS = 120_000;
+
+/**
+ * `countOnly`: count play here but never show anything (the placement games,
+ * which are not a calm place for a break; it shows on the map after).
+ */
+export default function PlayTimer({ countOnly = false }: { countOnly?: boolean }) {
   const path = usePathname() ?? '';
   const pathRef = useRef(path);
   useEffect(() => { pathRef.current = path; }, [path]);
@@ -163,39 +205,51 @@ export default function PlayTimer() {
   const lastTap = useRef(0);
 
   useEffect(() => {
-    const tapped = () => { lastTap.current = Date.now(); };
+    const count = () => {
+      // only the placement games count under /assessment, not the grown-ups' questions
+      if (countOnly && !pathRef.current.startsWith('/assessment/games')) return playedSinceBreakMs();
+      // a break or "done" screen on show is not play time
+      return countPlay(!showRef.current && Date.now() - lastTap.current < PLAYING_MS);
+    };
+    let lastCount = 0;
+    const tapped = () => {
+      lastTap.current = Date.now();
+      // a tap counts too, so a window whose timers have slowed down still counts
+      if (Date.now() - lastCount > 2000) { lastCount = Date.now(); count(); }
+    };
     tapped(); // opening a screen counts as being here
-    window.addEventListener('pointerdown', tapped, { passive: true });
-    window.addEventListener('keydown', tapped);
+    window.addEventListener('pointerdown', tapped, { passive: true, capture: true });
+    window.addEventListener('keydown', tapped, { capture: true });
     const check = () => {
-      if (showRef.current) return;
+      const b = breakMinutes();
+      const since = playedSinceBreakMs();
+      if (!countOnly) announceRestSoon(!showRef.current && b > 0 && since >= b * 60_000 - SOON_MS);
+      if (countOnly || showRef.current) return;
       if (!calmMoment(pathRef.current)) return;
       if (doneForToday()) { setShow('done'); return; }
-      const b = breakMinutes();
-      if (b > 0 && sinceBreak() >= b * 60_000) setShow('break');
+      if (b > 0 && since >= b * 60_000) { announceRestSoon(false); setShow('break'); }
     };
-    const id = window.setInterval(() => {
-      const active = !document.hidden && Date.now() - lastTap.current < 90_000;
-      if (active && !showRef.current) {
-        addPlayTime(TICK);
-        setSinceBreak(sinceBreak() + TICK);
-      }
-      check();
-    }, TICK);
+    const id = window.setInterval(() => { count(); check(); }, TICK);
+    const onVis = () => { count(); check(); };
+    document.addEventListener('visibilitychange', onVis);
     // a game's end party or the map can appear between ticks: look then too
     const mo = new MutationObserver(() => { if (!showRef.current && document.querySelector('[data-game-finish]')) check(); });
     mo.observe(document.body, { childList: true, subtree: true });
     window.addEventListener(A11Y_EVENT, check);
     check();
     return () => {
+      count();
       clearInterval(id); mo.disconnect();
-      window.removeEventListener('pointerdown', tapped); window.removeEventListener('keydown', tapped);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pointerdown', tapped, { capture: true });
+      window.removeEventListener('keydown', tapped, { capture: true });
       window.removeEventListener(A11Y_EVENT, check);
     };
-  }, []);
+  }, [countOnly]);
 
   // a preview jump link (/go/break, /go/done-today) shows one straight away
   useEffect(() => {
+    if (countOnly) return;
     let hint: string | null = null;
     try { hint = sessionStorage.getItem(JUMP_BREAK_KEY); } catch { /* fine */ }
     if (hint !== 'break' && hint !== 'done') return;
@@ -204,20 +258,21 @@ export default function PlayTimer() {
       setShow(hint as 'break' | 'done');
     }, 900);
     return () => clearTimeout(t);
-  }, []);
+  }, [countOnly]);
 
   // the map is a calm moment as soon as it opens
   useEffect(() => {
-    if (path !== '/play' || show) return;
+    if (countOnly || path !== '/play' || show) return;
     const t = setTimeout(() => {
       if (doneForToday()) setShow('done');
-      else { const b = breakMinutes(); if (b > 0 && sinceBreak() >= b * 60_000) setShow('break'); }
+      else { const b = breakMinutes(); if (b > 0 && playedSinceBreakMs() >= b * 60_000) setShow('break'); }
     }, 1200);
     return () => clearTimeout(t);
-  }, [path, show]);
+  }, [path, show, countOnly]);
 
-  if (show === 'break') return <BreakScreen onDone={() => { setSinceBreak(0); setShow(null); }}
-    onLater={() => { setSinceBreak(Math.max(0, (breakMinutes() - 5) * 60_000)); setShow(null); }} />;
-  if (show === 'done') return <DoneScreen onMore={() => { addExtraMinutes(10); setSinceBreak(0); setShow(null); }} />;
+  if (countOnly) return null;
+  if (show === 'break') return <BreakScreen onDone={() => { setPlayedSinceBreak(0); announceRestSoon(false); setShow(null); }}
+    onLater={() => { setPlayedSinceBreak((breakMinutes() - 5) * 60_000); announceRestSoon(false); setShow(null); }} />;
+  if (show === 'done') return <DoneScreen onMore={() => { addExtraMinutes(10); setPlayedSinceBreak(0); setShow(null); }} />;
   return null;
 }
