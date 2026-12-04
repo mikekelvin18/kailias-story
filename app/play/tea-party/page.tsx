@@ -1,0 +1,511 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PandaSprite from '@/components/characters/PandaSprite';
+import { CritterSprite } from '@/components/characters/CritterSprite';
+import SkillIntro from '@/components/SkillIntro';
+import LevelPath from '@/components/LevelPath';
+import { useTalkMoment } from '@/components/TalkMoment';
+import { GameBackdrop, GameFinish, GameIntro, GOLD, PlayButton, SoftButton, GoArrow } from '@/components/games/GameFrame';
+import KailiaActor from '@/components/games/KailiaActor';
+import { usePlayPet } from '@/components/games/playPet';
+import Actor, { usePetMood } from '@/components/friends/kit/Actor';
+import { useBursts } from '@/components/friends/kit/Burst';
+import { chime } from '@/components/friends/voice';
+import { Thing, Things } from '@/components/art/things';
+import { useGameFit, openingLevel } from '@/hooks/useGameFit';
+import { roundEase } from '@/lib/ageBands';
+import { buzzGood } from '@/lib/haptics';
+import { logQuestMetric } from '@/lib/metrics';
+import { awardStarlight, recordGameLevel, levelStarlight, levelAfter } from '@/lib/rewards';
+import { soundEnabled } from '@/lib/accessibility';
+import { audioCtx, sfxOut } from '@/lib/sfx';
+import { say, hushOwn } from '@/lib/voice';
+import { testHook } from '@/lib/testHooks';
+import { teaPlan, TEA_OOPS, type TeaMoment } from '@/lib/teaParty';
+
+// ─── Kailia's Tea Party ──────────────────────────────────────────────────────
+// Village of the Story Keepers (communication: manners and friendship).
+// Forest friends come to Kailia's garden party one at a time. At each visit
+// the child picks what Kailia says (hello, please, thank you, sharing,
+// sorry, comforting, turns, including, kind honesty…). A kind pick: Kailia
+// says it with a hop, the friend serves the guest a treat, the guest beams
+// and sits down at the table. Any other pick is never "wrong": the guest's
+// face droops a little and Noel says "let's try a kinder way". Two of those
+// and the friend runs over to the kind words (a hint), as in Story Sparks.
+//
+// The table fills up guest by guest, so the party itself is the progress
+// bar. Content, ages and the level plan: lib/teaParty.ts.
+//
+// Voice: this game speaks for itself (say()), so Noel's bubble is NOT
+// marked data-read-aloud. Pre-readers hear the question and then each
+// choice, with the bubble being read lit up; every choice also has its own
+// little speaker. All sentences are recorded in Noel's voice.
+
+const OWNER = 'tea-party';
+
+function playNotes(notes: { f: number; t: number; d: number }[]) {
+  if (!soundEnabled()) return;
+  try {
+    const ctx = audioCtx();
+    if (!ctx) return;
+    notes.forEach(({ f, t, d }) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = f;
+      gain.gain.setValueAtTime(0.11, ctx.currentTime + t);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + d);
+      osc.connect(gain).connect(sfxOut(ctx));
+      osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + d);
+    });
+  } catch { /* sound optional */ }
+}
+const sfx = {
+  kind: () => { buzzGood(); playNotes([{ f: 659, t: 0, d: 0.12 }, { f: 880, t: 0.09, d: 0.12 }, { f: 1175, t: 0.18, d: 0.22 }]); },
+  clink: () => playNotes([{ f: 1568, t: 0, d: 0.08 }, { f: 2093, t: 0.05, d: 0.12 }]),
+  hmm: () => playNotes([{ f: 392, t: 0, d: 0.14 }, { f: 349, t: 0.14, d: 0.2 }]),
+  fanfare: () => playNotes([{ f: 523, t: 0, d: 0.15 }, { f: 659, t: 0.12, d: 0.15 }, { f: 784, t: 0.24, d: 0.15 }, { f: 1047, t: 0.36, d: 0.45 }]),
+};
+
+// ── Where everyone stands (% of the scene) ──
+const GROUND = 97;          // feet of the front row
+const KAILIA_X = 13;
+const PET_X = 30;
+const GUEST_X = 84;         // where a visiting friend stands to be greeted
+const OFF_X = 120;          // off the right edge (arriving / going home)
+const TABLE = { cx: 57, top: 60, rx: 31, hem: 73, feet: 84 };
+const SEAT_Y = 62.5;        // seated guests' feet (behind the treats and the cloth)
+const SEATS = [57, 44, 70, 33, 81];
+
+type GuestPose = 'walk' | 'wait' | 'droop' | 'happy' | 'seat' | 'gone';
+
+interface Shown { m: TeaMoment; x: number; y: number; pose: GuestPose; }
+
+function Guest({ g, size }: { g: Shown; size: number }) {
+  const seated = g.pose === 'seat';
+  return (
+    <div data-story-friend={g.m.who} data-guest-pose={g.pose} className="absolute pointer-events-none" style={{
+      left: `${g.x}%`, top: `${g.y}%`, transform: 'translate(-50%, -100%)',
+      zIndex: seated ? 2 : 7, opacity: g.pose === 'gone' ? 0 : 1,
+      transition: 'left 1.1s cubic-bezier(.45,.05,.4,1), top 1.1s cubic-bezier(.3,-0.3,.4,1), opacity 0.4s 0.8s',
+    }}>
+      <span key={g.pose} className={`relative inline-block ${g.pose === 'happy' ? 'kp-hop' : g.pose === 'droop' ? 'tp-droop' : g.pose === 'walk' ? 'tp-walk' : ''}`}
+        style={{ transform: g.x > 60 && g.pose !== 'seat' ? 'scaleX(-1)' : undefined }}>
+        <CritterSprite species={g.m.who} size={seated ? Math.round(size * 0.72) : size} />
+        {g.pose === 'happy' && (
+          <span aria-hidden="true" className="absolute tp-hearts" style={{ left: '50%', top: '-12%' }}>
+            <Thing id="heart-pink" size={22} />
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** The garden: soft sky, hedges, swaying bunting and the party table. */
+function Garden({ sky, flags, cloth, clothDark }: { sky: [string, string]; flags: string[]; cloth: string; clothDark: string }) {
+  const flagXs = Array.from({ length: 11 }, (_, i) => 4 + i * 9.2);
+  return (
+    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="tp-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={sky[0]} /><stop offset="1" stopColor={sky[1]} />
+        </linearGradient>
+        <linearGradient id="tp-lawn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#B7E4A0" /><stop offset="1" stopColor="#8FCB7A" />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" fill="url(#tp-sky)" />
+      <g filter="url(#kp-brush)">
+        <path d="M0 50 Q14 40 28 47 T56 44 T84 46 T100 42 V70 H0z" fill="#CDEBC0" />
+        <path d="M-2 56 Q10 46 22 54 Q32 47 44 55 Q56 48 68 55 Q80 47 92 54 Q98 50 102 53 V72 H-2z" fill="#9FD48E" stroke="#3b2416" strokeWidth="0.35" />
+        <rect x="0" y="62" width="100" height="38" fill="url(#tp-lawn)" />
+        <path d="M0 63 Q25 60 50 63 T100 62" fill="none" stroke="#7DBB69" strokeWidth="0.6" />
+        {/* a little white garden fence along the hedge */}
+        <path d="M0 55.5 H100 M0 59 H100" stroke="#FFFDF5" strokeWidth="0.9" />
+        {Array.from({ length: 21 }, (_, i) => (
+          <path key={i} d={`M${i * 5 + 0.8} 61.5 V54 L${i * 5 + 1.8} 52.4 L${i * 5 + 2.8} 54 V61.5z`} fill="#FFFDF5" stroke="#3b2416" strokeWidth="0.25" />
+        ))}
+        {/* soft flowers in the grass */}
+        {[[6, 70, '#F9A8D4'], [24, 66, '#FDE68A'], [94, 69, '#C4B5FD'], [4, 88, '#FDE68A'], [96, 90, '#F9A8D4'], [44, 92, '#FFFFFF']].map(([x, y, c], i) => (
+          <g key={i}>
+            {[0, 72, 144, 216, 288].map(a => <circle key={a} cx={(x as number) + Math.cos(a * Math.PI / 180) * 1.1} cy={(y as number) + Math.sin(a * Math.PI / 180) * 1.1} r="0.9" fill={c as string} stroke="#3b2416" strokeWidth="0.15" />)}
+            <circle cx={x as number} cy={y as number} r="0.6" fill="#F59E0B" />
+          </g>
+        ))}
+      </g>
+      {/* the bunting sways gently (12 fps, held frames: tp-sway) */}
+      <g className="tp-sway" style={{ transformOrigin: '50% 0%' }}>
+        <path d="M0 5 Q50 17 100 5" fill="none" stroke="#3b2416" strokeWidth="0.45" />
+        {flagXs.map((x, i) => {
+          const y = 5 + 12 * (1 - Math.pow((x - 50) / 50, 2)) * 0.98;
+          return <path key={i} d={`M${x - 3} ${y - 0.3} L${x + 3} ${y + 0.3} L${x} ${y + 7}z`} fill={flags[i % flags.length]} stroke="#3b2416" strokeWidth="0.35" strokeLinejoin="round" />;
+        })}
+      </g>
+      {/* the party table: wooden legs, a scalloped cloth with folds, a round top */}
+      <g filter="url(#kp-brush)">
+        {[-0.62, -0.22, 0.22, 0.62].map(k => (
+          <path key={k} d={`M${TABLE.cx + k * TABLE.rx - 1} ${TABLE.hem - 1} L${TABLE.cx + k * TABLE.rx - 0.8} ${TABLE.feet} H${TABLE.cx + k * TABLE.rx + 0.8} L${TABLE.cx + k * TABLE.rx + 1} ${TABLE.hem - 1}z`}
+            fill="#B7793E" stroke="#3b2416" strokeWidth="0.35" />
+        ))}
+        <ellipse cx={TABLE.cx} cy={TABLE.feet + 0.6} rx={TABLE.rx * 0.8} ry="1.4" fill="#3b2416" opacity="0.12" />
+        <path d={`M${TABLE.cx - TABLE.rx} ${TABLE.top} L${TABLE.cx - TABLE.rx - 2} ${TABLE.hem}
+          ${Array.from({ length: 8 }, (_, i) => {
+            const x0 = TABLE.cx - TABLE.rx - 2 + (i + 1) * ((TABLE.rx + 2) * 2) / 8;
+            return `Q${x0 - (TABLE.rx + 2) / 8} ${TABLE.hem + 3} ${x0} ${TABLE.hem}`;
+          }).join(' ')}
+          L${TABLE.cx + TABLE.rx} ${TABLE.top}z`} fill={cloth} stroke="#3b2416" strokeWidth="0.5" strokeLinejoin="round" />
+        {[-0.7, -0.35, 0, 0.35, 0.7].map(k => (
+          <path key={k} d={`M${TABLE.cx + k * TABLE.rx} ${TABLE.top + 5} Q${TABLE.cx + k * (TABLE.rx + 1.5)} ${(TABLE.top + TABLE.hem) / 2 + 2} ${TABLE.cx + k * (TABLE.rx + 2)} ${TABLE.hem + 1}`}
+            fill="none" stroke={clothDark} strokeWidth="0.4" opacity="0.55" />
+        ))}
+        <ellipse cx={TABLE.cx} cy={TABLE.top + 0.8} rx={TABLE.rx + 0.4} ry="5.2" fill={clothDark} stroke="#3b2416" strokeWidth="0.5" />
+        <ellipse cx={TABLE.cx} cy={TABLE.top} rx={TABLE.rx} ry="4.6" fill={cloth} stroke="#3b2416" strokeWidth="0.4" />
+        <ellipse cx={TABLE.cx} cy={TABLE.top - 0.6} rx={TABLE.rx - 7} ry="2.4" fill="#FFFFFF" opacity="0.45" />
+        <path d={`M${TABLE.cx - TABLE.rx + 1} ${TABLE.top + 6.5} Q${TABLE.cx} ${TABLE.top + 11} ${TABLE.cx + TABLE.rx - 1} ${TABLE.top + 6.5}`} fill="none" stroke="#FFFFFF" strokeWidth="0.8" strokeDasharray="1.6 1.6" opacity="0.9" />
+      </g>
+      <ellipse cx="50" cy="98.5" rx="48" ry="2" fill="#3b2416" opacity="0.08" />
+    </svg>
+  );
+}
+
+export default function TeaPartyPage() {
+  const fit = useGameFit('tea-party');
+  const [level, setLevel] = useState(1);
+  const [phase, setPhase] = useState<'intro' | 'playing' | 'levelDone'>('intro');
+  const plan = useMemo(() => teaPlan(level, fit.look.maxChoices), [level, fit.look.maxChoices]);
+  const { theme, moments } = plan;
+
+  const [idx, setIdx] = useState(0);
+  const [guests, setGuests] = useState<Shown[]>([]);
+  const [order, setOrder] = useState<{ kind: boolean; t: string }[]>([]);
+  const [readingAt, setReadingAt] = useState(-1);       // the choice Noel is reading right now
+  const [picked, setPicked] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null); // Kailia's speech bubble
+  const [oopsHere, setOopsHere] = useState(0);
+  const [askedHelp, setAskedHelp] = useState(false);
+  const [noelLine, setNoelLine] = useState('');
+  const [noelMood, setNoelMood] = useState<'happy' | 'excited' | 'thinking' | 'celebrating'>('excited');
+  const [kailiaHop, setKailiaHop] = useState(0);
+  const [petX, setPetX] = useState(PET_X);
+  const [serving, setServing] = useState<{ id: number; to: number } | null>(null);
+  const [party, setParty] = useState(false);
+  const [earned, setEarned] = useState(0);
+  const statsRef = useRef({ oops: 0, firstTry: 0, hints: 0, startedAt: 0 });
+  const busyRef = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
+  useEffect(() => () => { timers.current.forEach(clearTimeout); hushOwn(OWNER); }, []);
+
+  const pet = usePlayPet();
+  const [petMood, petMoodKey, setPetMood] = usePetMood('idle');
+  const { layer: burstLayer, fire } = useBursts();
+  const talk = useTalkMoment('tea-party');
+  // pre-readers (under 7) hear every choice read out after the question
+  const readChoices = fit.look.reading === 'none' || fit.look.reading === 'cvc';
+  // characters grow with the scene (a computer's scene is much wider than a phone's)
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const [sc, setSc] = useState(1);
+  useEffect(() => {
+    const el = fieldRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setSc(Math.max(0.85, Math.min(1.7, el.clientWidth / 366))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phase]);
+  const guestSize = Math.round((fit.look.band === 'together' || fit.look.band === 'little' ? 76 : 70) * sc);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved level is only readable after mount
+  useEffect(() => { setLevel(openingLevel('tea-party', fit.startLevel)); }, [fit.startLevel]);
+
+  const moment = moments[idx];
+
+  /** Noel asks, then (for pre-readers) reads each choice with its bubble lit up. */
+  const speakAsk = useCallback((m: TeaMoment, opts: { kind: boolean; t: string }[]) => {
+    setReadingAt(-1);
+    const readFrom = (i: number) => {
+      if (i >= opts.length) { setReadingAt(-1); return; }
+      setReadingAt(i);
+      say(opts[i].t, { owner: OWNER, onDone: () => later(() => readFrom(i + 1), 250) });
+    };
+    say(m.ask, { owner: OWNER, onDone: () => { if (readChoices) later(() => readFrom(0), 300); } });
+  }, [readChoices]);
+
+  const showMoment = useCallback((i: number) => {
+    const m = moments[i];
+    if (!m) return;
+    const opts = [{ kind: true, t: m.kind }, ...m.oops.slice(0, plan.choices - 1).map(t => ({ kind: false, t }))];
+    // shuffle the choices so the kind one is not always first
+    for (let k = opts.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; }
+    setOrder(opts);
+    setPicked(null); setSaid(null); setOopsHere(0); setAskedHelp(false); setPetX(PET_X);
+    setNoelLine(m.ask); setNoelMood('excited');
+    // the guest walks in from the garden gate
+    setGuests(gs => [...gs.filter(g => g.pose === 'seat'), { m, x: OFF_X, y: GROUND, pose: 'walk' }]);
+    later(() => setGuests(gs => gs.map(g => (g.m.id === m.id ? { ...g, x: GUEST_X } : g))), 60);
+    later(() => setGuests(gs => gs.map(g => (g.m.id === m.id ? { ...g, pose: 'wait' } : g))), 1200);
+    testHook('teaParty', { level, moment: m.id, at: i, of: moments.length, kindAt: opts.findIndex(o => o.kind) });
+    later(() => speakAsk(m, opts), 500);
+  }, [moments, plan.choices, level, speakAsk]);
+
+  const startLevel = useCallback(() => {
+    timers.current.forEach(clearTimeout); timers.current = [];
+    statsRef.current = { oops: 0, firstTry: 0, hints: 0, startedAt: Date.now() };
+    busyRef.current = false;
+    setGuests([]); setIdx(0); setParty(false); setServing(null);
+    setPhase('playing');
+    setNoelLine(theme.hello);
+    say(theme.hello, { owner: OWNER });
+    later(() => showMoment(0), 2600);
+  }, [theme.hello, showMoment]);
+
+  function choose(o: { kind: boolean; t: string }, slot: number) {
+    if (phase !== 'playing' || busyRef.current || picked || !moment) return;
+    hushOwn(OWNER); setReadingAt(-1);
+    if (o.kind) {
+      busyRef.current = true;
+      if (oopsHere === 0 && !askedHelp) statsRef.current.firstTry += 1;
+      sfx.kind();
+      setPicked(o.t); setSaid(o.t);
+      setNoelLine(moment.yay); setNoelMood('celebrating');
+      setKailiaHop(n => n + 1);
+      setPetMood('cheer');
+      fire(50, 108 + slot * 4, ['#FFE066', '#FFFFFF', '#FF9EC7', '#C4B5FD'], 12, 70);
+      // the friend carries a treat to the guest, then skips back
+      later(() => { setPetX(GUEST_X - 14); setServing({ id: Date.now(), to: GUEST_X }); sfx.clink(); }, 700);
+      later(() => {
+        setGuests(gs => gs.map(g => (g.m.id === moment.id ? { ...g, pose: 'happy' } : g)));
+        say(moment.yay, { owner: OWNER });
+        fire(GUEST_X, 70, ['#FF9EC7', '#FFE066', '#FFFFFF'], 10, 60);
+      }, 1500);
+      later(() => { setPetX(PET_X); setSaid(null); }, 2300);
+      // the guest takes a seat at the table (or waves and walks home)
+      later(() => {
+        setServing(null);
+        setGuests(gs => {
+          const seated = gs.filter(g => g.pose === 'seat').length;
+          return gs.map(g => g.m.id !== moment.id ? g
+            : moment.leaves ? { ...g, x: OFF_X, pose: 'gone' }
+            : { ...g, x: SEATS[seated % SEATS.length], y: SEAT_Y, pose: 'seat' });
+        });
+      }, 3400);
+      later(() => {
+        busyRef.current = false;
+        if (idx + 1 < moments.length) {
+          const goOn = () => { setIdx(i => i + 1); showMoment(idx + 1); };
+          // after the first guest, Kailia pauses: "Your turn!" (talking, nothing recorded)
+          if (idx === 0) talk.maybe(goOn, `level-${level}`); else goOn();
+        } else {
+          // the whole table cheers, then the party screen
+          setParty(true);
+          setNoelLine('What a kind party! Everyone feels welcome.'); setNoelMood('celebrating');
+          say('What a kind party! Everyone feels welcome.', { owner: OWNER });
+          sfx.fanfare();
+          fire(50, 40, ['#FFE066', '#FF9EC7', '#A7F3D0', '#C4B5FD', '#FFFFFF'], 22, 120);
+          const s = statsRef.current;
+          logQuestMetric('communication', 'tea-party', {
+            level, guests: moments.length, firstTry: s.firstTry, oopsPicks: s.oops, hints: s.hints,
+            hardestMonths: Math.max(...moments.map(m => m.age)), totalMs: Date.now() - s.startedAt,
+          });
+          setEarned(levelStarlight(level, s.oops));
+          awardStarlight(levelStarlight(level, s.oops));
+          recordGameLevel('tea-party', level, roundEase(s.oops, moments.length));
+          later(() => setPhase('levelDone'), 2600);
+        }
+      }, 4700);
+    } else {
+      statsRef.current.oops += 1;
+      sfx.hmm();
+      setGuests(gs => gs.map(g => (g.m.id === moment.id ? { ...g, pose: 'droop' } : g)));
+      later(() => setGuests(gs => gs.map(g => (g.m.id === moment.id && g.pose === 'droop' ? { ...g, pose: 'wait' } : g))), 1400);
+      setPetMood('oops');
+      const n = oopsHere + 1;
+      setOopsHere(n);
+      const line = n >= 2 ? `${pet.name} flew over to help. Look where ${pet.name} is!` : TEA_OOPS[(statsRef.current.oops - 1) % TEA_OOPS.length];
+      if (n >= 2) statsRef.current.hints += 1;
+      setNoelLine(line); setNoelMood('thinking');
+      say(line, { owner: OWNER });
+    }
+  }
+
+  // tapping the friend asks for help: it hops over beside the kind words
+  function tickle() {
+    chime.tap();
+    if (!picked && phase === 'playing' && moment) {
+      if (!askedHelp) statsRef.current.hints += 1;
+      setAskedHelp(true);
+      const line = `${pet.name} flew over to help. Look where ${pet.name} is!`;
+      setNoelLine(line);
+      say(line, { owner: OWNER });
+      return;
+    }
+    setPetMood('dance');
+    later(() => setPetMood('idle'), 1300);
+  }
+
+  const hintOn = (oopsHere >= 2 || askedHelp) && !picked;
+
+  return (
+    <main className="relative overflow-hidden min-h-screen pb-6" style={{ background: 'linear-gradient(180deg, #831843 0%, #9d174d 45%, #4c1d95 130%)', isolation: 'isolate' }}>
+      <style>{`
+        @keyframes tp-sway { 0%,100% { transform: rotate(-0.6deg) } 50% { transform: rotate(0.6deg) } }
+        .tp-sway { animation: tp-sway 5s steps(30) infinite; }
+        @keyframes tp-walk { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5%) } }
+        .tp-walk > * { animation: tp-walk 0.36s steps(3) infinite; }
+        @keyframes tp-droop { 0% { transform: translateY(0) scaleY(1) } 30% { transform: translateY(4%) scaleY(0.9) } 70% { transform: translateY(3%) scaleY(0.93) } 100% { transform: translateY(0) scaleY(1) } }
+        .tp-droop > :first-child { animation: tp-droop 1.2s ease-in-out; transform-origin: 50% 100%; }
+        @keyframes tp-hearts { 0% { transform: translate(-50%, 0) scale(0.4); opacity: 0 } 25% { opacity: 1 } 100% { transform: translate(-50%, -160%) scale(1.1); opacity: 0 } }
+        .tp-hearts { animation: tp-hearts 1.4s ease-out forwards; }
+        @keyframes tp-reading { 0%,100% { box-shadow: 0 5px 0 rgba(59,36,22,0.22), 0 0 0 3px #FDE68A } 50% { box-shadow: 0 5px 0 rgba(59,36,22,0.22), 0 0 0 5px #FDE68A, 0 0 18px rgba(253,230,138,0.9) } }
+        .tp-reading { animation: tp-reading 1s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .tp-sway, .tp-walk > *, .tp-droop > :first-child, .tp-reading { animation: none } }
+      `}</style>
+      <GameBackdrop mode="play" />
+      <div data-play-col className="max-w-md lg:max-w-6xl mx-auto px-3 lg:px-8 relative">
+
+        <div className="flex items-center justify-between pt-4 pb-2 px-1 relative z-10">
+          <Link href="/play" className="kp-back h-11 px-3 inline-flex items-center rounded-full text-sm font-bold text-white"
+            style={{ background: 'rgba(255,255,255,0.15)' }}>← Map</Link>
+          <h1 className="text-xl font-extrabold text-white drop-shadow">
+            Tea Party <span className="text-xs font-bold text-yellow-300 align-middle ml-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(253,224,71,0.15)', border: '1px solid rgba(253,224,71,0.4)' }}>Lv {level}</span>
+          </h1>
+          {/* one little cup per guest: filled once they joined */}
+          <span className="flex justify-end gap-1 w-16">
+            {phase === 'playing' && moments.map((m, i) => (
+              <span key={m.id} data-guest-dot={i < idx || (i === idx && picked) ? 'done' : i === idx ? 'now' : 'next'} className="inline-block w-2.5 h-2.5 rounded-full"
+                style={{ background: i < idx || (i === idx && picked) ? '#FDE047' : 'rgba(255,255,255,0.35)', boxShadow: i === idx && !picked ? '0 0 0 2px #FFFFFF' : undefined, transition: 'all 0.3s' }} />
+            ))}
+          </span>
+        </div>
+
+        {phase === 'intro' && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <GameIntro
+              title="Kailia's Tea Party"
+              theme={{ bg: 'radial-gradient(130% 85% at 50% 0%, #be185d 0%, #831843 55%, #3b0764 100%)', accent: '#F9A8D4', accent2: '#DB2777' }}
+              pet={pet}
+              story={<><p>Kailia is having a party in the village garden, and forest friends are coming to visit!</p>
+                <p>When a friend arrives, help Kailia choose the <strong>kind</strong> thing to say. Every kind word brings a new friend to the table!</p></>}
+              extras={<div className="flex items-end justify-center gap-2"><span className="float inline-block"><Things ids={theme.treats.slice(0, 2)} size={46} /></span></div>}
+              levels={<LevelPath gameId="tea-party" level={level} onPick={setLevel} startLevel={fit.startLevel} />}
+              startLabel={<>Start the {theme.title}</>}
+              onStart={startLevel}
+              footer={<SkillIntro gameId="tea-party" />}
+            />
+          </div>
+        )}
+
+        {phase === 'playing' && (
+          // a computer gets two columns: the party on the left, the words on the right
+          <div className="relative z-10 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-8 lg:items-start lg:mt-2">
+            <div ref={fieldRef} data-play-field className="relative w-full overflow-hidden rounded-[28px] select-none lg:row-span-3"
+              style={{ aspectRatio: '1 / 0.86', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.35), 0 10px 0 rgba(0,0,0,0.22)' }}>
+              <Garden sky={theme.sky} flags={theme.flags} cloth={theme.cloth} clothDark={theme.clothDark} />
+
+              {/* seated guests behind the table, then the treats on top of it */}
+              {guests.filter(g => g.pose === 'seat').map(g => <Guest key={g.m.id} g={g} size={guestSize} />)}
+              <div className="absolute pointer-events-none" style={{ left: `${TABLE.cx}%`, top: `${TABLE.top + 4.2}%`, transform: 'translate(-50%, -100%)', zIndex: 3 }} aria-hidden="true">
+                <Things ids={theme.treats} size={Math.round(34 * sc)} gap={Math.round(18 * sc)} />
+              </div>
+              {serving && (
+                <span key={serving.id} className="absolute pointer-events-none" aria-hidden="true" style={{ zIndex: 9, left: `${TABLE.cx}%`, top: `${TABLE.top - 4}%`, transform: 'translate(-50%,-50%)', animation: 'tp-serve 0.8s ease-in-out forwards' }}>
+                  <style>{`@keyframes tp-serve { 0% { left: ${TABLE.cx}%; top: ${TABLE.top - 4}% } 60% { top: ${TABLE.top - 18}% } 100% { left: ${serving.to}%; top: 68% } }`}</style>
+                  <Thing id={theme.treats[0]} size={Math.round(30 * sc)} />
+                </span>
+              )}
+
+              {/* the front row: Kailia, the friend, and whoever is visiting */}
+              <KailiaActor x={KAILIA_X} y={GROUND} h={Math.round(104 * sc)} hop={kailiaHop} moveMs={900} />
+              {guests.filter(g => g.pose !== 'seat').map(g => <Guest key={g.m.id} g={g} size={guestSize} />)}
+              <div data-pet>
+                <Actor art={pet.art} name={pet.name} x={hintOn ? GUEST_X - 17 : petX} y={GROUND} h={Math.round(64 * sc)}
+                  mood={hintOn ? 'talk' : petMood} moodKey={petMoodKey} moveMs={700} onTap={tickle} z={8} tapLabel={`Ask ${pet.name} for a hint`} />
+              </div>
+              {said && (
+                <div data-kailia-says className="absolute bounce-in" style={{ left: '3%', bottom: '37%', maxWidth: '58%', zIndex: 10 }}>
+                  <div className="rounded-2xl px-3 py-2 font-extrabold text-purple-950 leading-snug" style={{ background: '#FFFFFF', border: '2.5px solid #3b2416', fontSize: 14, boxShadow: '0 4px 0 rgba(59,36,22,0.2)' }}>{said}</div>
+                  <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" style={{ display: 'block', marginLeft: 22, marginTop: -2 }}>
+                    <path d="M2 1 L16 1 L5 11z" fill="#FFFFFF" stroke="#3b2416" strokeWidth="2.2" strokeLinejoin="round" />
+                    <path d="M1 0 H17" stroke="#FFFFFF" strokeWidth="3" />
+                  </svg>
+                </div>
+              )}
+              {party && (
+                <p className="absolute left-0 right-0 text-center bounce-in pointer-events-none" style={{ top: '24%', zIndex: 11 }}>
+                  <span className="inline-block rounded-full px-4 py-1.5 font-extrabold text-white" style={{ background: '#DB2777', border: '2.5px solid #3b2416', fontSize: 18 }}>Everyone is welcome!</span>
+                </p>
+              )}
+              {burstLayer}
+            </div>
+
+            {/* what Kailia could say */}
+            {moment && !party && (
+              <div className="mt-3 lg:mt-0 lg:col-start-2 space-y-2" data-choices>
+                {order.map((o, i) => {
+                  const glow = hintOn && o.kind;
+                  const isPicked = picked === o.t;
+                  return (
+                    <div key={`${moment.id}-${o.t}`} className="relative float-up-in" style={{ animationDelay: `${i * 110}ms` }}>
+                      <button data-kind={o.kind ? 'kind' : 'oops'} data-opt={i} onClick={() => choose(o, i)} disabled={!!picked && !isPicked}
+                        className={`w-full text-left rounded-[22px] pl-4 pr-16 py-3 transition-transform active:scale-[0.97] ${glow ? 'hint-glow' : ''} ${readingAt === i ? 'tp-reading' : ''} ${isPicked ? 'kp-jelly' : ''}`}
+                        style={{
+                          minHeight: Math.max(58, Math.min(80, fit.look.minTap)),
+                          background: isPicked ? 'linear-gradient(180deg, #FEF9C3, #FDE68A)' : glow ? 'linear-gradient(180deg, #FFFDF0, #FFF3C4)' : 'linear-gradient(180deg, #FFFFFF, #FDF2F8)',
+                          border: '3px solid #3b2416',
+                          boxShadow: glow ? '0 5px 0 rgba(59,36,22,0.22), 0 0 0 4px #FDE047, 0 0 20px rgba(253,224,71,0.9)' : '0 5px 0 rgba(59,36,22,0.22)',
+                          opacity: picked && !isPicked ? 0.45 : 1,
+                        }}>
+                        <span className="block font-extrabold text-purple-950 leading-snug" style={{ fontSize: 17 }}>&ldquo;{o.t}&rdquo;</span>
+                      </button>
+                      {/* hear just this one */}
+                      <button aria-label="Hear it" data-hear={i} onClick={() => { hushOwn(OWNER); setReadingAt(i); say(o.t, { owner: OWNER, onDone: () => setReadingAt(-1) }); }}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full inline-flex items-center justify-center"
+                        style={{ background: '#FCE7F3', border: '2.5px solid #3b2416' }}>
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                          <path d="M4 9 H8 L13 5 V19 L8 15 H4z" fill="#DB2777" stroke="#3b2416" strokeWidth="1.6" strokeLinejoin="round" />
+                          <path d="M16 9 Q18.5 12 16 15 M18.5 6.5 Q23 12 18.5 17.5" fill="none" stroke="#3b2416" strokeWidth="1.8" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex items-center gap-3 mt-3 rounded-2xl p-2.5 lg:col-start-2"
+              style={{ background: 'rgba(255,255,255,0.1)', border: '1.5px solid rgba(255,255,255,0.2)' }}>
+              <PandaSprite size={46} expression={noelMood} style={{ flexShrink: 0 }} />
+              {/* this game speaks for itself, so the bubble is data-guide (not data-read-aloud); a tap hears it again */}
+              <button data-guide onClick={() => { if (moment && !picked && noelLine === moment.ask) speakAsk(moment, order); else say(noelLine, { owner: OWNER }); }}
+                className="rounded-2xl px-3 py-2 text-left text-lg font-bold text-gray-900 bg-white relative">
+                <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0"
+                  style={{ borderTop: '7px solid transparent', borderBottom: '7px solid transparent', borderRight: '9px solid white' }} />
+                {noelLine}
+              </button>
+            </div>
+            <p className="text-center text-[11px] text-pink-100 mt-2 lg:col-start-2" style={{ opacity: 0.8 }}>
+              Grown-ups: try acting the kind words out together, with real cups and plates!
+            </p>
+          </div>
+        )}
+      </div>
+
+      {phase === 'levelDone' && (
+        <div className="fixed inset-0 z-50 overflow-y-auto">
+          <GameFinish
+            title={`Level ${level} complete!`}
+            theme={{ bg: 'linear-gradient(135deg, #9d174d, #581c87)', accent: '#F9A8D4', accent2: '#DB2777' }}
+            pet={pet}
+            trophy={<span className="inline-block" style={{ filter: 'drop-shadow(0 0 18px rgba(255,241,184,0.7))' }}><Things ids={theme.treats.slice(0, 2)} size={72} /></span>}
+            message={<>The {theme.title} was a big success. Kind words made {moments.length} friends feel welcome!</>}
+            earned={earned}
+            actions={<>
+              <PlayButton theme={GOLD} onClick={() => { setLevel(levelAfter('tea-party', level)); setPhase('intro'); }}>Next party <GoArrow /></PlayButton>
+              <SoftButton href="/play">Back to the map</SoftButton>
+            </>}
+          />
+        </div>
+      )}
+    </main>
+  );
+}
