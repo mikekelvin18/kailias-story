@@ -381,40 +381,19 @@ function Balloons({ colors }: { colors: string[] }) {
   );
 }
 
-/** A number that counts up to `to` over `ms`, starting from `from` × to, after `delay` ms. */
-function useCountUp(to: number, ms: number, from = 0, delay = 0) {
-  const start = Math.max(1, Math.round(to * from));
-  const [n, setN] = useState(ms > 0 ? Math.min(to, start) : to);
-  useEffect(() => {
-    if (ms <= 0) return;
-    let raf = 0;
-    const t0 = performance.now() + delay;
-    const step = (now: number) => {
-      const k = Math.min(1, Math.max(0, (now - t0) / ms));
-      setN(Math.round(start + (to - start) * (1 - (1 - k) * (1 - k))));
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [to, ms, start, delay]);
-  return ms > 0 ? n : to;
-}
-
-/** Starlight earned: little stars fly in and the number counts up with a pop. */
+/** Starlight earned: little stars fly in and the counter pops when they land.
+ *  Round 15 QA: the number used to count up, so the page text, the pill and
+ *  the map header read three different numbers at one moment (+14 / +9 /
+ *  +16). The game works the award out once and passes it here; this badge
+ *  shows exactly that number from the first frame and never changes it. */
 function StarCounter({ earned, accent }: { earned: number; accent: string }) {
   const reduced = useReducedMotion();
-  // The real number shows from the first frame (a quick look or a
-  // screenshot never catches "+0"); the counter pops when the flying stars land.
   const [pops, setPops] = useState(0);
   useEffect(() => {
     if (reduced) return;
     const t = setTimeout(() => setPops(p => p + 1), 1000);
     return () => clearTimeout(t);
   }, [earned, reduced]);
-  // Round 13: the number counts up while the stars fly in (from a little
-  // under half, so a quick look never catches "+0"), landing on the total
-  // as the counter pops
-  const shown = useCountUp(earned, reduced ? 0 : 900, 0.4, 250);
   return (
     <div className="relative inline-flex items-center justify-center mt-2" style={{ height: 64 }}>
       {!reduced && Array.from({ length: 6 }, (_, i) => (
@@ -425,8 +404,8 @@ function StarCounter({ earned, accent }: { earned: number; accent: string }) {
           <StarIcon size={26} />
         </span>
       ))}
-      <span key={pops} className="gf-counter" data-star-count={shown} style={{ ['--gf-accent' as string]: accent } as CSSProperties}>
-        <StarIcon size={30} /> <span className="tabular-nums">+{shown}</span> <span className="text-base font-extrabold opacity-80">starlight</span>
+      <span key={pops} className="gf-counter" data-star-count={earned} style={{ ['--gf-accent' as string]: accent } as CSSProperties}>
+        <StarIcon size={30} /> <span className="tabular-nums">+{earned}</span> <span className="text-base font-extrabold opacity-80">starlight</span>
       </span>
     </div>
   );
