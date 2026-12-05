@@ -97,6 +97,9 @@ const BACKDROPS: Record<string, string> = {
   'sky-mail': '/art/backdrops/owl-tower.webp',
   'moonlight-match': '/art/backdrops/owl-tower.webp',
   'potion-sort': '/art/backdrops/owl-tower.webp',
+  // bonus realms (Kelvin's paintings, 2026-12-05)
+  'cargo-count': '/art/backdrops/space-outpost.webp',
+  'reef-explorer': '/art/backdrops/coral-reef.webp',
 };
 const BACKDROP_LOOK = {
   story: { filter: 'blur(1.5px) saturate(0.78) brightness(0.92)', veil: 'linear-gradient(180deg, rgba(8,12,34,0) 55%, rgba(8,12,34,0.62) 100%), radial-gradient(120% 62% at 50% 46%, rgba(8,12,34,0.66) 0%, rgba(8,12,34,0.5) 55%, rgba(8,12,34,0.26) 100%)' },
