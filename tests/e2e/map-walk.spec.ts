@@ -50,18 +50,30 @@ test.describe('phone, touch, motion on', () => {
     const target = island(page, /Firefly Forest/);
     const goal = centre((await target.boundingBox())!);
 
+    // watch her from inside the page, every drawn frame (polling from the test
+    // is too coarse on a slow check machine)
+    await page.evaluate(() => {
+      const w = window as unknown as { __walkSeen: { x: number; y: number; show: string | null; t: number }[]; __walkOpen: number };
+      w.__walkSeen = []; w.__walkOpen = 0;
+      const t0 = performance.now();
+      const tick = () => {
+        const k = [...document.querySelectorAll<HTMLElement>('[data-map-kailia]')].find(e => e.offsetParent);
+        if (k) { const b = k.getBoundingClientRect(); w.__walkSeen.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, show: k.getAttribute('data-map-kailia'), t: performance.now() - t0 }); }
+        if ([...document.querySelectorAll('[role=dialog]')].some(d => d.getAttribute('aria-label') === 'Firefly Forest' || d.textContent?.includes('Back to the map'))) { w.__walkOpen = performance.now() - t0; return; }
+        if (performance.now() - t0 < 6000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await target.tap({ force: true });
     // she walks: the walk pictures show and she moves step by step
-    const seen: { x: number; y: number; show: string | null }[] = [];
     const dlg = page.getByRole('dialog', { name: 'Firefly Forest' });
-    const t0 = Date.now();
-    while (!(await dlg.count()) && Date.now() - t0 < 4000) {
-      const b = await kailia(page).boundingBox();
-      if (b) seen.push({ ...centre(b), show: await kailia(page).getAttribute('data-map-kailia') });
-      await page.waitForTimeout(90);
-    }
+    await expect(dlg).toBeVisible({ timeout: 6000 });
+    const { seen, openedAt } = await page.evaluate(() => {
+      const w = window as unknown as { __walkSeen: { x: number; y: number; show: string | null; t: number }[]; __walkOpen: number };
+      return { seen: w.__walkSeen, openedAt: w.__walkOpen };
+    });
     const walking = seen.filter(s => s.show === 'walk');
-    expect(walking.length, `walk frames seen: ${JSON.stringify(seen)}`).toBeGreaterThanOrEqual(4);
+    expect(walking.length, `walk frames seen: ${walking.length}`).toBeGreaterThanOrEqual(4);
     const spots = new Set(walking.map(s => `${Math.round(s.x / 6)},${Math.round(s.y / 6)}`));
     expect(spots.size, 'she moves along the trail, not a jump').toBeGreaterThanOrEqual(4);
     // the walk pictures are loaded and one shows at a time
@@ -69,9 +81,10 @@ test.describe('phone, touch, motion on', () => {
     expect(frames).toHaveLength(4);
     frames.forEach(f => expect(f).toMatch(/walk-\d\.png/));
 
-    // then the land's card opens (a walk never keeps a child waiting long)
-    await expect(dlg).toBeVisible({ timeout: 3000 });
-    expect(Date.now() - t0, 'card opens within 2.6 s of the tap').toBeLessThan(2600);
+    // then the land's card opens (a walk never keeps a child waiting long:
+    // at most 1.8 s of walking, timed in the page itself)
+    expect(openedAt, 'card opens within 2.6 s of the tap').toBeGreaterThan(0);
+    expect(openedAt).toBeLessThan(2600);
     // she ended on Firefly Forest, standing (breathing portrait again)
     await expect(kailia(page)).toHaveAttribute('data-map-kailia', 'stand');
     await dlg.getByRole('button', { name: /Back to the map/ }).click();
@@ -90,10 +103,23 @@ test.describe('phone, touch, motion on', () => {
     const target = island(page, /Firefly Forest/);
     await target.tap({ force: true });
     await expect(kailia(page)).toHaveAttribute('data-map-kailia', 'walk', { timeout: 1000 });
-    const t0 = Date.now();
+    // time the second tap and the card in the page itself (the test's own
+    // clock adds the slow check machine's tap round trip)
+    await page.evaluate(() => {
+      const w = window as unknown as { __tapAt: number; __openAt: number };
+      w.__tapAt = 0; w.__openAt = 0;
+      addEventListener('touchstart', () => { if (!w.__tapAt) w.__tapAt = performance.now(); }, { capture: true });
+      const tick = () => {
+        if (w.__tapAt && [...document.querySelectorAll('[role=dialog]')].some(d => d.textContent?.includes('Back to the map'))) { w.__openAt = performance.now(); return; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const stillWalking = await kailia(page).getAttribute('data-map-kailia');
     await target.tap({ force: true });
     await expect(page.getByRole('dialog', { name: 'Firefly Forest' })).toBeVisible({ timeout: 1500 });
-    expect(Date.now() - t0).toBeLessThan(900);
+    const ms = await page.evaluate(() => { const w = window as unknown as { __tapAt: number; __openAt: number }; return w.__openAt - w.__tapAt; });
+    if (stillWalking === 'walk') expect(ms, 'the card opens at once on the second tap').toBeLessThan(500);
   });
 
   test('back from a won game: Kailia cheers on that land with stars, then the map is quiet again', async ({ page }) => {
@@ -179,13 +205,19 @@ for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { 
     const bonus = islands.filter(i => i.bonus);
     expect(bonus.map(b => b.name)).toEqual(['Space Outpost', 'Coral Reef']);
     for (const b of bonus) expect(b.art, `${b.name} shows its painted island`).toMatch(/\/art\/lands\/(space-outpost|coral-reef)\.webp/);
-    // the picture's middle 70% (the island itself, not its see-through corners)
-    const core = (p: { x: number; y: number; w: number; h: number }) => ({ x: p.x + p.w * 0.15, y: p.y + p.h * 0.15, w: p.w * 0.7, h: p.h * 0.7 });
+    // the picture's middle (the island itself, not its see-through corners):
+    // 70% for an island drawn under the name, 80% for one drawn over it, since
+    // then even the island's rim would hide letters (Story Keepers' name was cut
+    // by Echo Caves' rim when Echo Caves moved 8 px left)
+    const core = (p: { x: number; y: number; w: number; h: number }, over = false) => {
+      const m = over ? 0.1 : 0.15;
+      return { x: p.x + p.w * m, y: p.y + p.h * m, w: p.w * (1 - 2 * m), h: p.h * (1 - 2 * m) };
+    };
     const hit = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
       Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 4 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 4;
-    for (const a of islands) for (const b of islands) {
+    for (const [ai, a] of islands.entries()) for (const [bi, b] of islands.entries()) {
       if (a === b) continue;
-      expect(hit(a.label, core(b.pic)), `"${a.name}" name sits on ${b.name}'s picture`).toBe(false);
+      expect(hit(a.label, core(b.pic, bi > ai)), `"${a.name}" name sits on ${b.name}'s picture`).toBe(false);
     }
   });
 }

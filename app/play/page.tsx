@@ -482,7 +482,7 @@ export default function AdventureMap() {
           }
 
           return (
-            <button key={land.id} onClick={handleClick} data-island {...(isBonus ? { 'data-bonus': '' } : {})}
+            <button key={land.id} onClick={handleClick} data-island data-land={land.id} {...(isBonus ? { 'data-bonus': '' } : {})}
               className={`absolute text-center ${shakeId === land.id ? 'shake' : ''}`}
               style={{ left: `calc(50% + (${(gx(land) / VBW) * 100}% - 50%) * var(--kp-map-s, 1))`, top: `calc(50% + (${(gy(land) / VBH) * 100}% - 50%) * var(--kp-map-sy, 1) + var(--kp-map-dy, 0px))`, transform: 'translate(-50%, -50%)', width: '25%' }}>
               {/* Bonus lands get a spinning portal ring — dim while

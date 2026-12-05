@@ -1309,6 +1309,12 @@ html:has([data-play-field]), html:has([data-play-field]) body { overscroll-behav
   /* the two bonus realms sit beside Owl's Tower: a little smaller, so their
      painted islands and names never cover it */
   [data-map-main] [data-island][data-bonus] { width: 11% !important; }
+  /* eight lands on a short screen: spread the tight spots apart a little so no
+     name sits on another land's picture (checked in tests/e2e/map-walk.spec.ts) */
+  [data-map-main] [data-island][data-land="space-outpost"] { translate: 0 -11px; }
+  [data-map-main] [data-island][data-land="coral-reef"] { translate: 0 9px; }
+  [data-map-main] [data-island][data-land="echo-caves"] { translate: -2px 0; }
+  [data-map-main] [data-island][data-land="owls-tower"] { translate: 10px 0; }
   /* the island picture follows that width (its phone/tablet sizes are for the tall map) */
   [data-map-main] [data-island] > span.relative.inline-block { width: 92% !important; }
   [data-map-main] [data-island] > span.relative.block { font-size: 10px; }
