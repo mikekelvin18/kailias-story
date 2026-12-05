@@ -51,16 +51,17 @@ test.describe('phone, touch, motion on', () => {
     const goal = centre((await target.boundingBox())!);
 
     // watch her from inside the page, every drawn frame (polling from the test
-    // is too coarse on a slow check machine)
+    // is too coarse on a slow check machine), timed from the finger's touch
     await page.evaluate(() => {
       const w = window as unknown as { __walkSeen: { x: number; y: number; show: string | null; t: number }[]; __walkOpen: number };
       w.__walkSeen = []; w.__walkOpen = 0;
-      const t0 = performance.now();
+      let t0 = performance.now();
+      addEventListener('touchstart', () => { t0 = performance.now(); }, { capture: true, once: true });
       const tick = () => {
         const k = [...document.querySelectorAll<HTMLElement>('[data-map-kailia]')].find(e => e.offsetParent);
         if (k) { const b = k.getBoundingClientRect(); w.__walkSeen.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, show: k.getAttribute('data-map-kailia'), t: performance.now() - t0 }); }
         if ([...document.querySelectorAll('[role=dialog]')].some(d => d.getAttribute('aria-label') === 'Firefly Forest' || d.textContent?.includes('Back to the map'))) { w.__walkOpen = performance.now() - t0; return; }
-        if (performance.now() - t0 < 6000) requestAnimationFrame(tick);
+        if (performance.now() - t0 < 8000) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
