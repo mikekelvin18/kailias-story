@@ -482,14 +482,16 @@ export default function AdventureMap() {
           }
 
           return (
-            <button key={land.id} onClick={handleClick} data-island
+            <button key={land.id} onClick={handleClick} data-island {...(isBonus ? { 'data-bonus': '' } : {})}
               className={`absolute text-center ${shakeId === land.id ? 'shake' : ''}`}
               style={{ left: `calc(50% + (${(gx(land) / VBW) * 100}% - 50%) * var(--kp-map-s, 1))`, top: `calc(50% + (${(gy(land) / VBH) * 100}% - 50%) * var(--kp-map-sy, 1) + var(--kp-map-dy, 0px))`, transform: 'translate(-50%, -50%)', width: '25%' }}>
               {/* Bonus lands get a spinning portal ring — dim while
                   forming, vivid once unlocked — instead of the plain
                   circle every main land uses, so finishing the adventure
                   is rewarded with something that actually feels new. */}
-              {isBonus && (
+              {/* (an open realm with a painted island needs no ring: under the
+                  island it read as a smudge) */}
+              {isBonus && !(land.art && unlocked) && (
                 <span className={`absolute left-1/2 top-1/2 rounded-full portal-ring ${unlocked ? 'portal-pulse' : ''}`}
                   style={{
                     width: '4.6rem', height: '4.6rem',
@@ -505,14 +507,20 @@ export default function AdventureMap() {
                 // Kelvin's painted island for this land, floating gently.
                 // Locked lands show the island faded with a small lock, so
                 // kids can already see where they're heading.
-                <span className={`relative inline-block w-20 sm:w-28 lg:w-32 transition-transform hover:scale-110`}>
+                // (the two bonus realms are a size smaller: on the wide map they
+                // stand one above the other beside Owl's Tower)
+                <span className={`relative inline-block ${isBonus ? 'w-20 lg:w-24' : 'w-20 sm:w-28 lg:w-32'} transition-transform hover:scale-110`}>
                   {unlocked && isCurrent && !complete && (
                     <span aria-hidden="true" className="absolute left-1/2 top-1/2 rounded-full pulse"
                       style={{ width: '82%', height: '72%', transform: 'translate(-50%, -45%)', background: `radial-gradient(circle, ${land.glow}66, transparent 70%)` }} />
                   )}
                   <LiveArt src={land.art} alt={land.name} size="100%" kind="land" pokeable={false}
-                    style={{ filter: unlocked ? (complete ? 'drop-shadow(0 0 6px #FBBF24)' : 'none') : 'grayscale(0.85) opacity(0.6)' }} />
-                  {!unlocked && (
+                    style={{ filter: unlocked ? (complete && !isBonus ? 'drop-shadow(0 0 6px #FBBF24)' : 'none') : isBonus ? 'grayscale(0.5) blur(1.5px) opacity(0.6)' : 'grayscale(0.85) opacity(0.6)' }} />
+                  {/* a bonus realm still forming is a misty tease with a sparkle, not a lock */}
+                  {!unlocked && isBonus && (
+                    <span aria-hidden="true" className="absolute left-1/2 top-1/2 sparkle" style={{ transform: 'translate(-50%, -50%)' }}><Sparkle size={30} color="#FDE68A" /></span>
+                  )}
+                  {!unlocked && !isBonus && (
                     <span className="absolute left-1/2 top-1/2 flex items-center justify-center rounded-full w-8 h-8 sm:w-10 sm:h-10 text-base sm:text-xl"
                       style={{ transform: 'translate(-50%, -50%)', background: 'rgba(255,255,255,0.85)', border: '2px solid rgba(100,116,139,0.5)' }} aria-label="Locked"><LockIcon size={20} /></span>
                   )}

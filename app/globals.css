@@ -1306,6 +1306,9 @@ html:has([data-play-field]), html:has([data-play-field]) body { overscroll-behav
   /* smaller islands, so the first and last land stay inside the frame */
   [data-map-main] { --kp-map-s: 0.9; --kp-map-sy: 0.78; --kp-map-dy: 6px; }
   [data-map-main] [data-island] { width: 17% !important; }
+  /* the two bonus realms sit beside Owl's Tower: a little smaller, so their
+     painted islands and names never cover it */
+  [data-map-main] [data-island][data-bonus] { width: 11% !important; }
   /* the island picture follows that width (its phone/tablet sizes are for the tall map) */
   [data-map-main] [data-island] > span.relative.inline-block { width: 92% !important; }
   [data-map-main] [data-island] > span.relative.block { font-size: 10px; }

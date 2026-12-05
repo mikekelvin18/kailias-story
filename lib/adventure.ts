@@ -157,13 +157,14 @@ export const LANDS: Land[] = [
 export const BONUS_LANDS: Land[] = [
   {
     id: 'space-outpost',
+    art: '/art/lands/space-outpost.webp', // Kelvin's painted island (2026-12-05)
     name: 'Space Outpost',
     domain: 'math',
     emoji: '🚀',
     icon: 'rocket',
     color: '#4338CA', glow: '#A5B4FC', sky: '#EEF2FF',
     x: 172, y: 700,
-    dx: 1095, dy: 150,
+    dx: 1108, dy: 118,
     tagline: 'Counting cargo among the stars',
     noelIntro: "A new portal made of starlight! The space crew needs help counting cargo before the next launch — ready, astronaut?",
     quests: [
@@ -172,13 +173,14 @@ export const BONUS_LANDS: Land[] = [
   },
   {
     id: 'coral-reef',
+    art: '/art/lands/coral-reef.webp', // Kelvin's painted island (2026-12-05)
     name: 'Coral Reef',
     domain: 'sensory',
     emoji: '🐠',
     icon: 'fish',
     color: '#0E7490', glow: '#67E8F9', sky: '#ECFEFF',
     x: 292, y: 700,
-    dx: 1095, dy: 330,
+    dx: 1108, dy: 340,
     tagline: 'Colors, textures, and curious creatures',
     noelIntro: "Bubbles everywhere! A whole reef of colors and textures is waiting to be explored — can you help Kailia match what she finds?",
     quests: [

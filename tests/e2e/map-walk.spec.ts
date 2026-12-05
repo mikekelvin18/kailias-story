@@ -158,3 +158,34 @@ test('a real win: finish Firefly Trails from the map, and Kailia cheers on Firef
   const land = centre((await island(page, /Firefly Forest/).boundingBox())!);
   expect(Math.hypot(k.x - land.x, k.y - land.y), 'she cheers on Firefly Forest').toBeLessThan(80);
 });
+
+// Space Outpost and Coral Reef are Kelvin's painted islands (2026-12-05), and
+// on every screen shape no land's name sits on another land's picture (the
+// first sideways try put the Coral Reef island over "Space Outpost").
+for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1919, height: 950 }]) {
+  test(`painted bonus islands, and no land name under another land's picture (${size.width}×${size.height})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, '/go/map?all=1');
+    await page.waitForTimeout(800);
+    await clearPopups(page);
+    const islands = await page.locator('[data-island]').evaluateAll(els => els.filter(e => (e as HTMLElement).offsetParent).map(e => {
+      const pic = e.querySelector(':scope > span.inline-block, :scope > span.inline-flex')!.getBoundingClientRect();
+      const labelEl = [...e.querySelectorAll(':scope > span.block')].find(s => (s as HTMLElement).innerText.trim().length > 2)!;
+      const label = labelEl.getBoundingClientRect();
+      const img = e.querySelector('img');
+      return { name: (labelEl as HTMLElement).innerText.trim(), bonus: e.hasAttribute('data-bonus'), art: img?.getAttribute('src') ?? '',
+        pic: { x: pic.x, y: pic.y, w: pic.width, h: pic.height }, label: { x: label.x, y: label.y, w: label.width, h: label.height } };
+    }));
+    const bonus = islands.filter(i => i.bonus);
+    expect(bonus.map(b => b.name)).toEqual(['Space Outpost', 'Coral Reef']);
+    for (const b of bonus) expect(b.art, `${b.name} shows its painted island`).toMatch(/\/art\/lands\/(space-outpost|coral-reef)\.webp/);
+    // the picture's middle 70% (the island itself, not its see-through corners)
+    const core = (p: { x: number; y: number; w: number; h: number }) => ({ x: p.x + p.w * 0.15, y: p.y + p.h * 0.15, w: p.w * 0.7, h: p.h * 0.7 });
+    const hit = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
+      Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 4 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 4;
+    for (const a of islands) for (const b of islands) {
+      if (a === b) continue;
+      expect(hit(a.label, core(b.pic)), `"${a.name}" name sits on ${b.name}'s picture`).toBe(false);
+    }
+  });
+}
