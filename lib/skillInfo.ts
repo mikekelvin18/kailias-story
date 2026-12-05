@@ -100,6 +100,11 @@ export const SKILL_INFO: Record<string, SkillNote> = {
     builds: 'Predicting what sensibly happens next in a story — the root of narrative and social understanding. Read the pages aloud together!',
     notices: 'How often the sensible continuation is chosen over the silly one.',
   },
+  'tea-party': {
+    skills: ['🗣️ Kind words', '🤝 Friendship skills'],
+    builds: 'Choosing what to say with friends: hello and bye-bye, please and thank you, sharing, saying sorry, comforting, taking turns, including others, and later kind honesty and working out disagreements. Acting it out together at real snack times makes it stick!',
+    notices: 'How often the kind words are picked first, and which kinds of moments (sharing, sorry, turns…) need a little help.',
+  },
   'hidden-friends': {
     skills: ['🧠 Visual search', '🌈 Discrimination'],
     builds: 'Scanning a busy scene systematically and telling look-alikes apart.',

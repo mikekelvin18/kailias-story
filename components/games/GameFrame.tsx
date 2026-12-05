@@ -89,6 +89,7 @@ const BACKDROPS: Record<string, string> = {
   'trail-walk': '/art/backdrops/signpost-meadow.webp',
   // Village of the Story Keepers (communication)
   'story-sparks': '/art/backdrops/story-village.webp',
+  'tea-party': '/art/backdrops/story-village.webp',
   // Echo Caves (sensory)
   'sensory': '/art/backdrops/echo-caves.webp',
   'echo-song': '/art/backdrops/echo-caves.webp',

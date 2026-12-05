@@ -105,6 +105,7 @@ export const LANDS: Land[] = [
     noelIntro: "The Story Keepers mixed up all their tales! Put Kailia's adventure back in order and the village doors will open!",
     quests: [
       { href: '/play/story-sparks', icon: 'teddy', emoji: '✨', title: 'Story Sparks', desc: 'The storybooks lost their pages! Choose what really happens next and bring each tale back to life!' },
+      { href: '/play/tea-party', icon: 'cake', emoji: '🫖', title: "Kailia's Tea Party", desc: 'Forest friends are coming to the party! Help Kailia choose kind words, and every friend joins the table.' },
     ],
   },
   {

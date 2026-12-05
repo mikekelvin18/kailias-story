@@ -27,6 +27,7 @@ import {
   SNACK_MORE_FROM_MONTHS, type SkyMath,
 } from './gameCurves';
 import { famPool, shareTwist, shareWindow } from './dragonBridgePlan';
+import { teaDemand } from './teaParty';
 
 /** Same cut-offs as difficultyTier() in lib/difficulty.ts. */
 export function tierForMonths(m: number): DifficultyTier {
@@ -146,6 +147,9 @@ export const FIT_GAMES: FitGame[] = [
     // picking the sensible next picture over a silly one (about 3½); there
     // is no harder version yet, so it tops out early
     demand: () => 42 },
+  { id: 'tea-party', title: "Kailia's Tea Party", area: 'communication', skill: 'kind words: please, sorry, sharing, turns', leveled: true,
+    // the oldest manners moment the level holds (lib/teaParty.ts)
+    demand: L => teaDemand(L) },
   // Echo Caves — senses
   { id: 'sense-explorer', title: 'Sense Explorer', area: null, skill: 'spotting the one that is different', leveled: true, paced: true, demand: paced },
   { id: 'echo-song', title: 'Echo Song', area: 'processing', skill: 'remembering a song of notes', leveled: true,

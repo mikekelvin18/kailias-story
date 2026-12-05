@@ -71,7 +71,7 @@ export const TALK_WORDS: TalkWord[] = [
 ];
 
 /** Where Kailia stops to let the child talk. */
-export type TalkPlace = 'story' | 'story-sparks' | 'trail-walk' | 'echo-song';
+export type TalkPlace = 'story' | 'story-sparks' | 'trail-walk' | 'echo-song' | 'tea-party';
 
 // Each place leans on the words that live there, plus its own "what
 // happens next?" and "tell it back" invitations for the older bands.
@@ -80,18 +80,22 @@ const PLACE_WORDS: Record<TalkPlace, string[]> = {
   'story-sparks': ['dragon', 'frog', 'panda'],
   'trail-walk': ['owl', 'bee', 'firefly'],
   'echo-song': ['bee', 'frog', 'owl'],
+  'tea-party': ['frog', 'bee', 'panda'],
 };
 const PLACE_NEXT: Record<TalkPlace, string[]> = {
   story: ['What do you think we will find on the map?', 'Which land do you want to visit first? Why?'],
   'story-sparks': ['What do you think happens next in the story?', 'What do you think Noel will do?'],
   'trail-walk': ['Where do you think the trail goes next?', 'Who do you think we will meet on the trail?'],
   'echo-song': ['Can you sing the song back to me?', 'What does this song sound like to you?'],
+  // (Kailia already has her own recordings of these: lib/voice.ts plays only her clips)
+  'tea-party': ['What would they say next?', 'How do you feel right now?'],
 };
 const PLACE_TELL: Record<TalkPlace, string[]> = {
   story: ['Can you tell me our story so far, in your own words?', 'How do you feel about going on an adventure?'],
   'story-sparks': ['Can you tell me this story so far, in your own words?', 'How do you think everyone in the story feels right now?'],
   'trail-walk': ['Can you tell me what happened on the trail so far?', 'How would you feel if you met a wild animal on the trail?'],
   'echo-song': ['Can you tell me what the echo song was like?', 'How does this song make you feel? Happy? Sleepy?'],
+  'tea-party': ['How do you think everyone in the story feels right now?', 'Can you tell me this story so far, in your own words?'],
 };
 
 export interface TalkPrompt {
@@ -170,7 +174,7 @@ export function loadTalkNotes(): TalkNote[] {
 }
 
 const PLACE_NAME: Record<TalkPlace, string> = {
-  story: 'the story', 'story-sparks': 'Story Sparks', 'trail-walk': "Kailia's Trail", 'echo-song': 'Echo Song',
+  story: 'the story', 'story-sparks': 'Story Sparks', 'trail-walk': "Kailia's Trail", 'echo-song': 'Echo Song', 'tea-party': "Kailia's Tea Party",
 };
 
 /** Plain, gentle sentences for the parent pages, never a score. */
