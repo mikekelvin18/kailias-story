@@ -1315,6 +1315,9 @@ html:has([data-play-field]), html:has([data-play-field]) body { overscroll-behav
   [data-map-main] [data-island][data-land="coral-reef"] { translate: 0 9px; }
   [data-map-main] [data-island][data-land="echo-caves"] { translate: -2px 0; }
   [data-map-main] [data-island][data-land="owls-tower"] { translate: 10px 0; }
+  /* the top-row lands' names sit at mid-height, beside the bottom-row islands:
+     draw the top row over them so a neighbour's rim never cuts a name */
+  [data-map-main] [data-island]:is([data-land="dragons-cave"], [data-land="story-keepers"], [data-land="owls-tower"]) { z-index: 1; }
   /* the island picture follows that width (its phone/tablet sizes are for the tall map) */
   [data-map-main] [data-island] > span.relative.inline-block { width: 92% !important; }
   [data-map-main] [data-island] > span.relative.block { font-size: 10px; }

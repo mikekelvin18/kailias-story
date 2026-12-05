@@ -431,12 +431,17 @@ export default function AdventureMap() {
         </svg>
 
         {/* Scenery */}
-        {DECOR.map((d, i) => (
+        {DECOR.map((d, i) => {
+          // on the tall map the two pines stood on the bonus realms' names:
+          // there they grow in the bottom corners instead
+          const pine = mode === 'portrait' && d.C === PineTree ? (d.x < 50 ? { x: 3, y: 92 } : { x: 92, y: 93 }) : null;
+          return (
           <span key={i} className={d.still ? 'absolute float' : 'absolute'}
-            style={{ left: `${d.x}%`, top: `${d.y}%`, opacity: d.still ? 0.85 : 1, animationDelay: `${i * 0.5}s`, pointerEvents: 'none' }}>
+            style={{ left: `${pine?.x ?? d.x}%`, top: `${pine?.y ?? d.y}%`, opacity: d.still ? 0.85 : 1, animationDelay: `${i * 0.5}s`, pointerEvents: 'none' }}>
             <d.C size={d.s} />
           </span>
-        ))}
+          );
+        })}
 
         {/* Kailia's house: the way into her home and garden */}
         {(() => {

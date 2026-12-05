@@ -179,7 +179,7 @@ export const BONUS_LANDS: Land[] = [
     emoji: '🐠',
     icon: 'fish',
     color: '#0E7490', glow: '#67E8F9', sky: '#ECFEFF',
-    x: 300, y: 700,
+    x: 306, y: 700,
     dx: 1108, dy: 340,
     tagline: 'Colors, textures, and curious creatures',
     noelIntro: "Bubbles everywhere! A whole reef of colors and textures is waiting to be explored — can you help Kailia match what she finds?",

@@ -200,25 +200,49 @@ for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { 
       const labelEl = [...e.querySelectorAll(':scope > span.block')].find(s => (s as HTMLElement).innerText.trim().length > 2)!;
       const label = labelEl.getBoundingClientRect();
       const img = e.querySelector('img');
-      return { name: (labelEl as HTMLElement).innerText.trim(), bonus: e.hasAttribute('data-bonus'), art: img?.getAttribute('src') ?? '',
+      return { name: (labelEl as HTMLElement).innerText.trim(), z: parseInt(getComputedStyle(e).zIndex) || 0, bonus: e.hasAttribute('data-bonus'), art: img?.getAttribute('src') ?? '',
         pic: { x: pic.x, y: pic.y, w: pic.width, h: pic.height }, label: { x: label.x, y: label.y, w: label.width, h: label.height } };
     }));
     const bonus = islands.filter(i => i.bonus);
     expect(bonus.map(b => b.name)).toEqual(['Space Outpost', 'Coral Reef']);
     for (const b of bonus) expect(b.art, `${b.name} shows its painted island`).toMatch(/\/art\/lands\/(space-outpost|coral-reef)\.webp/);
     // the picture's middle (the island itself, not its see-through corners):
-    // 70% for an island drawn under the name, 80% for one drawn over it, since
+    // 70% for an island drawn under the name, 88% for one drawn over it, since
     // then even the island's rim would hide letters (Story Keepers' name was cut
-    // by Echo Caves' rim when Echo Caves moved 8 px left)
+    // by Echo Caves' rim on the sideways phone)
     const core = (p: { x: number; y: number; w: number; h: number }, over = false) => {
-      const m = over ? 0.1 : 0.15;
+      const m = over ? 0.06 : 0.15;
       return { x: p.x + p.w * m, y: p.y + p.h * m, w: p.w * (1 - 2 * m), h: p.h * (1 - 2 * m) };
     };
     const hit = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
       Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 4 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 4;
     for (const [ai, a] of islands.entries()) for (const [bi, b] of islands.entries()) {
       if (a === b) continue;
-      expect(hit(a.label, core(b.pic, bi > ai)), `"${a.name}" name sits on ${b.name}'s picture`).toBe(false);
+      const over = b.z > a.z || (b.z === a.z && bi > ai);
+      expect(hit(a.label, core(b.pic, over)), `"${a.name}" name sits on ${b.name}'s picture`).toBe(false);
+    }
+  });
+}
+
+// While the bonus realms are still forming both are called "A new realm…";
+// those two names must not run into each other (they touched on the upright
+// map once the islands stepped right).
+for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1919, height: 950 }]) {
+  test(`no two land names touch, before anything is open (${size.width}×${size.height})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, '/go/map');
+    await page.waitForTimeout(800);
+    await clearPopups(page);
+    const labels = await page.locator('[data-island]').evaluateAll(els => els.filter(e => (e as HTMLElement).offsetParent).map(e => {
+      const l = [...e.querySelectorAll(':scope > span.block')].find(s => (s as HTMLElement).innerText.trim().length > 2)!;
+      const r = l.getBoundingClientRect();
+      return { name: (l as HTMLElement).innerText.trim(), x: r.x, y: r.y, w: r.width, h: r.height };
+    }));
+    expect(labels.filter(l => l.name.startsWith('A new realm'))).toHaveLength(2);
+    for (const [i, a] of labels.entries()) for (const b of labels.slice(i + 1)) {
+      const gapX = Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w);
+      const gapY = Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h);
+      expect(gapX >= 4 || gapY >= 2, `"${a.name}" and "${b.name}" names touch`).toBe(true);
     }
   });
 }
