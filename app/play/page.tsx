@@ -573,8 +573,10 @@ export default function AdventureMap() {
               )}
               {/* mapLabel (a shorter name where needed) + whitespace-nowrap
                   keep this to one line — a long full name wrapping to 2-3
-                  lines was tall enough to overlap the land below it. */}
-              <span className="relative block mt-1 text-sm lg:text-base font-extrabold whitespace-nowrap px-1.5 py-0.5 rounded-lg mx-auto w-fit"
+                  lines was tall enough to overlap the land below it. The two
+                  bonus realms stand side by side, so their names are a size
+                  smaller on a phone and never touch. */}
+              <span className={`relative block mt-1 ${isBonus ? 'text-xs' : 'text-sm'} lg:text-base font-extrabold whitespace-nowrap px-1.5 py-0.5 rounded-lg mx-auto w-fit`}
                 style={{ color: unlocked ? 'white' : 'rgba(255,255,255,0.85)', background: unlocked ? 'rgba(15,23,42,0.62)' : 'rgba(51,65,85,0.55)' }}>
                 {unlocked ? (land.mapLabel ?? land.name) : (isBonus ? 'A new realm…' : (land.mapLabel ?? land.name))}
               </span>
