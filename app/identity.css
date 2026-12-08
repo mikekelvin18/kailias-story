@@ -92,3 +92,9 @@
   font-weight: 900; letter-spacing: -0.01em; line-height: 1;
   color: var(--ks-ink); text-shadow: 0 4px 0 var(--ks-lantern);
 }
+
+/* Boxes that float gently over the sky (front page). Slow, small, calm. */
+@keyframes ks-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.ks-float { animation: ks-float 5s ease-in-out infinite; }
+:root[data-reduced-motion="true"] .ks-float, :root[data-calm="true"] .ks-float { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ks-float { animation: none; } }
