@@ -64,6 +64,15 @@ export default function LandingPage() {
   const phase = useSkyPhase();
   const scene = FRONT_SCENES[phase ?? 'night'];
   const ground = useGroundY(phase);
+  // once the boxes scroll up over the scene, Kailia and Noel step out of view
+  // (no feet peeking out between the boxes)
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 80);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
 
   return (
     <main className="min-h-screen flex flex-col relative text-center" data-sky={phase ?? ''}
@@ -89,7 +98,7 @@ export default function LandingPage() {
           they stay there while the boxes scroll up over the scene. */}
       {ground && (
         <div className="fixed inset-x-0 flex justify-center pointer-events-none" data-front-cast=""
-          style={{ zIndex: 5, top: 0, height: ground.feet }}>
+          style={{ zIndex: 5, top: 0, height: ground.feet, opacity: scrolled ? 0 : 1, transition: 'opacity 0.3s', visibility: scrolled ? 'hidden' : 'visible' }}>
           <div className="pointer-events-auto self-end" data-ground-feet={ground.feet}>
             <NoelHello scale={ground.scale} />
           </div>
