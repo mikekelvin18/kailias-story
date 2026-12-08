@@ -10,6 +10,8 @@ const BANNED: { what: string; re: RegExp }[] = [
   { what: 'all-caps label (uppercase)', re: /\buppercase\b|textTransform:\s*'uppercase'/ },
   { what: 'wide letter-spaced eyebrow (tracking-wide*)', re: /\btracking-wid(e|er|est)\b/ },
   { what: 'stock purple gradient (#667EEA / #764BA2)', re: /#667EEA|#764BA2/i },
+  // Kelvin 2026-12-08: kid-friendly print only, nothing cursive-looking
+  { what: 'serif / italic ("cursive-looking") letters', re: /\bitalic\b|font-serif|Fraunces|fontStyle:\s*'italic'/ },
 ];
 
 function files(dir: string): string[] {

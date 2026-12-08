@@ -220,7 +220,7 @@ export default function SensoryPage() {
         </div>
 
         {/* Disclaimer */}
-        <p className="text-center text-gray-400 text-xs mb-5 italic">
+        <p className="text-center text-gray-400 text-xs mb-5">
           Based on sensory processing theory and developmental science research.
           This is a profile tool, not a clinical diagnosis.
         </p>
