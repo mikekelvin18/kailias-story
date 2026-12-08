@@ -59,7 +59,12 @@ rainbow confetti, gray "label/value" boxes, colored all-caps eyebrows.
 - Headline: Fraunces, sentence case, left-aligned, large. Captions in Lexend.
 - Noel's words: a cream speech bubble with leaf corners and an ink edge (same as in the games).
 - Show the game full-bleed or in a simple ink-edged frame with leaf corners, never a white rounded "phone card" floating on a pastel background.
-- Logo lockup: "Kailia's Story" in Fraunces, cream on night or ink on paper. Never a pill badge.
+- Logo lockup: "Kailia's Story" on ONE line as a bubbly sticker: Fraunces 900, cream letters, fat night-ink outline and a printed ink shadow (`.ks-bubbly`), with a soft lantern glow; letters may bounce in. On light backgrounds: ink letters with a lantern shadow (`.ks-bubbly-ink`). Never stacked word over word, never a pill badge. (Kelvin 2026-12-08: "more bubbly, not one word on top of another".)
 
-## 8. Still owed (to do after Kelvin's OK)
+## 8. Kelvin's notes (2026-12-08)
+- Approved as built: the "Level complete" party and the game screens (Firefly Catch).
+- Front page: keep Kailia and Noel in the forest; the title must be bubbly and on one line (see logo lockup).
+- Parent Zone: too serious on plain paper. Keep the new ink-edged boxes, but keep the soft sky with cloud silhouettes behind them, and a bubbly title. Grown-up pages stay friendly, not formal.
+
+## 9. Still owed (to do after Kelvin's OK)
 Every remaining screen gets the same treatment: sign-up, plan page, results, progress, quests, printables, map pop-ups, each game's on-screen pieces, then the approved screenshots are retaken.
