@@ -113,6 +113,10 @@ const BUDDY_BY_NAME: Record<string, string> = { flick: 'fox', shelly: 'turtle', 
 
 // Every jump link, for the /go list and for the guide in CLAUDE.md.
 export const JUMP_LINKS: { group: string; items: { href: string; label: string }[] }[] = [
+  { group: 'Characters', items: [
+    { href: '/lab/noel-roll', label: 'Noel rolls in like a panda ball (tap Roll again)' },
+    { href: '/lab/noel-roll?from=right', label: 'Noel rolls in from the right' },
+  ]},
   { group: 'Pop-ups on the map', items: [
     { href: '/go/pet-popup', label: 'Daily pet pop-up (new egg)' },
     { href: '/go/pet-popup?pet=baby', label: 'Daily pet pop-up (baby pet)' },
