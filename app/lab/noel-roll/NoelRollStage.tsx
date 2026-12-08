@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import RollingNoel from '@/components/characters/RollingNoel';
+import { rollDistance } from '@/lib/noelRoll';
 
 // the Trail's three painted strips (app/play/trail-walk), in a 300-high scene
 const BANDS = [
@@ -17,11 +18,13 @@ export default function NoelRollStage() {
   const [q, setQ] = useState<URLSearchParams | null>(null);
   const [run, setRun] = useState(0);
   const [from, setFrom] = useState<'left' | 'right'>('left');
+  const [curl, setCurl] = useState(false);
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
       const p = new URLSearchParams(window.location.search);
       setQ(p);
       if (p.get('from') === 'right') setFrom('right');
+      if (p.get('curl') === '1') setCurl(true);
     });
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -45,8 +48,11 @@ export default function NoelRollStage() {
   const held = q.get('t') !== null ? Number(q.get('t')) : undefined;
   const film = q.get('film') === '1';
   const bare = q.get('bg') === 'none';
-  // Noel standing (1.75 balls tall, his picture box 1.2 × that wide) always fits the width
+  // Noel standing (about 1.5 balls tall) always fits the width
   const ball = Math.min(84 * k, vw * 0.22);
+  // curling up where he stands: the whole short roll is centred in the scene
+  const shift = curl ? (rollDistance({ curl }) * ball / 4) * (from === 'left' ? 1 : -1) : 0;
+  const box = ball * 396 / 259;
 
   return (
     <main className={`${film ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col items-center justify-center gap-4`}
@@ -61,11 +67,11 @@ export default function NoelRollStage() {
           }} />
         ))}
         <div data-roll-ground className="absolute left-0 right-0" style={{ bottom: ROLL_FEET * k, height: 0 }} />
-        <RollingNoel key={`${run}-${from}`} size={ball} from={from} t={held} delay={held === undefined ? 0.4 : 0}
-          style={{ position: 'absolute', bottom: ROLL_FEET * k, left: '50%', marginLeft: -ball * 0.7 }} />
+        <RollingNoel key={`${run}-${from}-${curl}`} size={ball} from={from} curl={curl} t={held} delay={held === undefined ? 0.4 : 0}
+          style={{ position: 'absolute', bottom: ROLL_FEET * k, left: '50%', marginLeft: -box / 2 + shift }} />
       </div>
       {!film && (
-        <div className="flex gap-3">
+        <div className="flex flex-wrap justify-center gap-3 px-3">
           <button type="button" onClick={() => setRun(r => r + 1)}
             className="px-6 py-3 font-extrabold text-lg" style={{ background: '#F4AE3F', color: '#1F2340', borderRadius: '22px 6px 22px 6px', border: '3px solid #1F2340' }}>
             Roll again
@@ -73,6 +79,10 @@ export default function NoelRollStage() {
           <button type="button" onClick={() => { setFrom(f => (f === 'left' ? 'right' : 'left')); setRun(r => r + 1); }}
             className="px-6 py-3 font-extrabold text-lg" style={{ background: '#FFF7E6', color: '#1F2340', borderRadius: '22px 6px 22px 6px', border: '3px solid #1F2340' }}>
             From the {from === 'left' ? 'right' : 'left'}
+          </button>
+          <button type="button" onClick={() => { setCurl(c => !c); setRun(r => r + 1); }}
+            className="px-6 py-3 font-extrabold text-lg" style={{ background: '#FFF7E6', color: '#1F2340', borderRadius: '22px 6px 22px 6px', border: '3px solid #1F2340' }}>
+            {curl ? 'Roll in' : 'Curl up first'}
           </button>
         </div>
       )}

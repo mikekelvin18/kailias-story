@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { SIZES } from './helpers';
-import { ROLL_DURATION, ROLL_TIMES, rollPose } from '../../lib/noelRoll';
+import { rollPose, rollTimes } from '../../lib/noelRoll';
 
 // Noel's roll-in entrance (/lab/noel-roll, components/characters/RollingNoel.tsx).
 // Floating characters once slipped past the checks and Kelvin was upset, so
@@ -16,7 +16,7 @@ async function measure(page: Page) {
     const shown = [...root.querySelectorAll<HTMLElement>('[data-roll-pose]')].filter(e => getComputedStyle(e).opacity !== '0');
     const ball = root.querySelector<HTMLElement>('[data-roll-pose="ball"]')!;
     const b = ball.getBoundingClientRect();
-    const size = ball.offsetWidth;
+    const size = ball.offsetWidth * 0.8; // the ball fills 80 % of its square picture (BALL_FILL)
     const pose = shown[0];
     const p = pose.getBoundingClientRect();
     return {
@@ -34,21 +34,29 @@ for (const size of VIEWS) {
   test(`Noel's roll: the ball touches the ground and only one Noel shows (${size.name})`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     // moments he is on the ground: rocking, and right on each bounce's landing
-    const moments = [ROLL_TIMES.rock + 0.1, ROLL_TIMES.rock + 0.3, 1.6 * 0.8 / 3, 1.6 * 1.6 / 3, ROLL_TIMES.sit + 0.4, ROLL_DURATION + 0.1];
-    for (const t of moments) {
-      await page.goto(`/lab/noel-roll?${size.q}t=${t}`);
+    const T = rollTimes();
+    const C = rollTimes({ curl: true });
+    // moments he is on the ground: right on each bounce's landing, rocking, sitting,
+    // getting up, standing; and curling up first
+    const moments: [number, string][] = [
+      [1.7 * 0.8 / 3, ''], [1.7 * 1.6 / 3, ''], [T.rock + 0.1, ''], [T.rock + 0.3, ''], [T.sit + 0.4, ''], [T.getup + 0.1, ''], [T.end + 0.1, ''],
+      [0.1, 'curl=1&'], [0.38, 'curl=1&'], [0.52, 'curl=1&'], [C.roll, 'curl=1&'], [C.end + 0.1, 'curl=1&'],
+    ];
+    for (const [t, extra] of moments) {
+      const o = extra ? { curl: true } : {};
+      await page.goto(`/lab/noel-roll?${size.q}${extra}t=${t}`);
       await page.waitForSelector('[data-noel-roll]');
       const m = await measure(page);
-      const pose = rollPose(t);
+      const pose = rollPose(t, o);
       expect(m.shown, `t=${t}`).toHaveLength(1);
-      expect(m.frame).toBe(pose.frame);
+      expect(m.frame, `t=${t} ${extra}`).toBe(pose.frame);
       if (pose.frame === 'ball') {
         const bottom = m.ballMid + (m.size / 2) * pose.sy; // squash is anchored at the ground
         expect(Math.abs(bottom - m.ground), `ball bottom vs ground at t=${t}`).toBeLessThan(1.5 + pose.lift * m.size / 2);
       } else {
         expect(Math.abs(m.poseBottom - m.ground), `feet vs ground at t=${t}`).toBeLessThan(1.5);
       }
-      if (t > ROLL_TIMES.sit) {
+      if (pose.frame !== 'ball') {
         // whole and inside the scene once he has arrived
         expect(m.poseTop).toBeGreaterThanOrEqual(m.sceneTop);
         expect(m.poseLeft).toBeGreaterThanOrEqual(m.sceneLeft);
@@ -61,7 +69,8 @@ for (const size of VIEWS) {
 test("Noel's roll plays by itself to the end and stands on his spot", async ({ page }) => {
   await page.goto('/lab/noel-roll');
   await expect(page.locator('[data-noel-roll]')).toHaveAttribute('data-noel-roll', 'ball');
-  await expect(page.locator('[data-noel-roll]')).toHaveAttribute('data-noel-roll', 'stand', { timeout: 8000 });
+  await expect(page.locator('[data-noel-roll]')).toHaveAttribute('data-noel-roll', 'tada', { timeout: 8000 });
+  await expect(page.locator('[data-noel-roll]')).toHaveAttribute('data-noel-roll', 'ready', { timeout: 3000 });
   // "Roll again" starts it over
   await page.getByRole('button', { name: 'Roll again' }).tap().catch(() => page.getByRole('button', { name: 'Roll again' }).click());
   await expect(page.locator('[data-noel-roll]')).toHaveAttribute('data-noel-roll', 'ball');
