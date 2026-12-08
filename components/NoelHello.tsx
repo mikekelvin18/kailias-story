@@ -16,7 +16,7 @@ import { loadA11y, updateA11yPrefs } from '@/lib/accessibility';
 // Recorded in Noel's voice (scripts/voice-lines.mjs picks these up).
 export const HELLO = "Hi, friend! I'm Noel. Kailia and I are going on a big adventure. Will you come with us?";
 
-export default function NoelHello() {
+export default function NoelHello({ scale = 1 }: { scale?: number } = {}) {
   const [talking, setTalking] = useState(false);
   const [heard, setHeard] = useState(false);
 
@@ -38,7 +38,7 @@ export default function NoelHello() {
   };
 
   return (
-    <div className="relative flex flex-col items-center mb-4">
+    <div className="relative flex flex-col items-center">
       <button type="button" onClick={hello}
         aria-label={heard ? 'Hear Noel again' : 'Tap to hear Noel say hi'}
         className={`ks-text relative mb-2 flex items-center gap-2 px-4 py-2 text-[15px] font-semibold transition-transform active:scale-95 ${heard ? '' : 'kp-hop'}`}
@@ -58,9 +58,13 @@ export default function NoelHello() {
 
       {/* Kailia and Noel, standing together and breathing, blinking and
           turning a little; tap either one and they hop, and Noel says hi. */}
-      <div className="flex items-end justify-center gap-2 cursor-pointer" style={{ minHeight: 130 }} onClick={hello}>
-        <KailiaSprite size={104} expression="happy" />
-        <PandaSprite size={114} expression="happy" />
+      <div className="relative flex items-end justify-center gap-2 cursor-pointer" style={{ minHeight: Math.round(130 * scale) }} onClick={hello} data-cast-row="">
+        {/* a soft shadow on the ground under their feet */}
+        <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 pointer-events-none"
+          style={{ bottom: -Math.round(6 * scale), width: '96%', height: Math.round(18 * scale), borderRadius: '50%',
+            background: 'radial-gradient(closest-side, rgba(10,20,10,0.42), rgba(10,20,10,0))' }} />
+        <KailiaSprite size={Math.round(104 * scale)} expression="happy" />
+        <PandaSprite size={Math.round(114 * scale)} expression="happy" />
       </div>
     </div>
   );

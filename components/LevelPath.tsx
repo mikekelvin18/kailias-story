@@ -103,7 +103,7 @@ export default function LevelPath({ gameId, level, onPick, startLevel = 1 }: Pro
           className="w-12 h-12 rounded-full text-xl font-extrabold text-white disabled:opacity-20"
           style={{ background: 'rgba(255,255,255,0.12)' }}>‹</button>
         <div className="text-center" key={page}>
-          <p className="ks-display italic text-[16px] font-medium" style={{ color: 'var(--ks-lantern)' }}>{chapterLabel}</p>
+          <p className="ks-display text-[16px] font-bold" style={{ color: 'var(--ks-lantern)' }}>{chapterLabel}</p>
           <p className="ks-display text-[22px] font-semibold slide-up inline-flex items-center gap-1.5" style={{ color: 'var(--ks-cream)' }}><Thing id={chapter.icon} size={24} />{chapter.name}</p>
           {freshWorld && (
             <p className="bounce-in text-sm font-extrabold px-2 py-0.5 mt-0.5 rounded-full inline-block"

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Baloo_2, Fraunces, Lexend } from 'next/font/google';
+import { Baloo_2, Grandstander, Andika } from 'next/font/google';
 import './globals.css';
 import './identity.css';
 import { AssessmentProvider } from '@/context/AssessmentContext';
@@ -20,17 +20,20 @@ const baloo = Baloo_2({
   variable: '--font-baloo',
 });
 
-// The app's own look ("Lantern & Paper", app/identity.css): a soft
-// storybook serif for titles and a font made for easy reading for text.
-const fraunces = Fraunces({
+// The app's own look ("Lantern & Paper", app/identity.css). Kelvin
+// 2026-12-08: letters must be kid-friendly print, never cursive-looking.
+// Grandstander: a rounded, bubbly print face made for children, for titles
+// and big buttons. Andika: made for children learning to read (simple a, g,
+// clear shapes), for everything else.
+const grandstander = Grandstander({
   subsets: ['latin'],
-  style: ['normal', 'italic'],
-  axes: ['SOFT', 'WONK', 'opsz'],
-  variable: '--font-fraunces',
+  weight: ['600', '700', '800', '900'],
+  variable: '--font-display',
 });
-const lexend = Lexend({
+const andika = Andika({
   subsets: ['latin'],
-  variable: '--font-lexend',
+  weight: ['400', '700'],
+  variable: '--font-text',
 });
 
 export const metadata: Metadata = {
@@ -40,7 +43,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${baloo.variable} ${fraunces.variable} ${lexend.variable}`}>
+    <html lang="en" className={`h-full ${baloo.variable} ${grandstander.variable} ${andika.variable}`}>
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider />
         <ImageRetry />

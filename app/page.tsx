@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import LivingSky from '@/components/scenery/LivingSky';
+import { FRONT_SCENES, sceneY, type SkyPhase } from '@/lib/frontScene';
 import NoelHello from '@/components/NoelHello';
 import { useAssessment } from '@/context/AssessmentContext';
 import { SETUP_STEPS } from '@/components/ui/StepGuide';
@@ -15,8 +16,8 @@ import { SETUP_STEPS } from '@/components/ui/StepGuide';
 
 /** Daytime is 6 am to 6 pm on this device's own clock. `?sky=day|night`
  *  forces one (for checking both looks). */
-function useSkyPhase(): 'day' | 'night' | null {
-  const [phase, setPhase] = useState<'day' | 'night' | null>(null);
+function useSkyPhase(): SkyPhase | null {
+  const [phase, setPhase] = useState<SkyPhase | null>(null);
   useEffect(() => {
     const forced = new URLSearchParams(window.location.search).get('sky');
     const h = new Date().getHours();
@@ -27,20 +28,26 @@ function useSkyPhase(): 'day' | 'night' | null {
   return phase;
 }
 
-const SCENES = {
-  night: {
-    painting: '/art/backdrops/forest-path.webp', position: '50% 70%',
-    // night ink at the top so the title reads, clear over the path
-    veil: 'linear-gradient(180deg, rgba(21,26,51,0.8) 0%, rgba(21,26,51,0.45) 34%, rgba(21,26,51,0) 58%)',
-    page: 'linear-gradient(180deg, #1B2142 0%, #151A33 100%)', top: '#1B2142', words: 'var(--ks-cream)', soft: 'rgba(255,247,230,0.85)',
-  },
-  day: {
-    painting: '/art/backdrops/signpost-meadow.webp', position: '50% 62%',
-    veil: 'linear-gradient(180deg, rgba(21,26,51,0.38) 0%, rgba(21,26,51,0.12) 30%, rgba(21,26,51,0) 50%)',
-    page: 'linear-gradient(180deg, #CDEBF8 0%, #E3F2FB 45%, #E7F5E1 100%)', top: '#CDEBF8', words: 'var(--ks-ink)', soft: 'var(--ks-ink-2)',
-  },
-} as const;
-
+/** Where the painted ground is on this screen right now, in px from the top. */
+function useGroundY(phase: SkyPhase | null): { feet: number; compact: boolean; scale: number } | null {
+  const [g, setG] = useState<{ feet: number; compact: boolean; scale: number } | null>(null);
+  useEffect(() => {
+    if (!phase) return;
+    const s = FRONT_SCENES[phase];
+    const measure = () => {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      // characters grow with the painting (same size against the trees on a
+      // phone or a big screen), but never taller than a quarter of the screen
+      const drawn = s.height * Math.max(vw / s.width, vh / s.height);
+      const kailia = Math.min(drawn * 0.123, vh * 0.26);
+      setG({ feet: Math.round(sceneY(s.ground, vw, vh, s)), compact: vh < 600, scale: vh < 600 ? 0.75 : Math.max(0.7, kailia / 104) });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [phase]);
+  return g;
+}
 
 // What a parent gets, told as three short chapters.
 const CHAPTERS = [
@@ -55,7 +62,8 @@ export default function LandingPage() {
   const { state, loaded } = useAssessment();
   const returning = loaded && state.assessmentCompleted;
   const phase = useSkyPhase();
-  const scene = SCENES[phase ?? 'night'];
+  const scene = FRONT_SCENES[phase ?? 'night'];
+  const ground = useGroundY(phase);
 
   return (
     <main className="min-h-screen flex flex-col relative text-center" data-sky={phase ?? ''}
@@ -66,7 +74,7 @@ export default function LandingPage() {
       <div aria-hidden="true" className="fixed inset-0" style={{ background: '#151A33', zIndex: 0 }}>
         {phase && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={scene.painting} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: scene.position }} />
+          <img src={scene.painting} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: `50% ${scene.posY * 100}%` }} />
         )}
         <div className="absolute inset-0" style={{ background: scene.veil }} />
       </div>
@@ -76,31 +84,38 @@ export default function LandingPage() {
         <LivingSky mood={phase} placement="absolute" opacity={phase === 'day' ? 0.55 : 0.35} />
       </div>}
 
-      {/* ── Kailia and Noel stand in the scene, under the name ── */}
-      <section className="relative z-10" style={{ minHeight: 'min(600px, 74svh)' }}>
+      {/* Kailia and Noel STAND on the painted path: their feet sit on the
+          picture's ground line for this screen size (lib/frontScene.ts), and
+          they stay there while the boxes scroll up over the scene. */}
+      {ground && (
+        <div className="fixed inset-x-0 flex justify-center pointer-events-none" data-front-cast=""
+          style={{ zIndex: 5, top: 0, height: ground.feet }}>
+          <div className="pointer-events-auto self-end" data-ground-feet={ground.feet}>
+            <NoelHello scale={ground.scale} />
+          </div>
+        </div>
+      )}
+
+      {/* ── The name, over the sky; the page content starts just under their feet ── */}
+      <section className="relative z-10 pointer-events-none" style={{ height: ground ? ground.feet + 20 : 'min(620px, 74svh)' }}>
 
         <div className="relative z-10 mx-auto w-full max-w-xl px-4 pt-12 sm:pt-16">
           {/* the name as a bubbly sticker on one line; letters bounce in */}
-          <h1 className="ks-bubbly" style={{ fontSize: 'clamp(42px, 12.4vw, 76px)' }} aria-label="Kailia's Story">
+          <h1 className="ks-bubbly pointer-events-auto" style={{ fontSize: 'clamp(42px, 12.4vw, 76px)' }} aria-label="Kailia's Story">
             {Array.from('Kailia\u2019s Story').map((ch, i) => (
               <span key={i} aria-hidden="true" className={ch === ' ' ? '' : 'gf-letter'}
                 style={{ animationDelay: `${0.05 * i}s` }}>{ch === ' ' ? '\u00a0' : ch}</span>
             ))}
           </h1>
           {/* the promise on a small floating slip, readable over any painting */}
-          <div className="ks-panel ks-float mx-auto mt-5 max-w-[20rem] px-4 py-3" style={{ animationDuration: '6s' }}>
+          {!ground?.compact && <div className="ks-panel ks-float pointer-events-auto mx-auto mt-5 max-w-[20rem] px-4 py-3" style={{ animationDuration: '6s' }}>
             <p className="ks-text text-[17px] font-medium leading-[1.4]" style={{ color: 'var(--ks-ink)' }}>
               A magical adventure that grows with your child.
             </p>
             <p className="ks-text mt-1 text-[14px] font-semibold" style={{ color: '#B5651A' }}>
               For ages 6 months to 12 years
             </p>
-          </div>
-        </div>
-
-        {/* Kailia and Noel on the path; a tap and Noel says hi */}
-        <div className="relative z-10 mt-6 flex justify-center pb-6">
-          <NoelHello />
+          </div>}
         </div>
       </section>
 
@@ -132,7 +147,7 @@ export default function LandingPage() {
 
         {/* the promise to parents, its own floating box */}
         <div className="ks-panel ks-float mt-6 px-5 py-5" style={{ animationDelay: '1.8s', borderColor: 'var(--ks-moss)', boxShadow: '0 5px 0 var(--ks-moss)' }}>
-          <p className="ks-display text-[23px] font-medium italic leading-[1.25]" style={{ color: 'var(--ks-moss)' }}>
+          <p className="ks-display text-[23px] font-bold leading-[1.25]" style={{ color: 'var(--ks-moss)' }}>
             It never feels like a test to your child.
           </p>
           <p className="ks-text mt-3 text-[15px] leading-[1.6]" style={{ color: 'var(--ks-ink-2)' }}>

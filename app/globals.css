@@ -2,7 +2,7 @@
 
 body {
   background: #F6EEDF;
-  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-family: var(--font-text), system-ui, sans-serif;
 }
 
 /* min-h-screen defaults to 100vh, which on mobile browsers is measured
@@ -905,7 +905,7 @@ button:active {
 /* Game titles: the storybook serif in cream with a printed ink shadow
    (Lantern & Paper, app/identity.css), no glow or outlined bubble letters. */
 .gf-title {
-  margin: 6px 0 4px; font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
+  margin: 6px 0 4px; font-family: var(--ks-display);
   font-size: 44px; line-height: 1.02; font-weight: 700; letter-spacing: -0.02em; color: var(--ks-cream);
   text-shadow: 0 3px 0 var(--ks-ink), 0 0 18px rgba(21,26,51,0.65);
 }
@@ -981,7 +981,7 @@ button:active {
 .gf-cta {
   position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
   min-width: 220px; padding: 16px 36px; border-radius: var(--ks-leaf); font-size: 23px; font-weight: 700;
-  font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1; letter-spacing: -0.01em;
+  font-family: var(--ks-display); letter-spacing: -0.01em;
   border: 2.5px solid var(--ks-ink); box-shadow: 0 7px 0 var(--ks-ink);
   animation: gf-breathe 1.8s ease-in-out infinite; transition: transform 0.1s;
   -webkit-tap-highlight-color: transparent;
@@ -1020,7 +1020,7 @@ button:active {
 }
 /* "Level N complete!": a cut-paper banner with notched ends, storybook serif */
 .gf-ribbon {
-  display: inline-block; padding: 14px 40px 16px; font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
+  display: inline-block; padding: 14px 40px 16px; font-family: var(--ks-display);
   font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--ks-ink); line-height: 1.05;
   background: var(--ks-lantern);
   clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);

@@ -8,9 +8,10 @@
      3. Cut-paper shapes: buttons and panels have "leaf" corners (two
         round, two nearly square) and a solid ink shadow like a printed
         sticker; never pill buttons or soft blurry drop shadows.
-   Type: Fraunces (a soft storybook serif) for headings and titles,
-   Lexend (made for easy reading) for everything else. No all-caps
-   labels, no tiny colored eyebrows above headings. */
+   Type: Grandstander (rounded, bubbly print made for kids) for headings,
+   titles and big buttons; Andika (made for children learning to read) for
+   everything else. Never serif, script or italic "cursive-looking" type
+   (Kelvin 2026-12-08). No all-caps labels, no tiny eyebrows above headings. */
 
 :root {
   --ks-paper: #F6EEDF;
@@ -26,15 +27,14 @@
   --ks-cream: #FFF7E6;
   --ks-leaf: 22px 6px 22px 6px;
   --ks-leaf-sm: 16px 5px 16px 5px;
-  --ks-display: var(--font-fraunces), Georgia, serif;
-  --ks-text: var(--font-lexend), system-ui, sans-serif;
+  --ks-display: var(--font-display), 'Trebuchet MS', sans-serif;
+  --ks-text: var(--font-text), system-ui, sans-serif;
 }
 
 .ks-display {
   font-family: var(--ks-display);
-  font-variation-settings: "SOFT" 100, "WONK" 1;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
+  letter-spacing: 0;
+  line-height: 1.05;
 }
 .ks-text { font-family: var(--ks-text); }
 
@@ -42,7 +42,7 @@
 .ks-stamp {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
   min-height: 60px; padding: 14px 28px; border-radius: var(--ks-leaf);
-  font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-family: var(--ks-display);
   font-size: 23px; font-weight: 700; letter-spacing: -0.01em; color: var(--ks-ink);
   background: var(--ks-lantern); border: 2.5px solid var(--ks-ink);
   box-shadow: 0 6px 0 var(--ks-ink);
@@ -66,8 +66,8 @@
 
 /* Big storybook numeral that leads a short "chapter". */
 .ks-numeral {
-  font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
-  font-style: italic; font-weight: 600; font-size: 52px; line-height: 0.9; color: var(--ks-lantern-2);
+  font-family: var(--ks-display);
+  font-weight: 900; font-size: 48px; line-height: 0.9; color: var(--ks-lantern-2);
 }
 
 /* A paper panel, only where something really must be grouped. */
@@ -80,7 +80,7 @@
    one line, not like an essay). Heavy soft serif, cream letters with a fat
    ink outline and a printed shadow; each letter bounces in (.gf-letter). */
 .ks-bubbly {
-  font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-family: var(--ks-display);
   font-weight: 900; letter-spacing: -0.01em; line-height: 1; white-space: nowrap;
   color: var(--ks-cream);
   -webkit-text-stroke: 7px var(--ks-ink); paint-order: stroke fill;
@@ -88,7 +88,7 @@
 }
 /* the same on a light background: ink letters lifted by a lantern shadow */
 .ks-bubbly-ink {
-  font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-family: var(--ks-display);
   font-weight: 900; letter-spacing: -0.01em; line-height: 1;
   color: var(--ks-ink); text-shadow: 0 4px 0 var(--ks-lantern);
 }

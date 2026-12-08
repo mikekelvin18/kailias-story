@@ -24,12 +24,13 @@ Support colors, small doses only: moss `#2E5B45` (calm, trust, quotes), rose
 **Never:** purple-to-pink or blue-to-purple gradients, glossy gradients on buttons,
 rainbow confetti, gray "label/value" boxes, colored all-caps eyebrows.
 
-## 2. Type
-- **Fraunces** (soft storybook serif; `font-variation-settings: "SOFT" 100, "WONK" 1`) for titles, headings, big buttons, game titles, ad headlines. Weight 600–700, letter-spacing −0.02em, tight line height (1.0–1.1).
-- **Lexend** (built for easy reading, good for kids who struggle with reading) for everything else, 400–600, line height 1.45–1.6. Body 16–18 px on phones.
-- Big contrast between sizes: a phone page title is 44–56 px, body 16–18 px. Few sizes in between.
-- Left-align grown-up pages like a book. Center only game titles and party screens.
-- **Never:** ALL CAPS labels, wide letter-spacing, tiny colored text above a heading, bubble/outlined "candy" letters, Lilita One/Fredoka/Baloo-style rounded fonts.
+## 2. Type (kid-friendly print only)
+Kelvin 2026-12-08: "it's a kids app, how can you have cursive looking prints? They should be age appropriate" and "fonts should be more kids fun style".
+- **Grandstander** (rounded, bubbly print made for children) for titles, headings, big buttons, game titles, ad headlines. Weight 700–900.
+- **Andika** (designed for children learning to read: simple one-story "a" and "g", clear letter shapes) for everything else, 400/700, line height 1.45–1.6. Body 16–18 px on phones.
+- Big contrast between sizes: a phone page title is 44–56 px, body 16–18 px.
+- Center the front page and game screens; grown-up pages may be left-aligned.
+- **Never:** serif, script, italic or any "cursive-looking" letters; ALL CAPS labels; wide letter-spacing; tiny colored text above a heading.
 
 ## 3. Shapes
 - **Leaf corners:** two round corners, two nearly square (`22px 6px 22px 6px`; small: `16px 5px`). Used for buttons, panels, speech bubbles. Never pill shapes, never all-round cards.
@@ -42,7 +43,7 @@ rainbow confetti, gray "label/value" boxes, colored all-caps eyebrows.
 - The painting leads: a full-bleed painted scene at the top of a page or ad, characters standing *in* it, not floating on a gradient.
 - One main action per screen, in lantern color. The second choice is a plain underlined link, not a second big button.
 - Uneven spacing on purpose: tight inside a group (4–8 px), generous between sections (40–72 px). Not the same gap everywhere.
-- Lists read as short "chapters": a big italic Fraunces numeral, a serif title, one line of text.
+- Lists read as short "chapters": a big Grandstander numeral, a bold title, one line of text.
 
 ## 5. Motion
 - Things are paper and ink: they press down, flip and settle. Gentle overshoot, no rubbery wobble on UI chrome.
@@ -55,15 +56,15 @@ rainbow confetti, gray "label/value" boxes, colored all-caps eyebrows.
 - Headlines are sentences, sentence case: "It never feels like a test to your child."
 
 ## 7. Ads and cartoon
-- Background: deep night or the painted scene, never pastel blobs. End card: deep night, title in Fraunces cream, one lantern-colored line or button.
-- Headline: Fraunces, sentence case, left-aligned, large. Captions in Lexend.
+- Background: deep night or the painted scene, never pastel blobs. End card: deep night, title in Grandstander cream, one lantern-colored line or button.
+- Headline: Grandstander, sentence case, centered, large. Captions in Andika.
 - Noel's words: a cream speech bubble with leaf corners and an ink edge (same as in the games).
 - Show the game full-bleed or in a simple ink-edged frame with leaf corners, never a white rounded "phone card" floating on a pastel background.
-- Logo lockup: "Kailia's Story" on ONE line as a bubbly sticker: Fraunces 900, cream letters, fat night-ink outline and a printed ink shadow (`.ks-bubbly`), with a soft lantern glow; letters may bounce in. On light backgrounds: ink letters with a lantern shadow (`.ks-bubbly-ink`). Never stacked word over word, never a pill badge. (Kelvin 2026-12-08: "more bubbly, not one word on top of another".)
+- Logo lockup: "Kailia's Story" on ONE line as a bubbly sticker: Grandstander 900, cream letters, fat night-ink outline and a printed ink shadow (`.ks-bubbly`), with a soft lantern glow; letters may bounce in. On light backgrounds: ink letters with a lantern shadow (`.ks-bubbly-ink`). Never stacked word over word, never a pill badge. (Kelvin 2026-12-08: "more bubbly, not one word on top of another".)
 
 ## 8. Kelvin's notes (2026-12-08)
 - Approved as built: the "Level complete" party and the game screens (Firefly Catch).
-- Front page: keep Kailia and Noel in the forest; the title must be bubbly and on one line (see logo lockup).
+- Front page: Kailia and Noel stand ON the painted path (never floating; `tests/look/grounded.spec.ts`). The painting fills the whole page behind floating boxes: night forest 6 pm to 6 am, Kelvin's morning forest by day. Everything centered. Title bubbly and on one line.
 - Parent Zone: too serious on plain paper. Keep the new ink-edged boxes, but keep the soft sky with cloud silhouettes behind them, and a bubbly title. Grown-up pages stay friendly, not formal.
 
 ## 9. Still owed (to do after Kelvin's OK)
