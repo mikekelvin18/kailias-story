@@ -14,7 +14,7 @@
 // children are kept; only the test child is (re)made and switched to.
 
 import { CHILD_DATA_KEYS } from './family';
-import { LANDS } from './adventure';
+import { LANDS, MAP_CHEER_KEY } from './adventure';
 import { COMPANIONS } from './rewards';
 import { TEST_TAP_KEY } from './testMode';
 import { demoHome } from './home/engine';
@@ -124,6 +124,7 @@ export const JUMP_LINKS: { group: string; items: { href: string; label: string }
     { href: '/go/land-done', label: 'Land finished party' },
     { href: '/go/level-complete', label: '"Level complete!" party at the end of a game level' },
     { href: '/go/land/dragons-cave', label: "A land's quest sheet (Dragon's Cave)" },
+    { href: '/go/map-cheer?land=dragons-cave', label: 'Kailia cheers on a land (as after a won game); tap another land to watch her walk there' },
     { href: '/go/feelings?land=dragons-cave', label: 'Feelings check-in after a land (tap Worried for the breathing bubble)' },
     { href: '/go/break', label: 'Break reminder (movement quest)' },
     { href: '/go/done-today', label: '"Done for today" cozy ending' },
@@ -260,6 +261,13 @@ export function planJump(parts: string[], q: Record<string, string | undefined>)
   } else if (what === 'new-friend') { plan.newFriend = true; plan.scratch = true; }
   else if (what === 'land-done') { plan.landDone = true; plan.scratch = true; }
   else if (what === 'level-complete') { plan.path = '/play/level-complete'; }
+  // Kailia cheering on a land, as when the map opens after a won game
+  // (?land=<id>, one of the six main lands; default Dragon's Cave)
+  else if (what === 'map-cheer') {
+    const land = (q.land ?? 'dragons-cave').toLowerCase();
+    if (!LAND_IDS.slice(0, 6).includes(land)) return null;
+    plan.all = true; plan.session[MAP_CHEER_KEY] = land;
+  }
   else if (what === 'kailias-home' || what === 'home-garden') { plan.path = '/play/garden'; plan.homeDemo = true; }
   // ── talking, feelings and breaks (thread "Add talking, sensory and feelings features") ──
   else if (what === 'talk') {

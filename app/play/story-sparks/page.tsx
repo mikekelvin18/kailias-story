@@ -221,6 +221,8 @@ export default function StorySparksPage() {
   const [noelLine, setNoelLine] = useState('You hold the story spark — choose what really happens next!');
   const [noelMood, setNoelMood] = useState<'happy' | 'excited' | 'thinking' | 'celebrating'>('excited');
   const statsRef = useRef({ silly: 0, startedAt: 0 });
+  /** the starlight this level gave, worked out once (round 15 QA) */
+  const [awarded, setAwarded] = useState(0);
   const busyRef = useRef(false);
 
   // the scene: Kailia walks the page stones, the friend plays along
@@ -296,7 +298,10 @@ export default function StorySparksPage() {
           logQuestMetric('communication', 'story-sparks', {
             level, beats: story.beats.length, sillyPicks: s.silly, totalMs: Date.now() - s.startedAt,
           });
-          awardStarlight(levelStarlight(level, s.silly));
+          // round 15: worked out once; the party badge shows this same number
+          const gave = levelStarlight(level, s.silly);
+          awardStarlight(gave);
+          setAwarded(gave);
           recordGameLevel('story-sparks', level, roundEase(s.silly, story.beats.length));
           sfx.fanfare();
           setPhase('levelDone');
@@ -479,7 +484,7 @@ export default function StorySparksPage() {
             pet={pet}
             trophy={<span className="inline-block" style={{ filter: 'drop-shadow(0 0 18px rgba(255,241,184,0.7))' }}><Book size={92} open /></span>}
             message={<>The story lives again! &ldquo;{story.title}&rdquo; is back on the Story Keepers&apos; shelf.</>}
-            earned={levelStarlight(level, statsRef.current.silly)}
+            earned={awarded}
             actions={<>
               <PlayButton theme={GOLD} onClick={() => { setLevel(levelAfter('story-sparks', level)); setPhase('intro'); }}>Next story <GoArrow /></PlayButton>
               <SoftButton href="/play">Back to the map</SoftButton>
