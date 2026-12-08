@@ -122,7 +122,8 @@ export default function LandingPage() {
               A magical adventure that grows with your child.
             </p>
             <p className="ks-text mt-1 text-[14px] font-semibold" style={{ color: '#B5651A' }}>
-              For ages 6 months to 12 years
+              {/* a returning family hears "welcome back" up here, clear of the sound button */}
+              {returning ? 'Welcome back! Kailia and Noel saved your place.' : 'For ages 6 months to 12 years'}
             </p>
           </div>}
         </div>
@@ -134,12 +135,8 @@ export default function LandingPage() {
           {returning ? `Continue${state.childName ? ` with ${state.childName}` : ' the adventure'}` : 'Start the adventure'}
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 4.5 16 10l-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </Link>
-        {!returning ? (
+        {!returning && (
           <Link href="/try" className="ks-stamp ks-stamp-paper mt-4 w-full">Try one game first, no sign-up</Link>
-        ) : (
-          <p className="ks-panel ks-text mt-4 px-4 py-3 text-[16px]" style={{ color: 'var(--ks-ink)' }}>
-            Welcome back! Kailia and Noel saved your place on the map.
-          </p>
         )}
 
         {/* three short chapters, each a floating box: numeral, title, a line */}
