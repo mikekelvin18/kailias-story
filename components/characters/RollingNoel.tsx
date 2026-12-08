@@ -14,7 +14,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { characterArt } from './characters.config';
-import { BALL_FILL, POSE_PX, ROLL_POSES, SHEET_BALL, rollPose, rollTimes, type RollFrame, type RollOptions } from '@/lib/noelRoll';
+import { BALL_FILL, POSE_PX, ROLL_POSES, SHEET_BALL, rollPose, rollTimes, type RollFrame, type RollOptions, type RollPose } from '@/lib/noelRoll';
 import { useHiddenUnderOverlay } from './overlayPictures';
 
 interface Props extends RollOptions {
@@ -56,7 +56,14 @@ export default function RollingNoel({ size, from = 'left', curl, turns, t: heldT
   }, [heldT, delay, end]);
 
   const t = heldT ?? playT;
-  const pose = rollPose(t, opts);
+  return <NoelRollView size={size} from={from} pose={rollPose(t, opts)} hidden={hidden} className={className} style={style} />;
+}
+
+/** Noel drawn in one pose of the roll (the games move him themselves with this). */
+export function NoelRollView({ size, from = 'left', pose, hidden = false, className, style }: {
+  size: number; from?: 'left' | 'right'; pose: RollPose; hidden?: boolean;
+  className?: string; style?: React.CSSProperties;
+}) {
   const k = size / SHEET_BALL; // screen px per sheet px
   const r = size / 2;
   const dir = from === 'left' ? 1 : -1;

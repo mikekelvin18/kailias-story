@@ -92,7 +92,7 @@ export function cleanUpTestRobins(): void {
 // Game route folder → the id the game saves its level under.
 const GAME_IDS: Record<string, string> = {
   reading: 'word-wizard', sensory: 'sense-explorer',
-  'fine-motor': 'fine-motor', 'firefly-catch': 'firefly-catch', 'firefly-trails': 'firefly-trails',
+  'fine-motor': 'fine-motor', 'firefly-catch': 'firefly-catch', 'firefly-trails': 'firefly-trails', 'noel-roll': 'noel-roll',
   'snack-quest': 'snack-quest', 'dragon-bridge': 'dragon-bridge', journey: 'journey',
   'trail-walk': 'trail-walk', 'story-sparks': 'story-sparks', 'echo-song': 'echo-song',
   'hidden-friends': 'hidden-friends', 'moonlight-match': 'moonlight-match',

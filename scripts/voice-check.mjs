@@ -21,7 +21,7 @@ const BASE = (process.argv[2] || 'http://localhost:3000').replace(/\/$/, '');
 const GAMES = process.argv.slice(3).length ? process.argv.slice(3) : [
   'dragon-bridge', 'firefly-catch', 'firefly-trails', 'moonlight-match', 'potion-sort',
   'snack-quest', 'sky-mail', 'story-sparks', 'trail-walk', 'hidden-friends', 'cargo-count',
-  'reef-explorer', 'echo-song', 'reading', 'sensory', 'fine-motor',
+  'reef-explorer', 'noel-roll', 'echo-song', 'reading', 'sensory', 'fine-motor',
 ];
 const LISTEN = 14000; // ms after Play to keep listening
 

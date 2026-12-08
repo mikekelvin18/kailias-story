@@ -11,7 +11,15 @@ export interface Quest {
   icon?: string;     // a drawn picture from components/art/things.tsx (never an emoji on screen)
   title: string;
   desc: string;
+  /** a game added after families had finished the land (Noel's Roll,
+   *  2026-12-08): it shows in the land's list, but the land's stars and
+   *  "done" never wait on it, so a finished land (and the friends'
+   *  adventures it opened) never closes again */
+  extra?: boolean;
 }
+
+/** The quests a land's stars, "2/3" badge and "done" count. */
+export const coreQuests = (land: Land) => land.quests.filter(q => !q.extra);
 
 export interface Land {
   id: string;
@@ -53,6 +61,7 @@ export const LANDS: Land[] = [
     quests: [
       { href: '/play/fine-motor', icon: 'tree', emoji: '✨', title: 'Maze Runner', desc: 'Guide Kailia through 5 magical mazes without touching the walls!' },
       { href: '/play/firefly-catch', icon: 'bulb', emoji: '🏮', title: 'Firefly Catch', desc: "Catch the glowing fireflies and light Kailia's lantern!" },
+      { href: '/play/noel-roll', icon: 'sparkle', emoji: '🐼', title: "Noel's Roll", desc: 'Noel curls into a panda ball! Tap to bounce him over logs and catch fireflies all the way down the hill.', extra: true },
       { href: '/play/firefly-trails', icon: 'sparkle', emoji: '🪰', title: 'Firefly Trails', desc: 'Trace the firefly\'s glowing sky pictures — on tricky nights the trail fades and you draw from memory!' },
     ],
   },
@@ -297,11 +306,11 @@ export function markCelebrated(landId: string): AdventureProgress {
 // never make the stars and the "2/3" badge disagree.
 export function landStars(p: AdventureProgress, land: Land): number {
   const played = p.played[land.id] ?? [];
-  return land.quests.filter(q => played.includes(q.href)).length;
+  return coreQuests(land).filter(q => played.includes(q.href)).length;
 }
 
 export function isLandComplete(p: AdventureProgress, land: Land): boolean {
-  return landStars(p, land) >= land.quests.length;
+  return landStars(p, land) >= coreQuests(land).length;
 }
 
 // Land 0 is always open; each next land opens once the previous land
@@ -325,7 +334,7 @@ export function totalStars(p: AdventureProgress): number {
 }
 
 export function maxStars(): number {
-  return LANDS.reduce((sum, land) => sum + land.quests.length, 0);
+  return LANDS.reduce((sum, land) => sum + coreQuests(land).length, 0);
 }
 
 // ── Free part ──
