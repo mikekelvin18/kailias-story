@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import NoelHello from '@/components/NoelHello';
+import { IntroOnFirstOpen, WatchStoryButton } from '@/components/IntroVideo';
 import LivingSky from '@/components/scenery/LivingSky';
 import { Sparkle } from '@/components/scenery/SkyDecor';
 import { useAssessment } from '@/context/AssessmentContext';
@@ -31,6 +32,8 @@ export default function LandingPage() {
       {/* Soft dusk clouds drifting behind everything, with drawn sparkles
           twinkling between them (no emoji). */}
       <LivingSky mood="dusk" placement="absolute" opacity={0.7} />
+      {/* Kailia & Noel's cartoon intro: opens once on a device's first visit. */}
+      <IntroOnFirstOpen />
       <div className="absolute inset-0 pointer-events-none">
         {[...Array(12)].map((_, i) => (
           <span
@@ -75,6 +78,9 @@ export default function LandingPage() {
             </Link>
           </div>
         )}
+        <div className="mt-3">
+          <WatchStoryButton />
+        </div>
         <p className="mt-3 text-sm font-semibold text-white" style={{ opacity: 0.92 }}>
           {returning
             ? 'Welcome back! Kailia and Noel saved your place on the map.'

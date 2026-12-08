@@ -51,6 +51,11 @@ export function tapToStartShowing(): boolean {
   try { return isFresh() && wantsStart(location.pathname); } catch { return false; }
 }
 
+// The intro cartoon opens over "Tap to start!" on a first visit; the tap
+// that closes it has already woken sound, so it closes this too.
+let activeStart: (() => void) | null = null;
+export function finishTapToStart() { activeStart?.(); }
+
 function Note({ color, d }: { color: string; d: string }) {
   return (
     <svg width="22" height="24" viewBox="0 0 18 20" aria-hidden="true">
@@ -68,6 +73,7 @@ export default function TapToStart() {
 
   const start = () => {
     if (closing) return;
+    activeStart = null;
     freshVisit = false;
     try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* fine */ }
     startListeners.forEach(l => l());
@@ -76,6 +82,7 @@ export default function TapToStart() {
     if (path === '/') say(HELLO);
     setTimeout(() => setGone(true), 380);
   };
+  activeStart = start;
 
   return (
     <div role="dialog" aria-label="Tap to start" onClick={start}
