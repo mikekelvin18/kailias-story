@@ -41,19 +41,19 @@ export default function NoelHello() {
     <div className="relative flex flex-col items-center mb-4">
       <button type="button" onClick={hello}
         aria-label={heard ? 'Hear Noel again' : 'Tap to hear Noel say hi'}
-        className={`relative mb-2 flex items-center gap-2 rounded-full px-4 py-2 text-base font-extrabold text-purple-900 shadow-lg transition-transform active:scale-95 hover:scale-105 ${heard ? '' : 'kp-hop'}`}
-        style={{ background: 'rgba(255,255,255,0.96)' }}>
+        className={`ks-text relative mb-2 flex items-center gap-2 px-4 py-2 text-[15px] font-semibold transition-transform active:scale-95 ${heard ? '' : 'kp-hop'}`}
+        style={{ background: 'var(--ks-cream)', color: 'var(--ks-ink)', border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)', boxShadow: '0 4px 0 var(--ks-ink)' }}>
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#7C3AED" stroke="#7C3AED" strokeWidth="1.6" strokeLinejoin="round" />
-          <path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round"
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#1F2340" stroke="#1F2340" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="#1F2340" strokeWidth="2.2" strokeLinecap="round"
             style={{ opacity: talking ? 1 : 0.55 }} />
-          <path d="M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round"
+          <path d="M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#1F2340" strokeWidth="2.2" strokeLinecap="round"
             style={{ opacity: talking ? 1 : 0.3 }} />
         </svg>
         <span>{heard ? 'Hi, friend!' : 'Tap to say hi!'}</span>
         {/* the bubble's little tail, pointing down at Noel */}
-        <span aria-hidden="true" className="absolute left-[62%] -bottom-[7px] w-4 h-4 rotate-45"
-          style={{ background: 'rgba(255,255,255,0.96)' }} />
+        <span aria-hidden="true" className="absolute left-[62%] -bottom-[9px] w-4 h-4 rotate-45"
+          style={{ background: 'var(--ks-cream)', borderRight: '2px solid var(--ks-ink)', borderBottom: '2px solid var(--ks-ink)' }} />
       </button>
 
       {/* Kailia and Noel, standing together and breathing, blinking and

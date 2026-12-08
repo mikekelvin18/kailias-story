@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { Baloo_2 } from 'next/font/google';
+import { Baloo_2, Fraunces, Lexend } from 'next/font/google';
 import './globals.css';
+import './identity.css';
 import { AssessmentProvider } from '@/context/AssessmentContext';
 import AccessibilityProvider from '@/components/AccessibilityProvider';
 import PaintKit from '@/components/art/PaintKit';
@@ -19,6 +20,19 @@ const baloo = Baloo_2({
   variable: '--font-baloo',
 });
 
+// The app's own look ("Lantern & Paper", app/identity.css): a soft
+// storybook serif for titles and a font made for easy reading for text.
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  style: ['normal', 'italic'],
+  axes: ['SOFT', 'WONK', 'opsz'],
+  variable: '--font-fraunces',
+});
+const lexend = Lexend({
+  subsets: ['latin'],
+  variable: '--font-lexend',
+});
+
 export const metadata: Metadata = {
   title: "Kailia's Story — A Learning Adventure",
   description: "A fun, evidence-inspired learning journey for children ages 2–12.",
@@ -26,7 +40,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${baloo.variable}`}>
+    <html lang="en" className={`h-full ${baloo.variable} ${fraunces.variable} ${lexend.variable}`}>
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider />
         <ImageRetry />

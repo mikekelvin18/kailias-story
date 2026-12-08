@@ -980,7 +980,7 @@ export default function AdventureMap() {
       {/* ── Land complete celebration ── */}
       {celebrating && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6"
-          style={{ background: 'linear-gradient(135deg, #667EEAee, #764BA2ee)' }}>
+          style={{ background: 'linear-gradient(180deg, #1B2142ee, #151A33ee)' }}>
           <div className="text-center bounce-in">
             <div className="flex items-end justify-center gap-2 mb-4">
               <PandaSprite size={145} expression="celebrating" className="float" />
@@ -1010,7 +1010,7 @@ export default function AdventureMap() {
           permanent row, so unlocking one actually feels like something. ── */}
       {newCompanion && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6"
-          style={{ background: 'linear-gradient(135deg, #667EEAee, #764BA2ee)' }}>
+          style={{ background: 'linear-gradient(180deg, #1B2142ee, #151A33ee)' }}>
           <div className="text-center bounce-in">
             <div className="mb-3 star-burst">
               <LiveArt src={newCompanion.art} alt={newCompanion.name} size={170} kind="pet" />

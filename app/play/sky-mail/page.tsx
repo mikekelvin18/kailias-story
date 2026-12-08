@@ -756,7 +756,7 @@ export default function SkyMailPage() {
                     )}
                     {card.sub && (
                       <span className={card.bigSub
-                        ? 'text-3xl font-extrabold text-indigo-600 mt-3 tracking-wide'
+                        ? 'text-3xl font-extrabold text-indigo-600 mt-3'
                         : 'text-sm font-semibold text-gray-500 mt-2'}>
                         {card.sub}
                       </span>

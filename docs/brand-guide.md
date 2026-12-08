@@ -1,0 +1,65 @@
+# Kailia's Story brand guide: "Lantern & Paper"
+
+One look for everything: the website, the Parent Zone, every game, the ads and
+the cartoon. Proposed 2026-12-08 (Kelvin: "not AI slop", "unique and sharper",
+"they all should have the same vibe, we should be on brand"). Code tokens live in
+`app/identity.css`; `tests/logic/look-identity.spec.ts` blocks the banned patterns.
+
+## The idea in one line
+Kailia's story starts when her lantern goes dark in a night forest. The brand is
+that moment told in a storybook: **night ink, warm paper, and one lantern light
+that shows you where to go.**
+
+## 1. Color (five colors, used with discipline)
+| Name | Hex | Use |
+|---|---|---|
+| Night ink | `#1F2340` | all text on paper, every outline and printed shadow |
+| Deep night | `#151A33` | dark backgrounds, footers, party screens, ad end cards |
+| Paper | `#F6EEDF` | page background (grown-up pages, ad backgrounds) |
+| Cream | `#FFF7E6` | panels, speech bubbles, quiet buttons, text on night |
+| Lantern | `#F4AE3F` (deep `#E38B1E`) | ONLY the one thing to tap or look at: the main button, the title banner, the active tab |
+
+Support colors, small doses only: moss `#2E5B45` (calm, trust, quotes), rose
+`#A63D62`. Painted art brings every other color.
+**Never:** purple-to-pink or blue-to-purple gradients, glossy gradients on buttons,
+rainbow confetti, gray "label/value" boxes, colored all-caps eyebrows.
+
+## 2. Type
+- **Fraunces** (soft storybook serif; `font-variation-settings: "SOFT" 100, "WONK" 1`) for titles, headings, big buttons, game titles, ad headlines. Weight 600–700, letter-spacing −0.02em, tight line height (1.0–1.1).
+- **Lexend** (built for easy reading, good for kids who struggle with reading) for everything else, 400–600, line height 1.45–1.6. Body 16–18 px on phones.
+- Big contrast between sizes: a phone page title is 44–56 px, body 16–18 px. Few sizes in between.
+- Left-align grown-up pages like a book. Center only game titles and party screens.
+- **Never:** ALL CAPS labels, wide letter-spacing, tiny colored text above a heading, bubble/outlined "candy" letters, Lilita One/Fredoka/Baloo-style rounded fonts.
+
+## 3. Shapes
+- **Leaf corners:** two round corners, two nearly square (`22px 6px 22px 6px`; small: `16px 5px`). Used for buttons, panels, speech bubbles. Never pill shapes, never all-round cards.
+- **Printed ink edge:** 2–2.5 px night-ink border plus a solid ink shadow straight down (`0 5px 0`), like a sticker. Pressing pushes it down. Never soft blurry drop shadows.
+- **Torn paper edge** where a painting meets the page (front page hero).
+- **Cut-paper banner** with notched ends for big moments ("Level 16 complete!").
+- **Ink rules** (thin lines) separate items on a page instead of a stack of cards. Use a panel only when things truly belong together.
+
+## 4. Layout rhythm
+- The painting leads: a full-bleed painted scene at the top of a page or ad, characters standing *in* it, not floating on a gradient.
+- One main action per screen, in lantern color. The second choice is a plain underlined link, not a second big button.
+- Uneven spacing on purpose: tight inside a group (4–8 px), generous between sections (40–72 px). Not the same gap everywhere.
+- Lists read as short "chapters": a big italic Fraunces numeral, a serif title, one line of text.
+
+## 5. Motion
+- Things are paper and ink: they press down, flip and settle. Gentle overshoot, no rubbery wobble on UI chrome.
+- Celebrations happen at night with the lantern glowing behind the gang. Confetti in lantern, cream, moss and rose only. No spinning sunburst rays, no glossy shine sweeping across buttons.
+- Play screens stay calm (dimmed backgrounds, only targets glow); Reduce motion and Calm mode still win.
+
+## 6. Voice (words)
+- Grown-ups: short, plain, warm sentences, like a kind teacher. Lead with what it does for the child. No hype, no exclamation stacks.
+- Kids: Noel speaks as "I", short and kind, never says "wrong".
+- Headlines are sentences, sentence case: "It never feels like a test to your child."
+
+## 7. Ads and cartoon
+- Background: deep night or the painted scene, never pastel blobs. End card: deep night, title in Fraunces cream, one lantern-colored line or button.
+- Headline: Fraunces, sentence case, left-aligned, large. Captions in Lexend.
+- Noel's words: a cream speech bubble with leaf corners and an ink edge (same as in the games).
+- Show the game full-bleed or in a simple ink-edged frame with leaf corners, never a white rounded "phone card" floating on a pastel background.
+- Logo lockup: "Kailia's Story" in Fraunces, cream on night or ink on paper. Never a pill badge.
+
+## 8. Still owed (to do after Kelvin's OK)
+Every remaining screen gets the same treatment: sign-up, plan page, results, progress, quests, printables, map pop-ups, each game's on-screen pieces, then the approved screenshots are retaken.

@@ -95,18 +95,18 @@ export default function LevelPath({ gameId, level, onPick, startLevel = 1 }: Pro
   const newestPage = Math.floor((newestTo - 1) / LEVELS_PER_CHAPTER);
 
   return (
-    <div className="mx-2 mt-4 rounded-3xl px-3 pt-3 pb-2 select-none"
-      style={{ background: 'rgba(15,23,42,0.38)', border: '1.5px solid rgba(255,255,255,0.22)' }}>
+    <div className="mx-2 mt-4 px-3 pt-3 pb-2 select-none"
+      style={{ background: 'rgba(21,26,51,0.72)', border: '2px solid rgba(255,247,230,0.35)', borderRadius: 'var(--ks-leaf)' }}>
       <div className="flex items-center justify-between">
         <button aria-label="Previous chapter" onClick={() => setPage(p => Math.max(0, p - 1))}
           disabled={page === 0}
           className="w-12 h-12 rounded-full text-xl font-extrabold text-white disabled:opacity-20"
           style={{ background: 'rgba(255,255,255,0.12)' }}>‹</button>
         <div className="text-center" key={page}>
-          <p className="text-sm font-bold uppercase tracking-widest text-white/70">{chapterLabel}</p>
-          <p className="text-lg font-extrabold text-white slide-up inline-flex items-center gap-1.5"><Thing id={chapter.icon} size={24} />{chapter.name}</p>
+          <p className="ks-display italic text-[16px] font-medium" style={{ color: 'var(--ks-lantern)' }}>{chapterLabel}</p>
+          <p className="ks-display text-[22px] font-semibold slide-up inline-flex items-center gap-1.5" style={{ color: 'var(--ks-cream)' }}><Thing id={chapter.icon} size={24} />{chapter.name}</p>
           {freshWorld && (
-            <p className="bounce-in text-sm font-extrabold uppercase tracking-wider px-2 py-0.5 mt-0.5 rounded-full inline-block"
+            <p className="bounce-in text-sm font-extrabold px-2 py-0.5 mt-0.5 rounded-full inline-block"
               style={{ background: chapter.color, color: '#1E1B4B', boxShadow: `0 0 12px ${chapter.color}` }}>
               New world!
             </p>

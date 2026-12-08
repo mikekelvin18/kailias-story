@@ -15,8 +15,8 @@ export default function WeeklySummary({ childName }: { childName: string }) {
 
   const top = week.lines[0];
   return (
-    <section aria-label="This week" data-weekly-summary className="rounded-3xl p-5 mb-4 bg-white">
-      <p className="text-sm font-extrabold uppercase tracking-wide text-violet-700 mb-1">This week</p>
+    <section aria-label="This week" data-weekly-summary className="mb-6 px-5 py-5 ks-panel">
+      <h2 className="ks-display text-[26px] font-semibold mb-2" style={{ color: 'var(--ks-ink)' }}>This week</h2>
       {week.total === 0 && week.petDays === 0 ? (
         <p className="text-base text-slate-700">
           A fresh week! Pick any game or a together quest, and {childName}&apos;s practice will show up here.

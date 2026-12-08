@@ -135,7 +135,7 @@ function UpgradeContent() {
                   background: featured ? 'rgba(253,224,71,0.10)' : 'rgba(255,255,255,0.07)',
                   border: featured ? '2px solid rgba(253,224,71,0.6)' : '1.5px solid rgba(255,255,255,0.18)',
                 }}>
-                <p className="text-sm font-extrabold uppercase tracking-wider text-indigo-200">{plan.forWho}</p>
+                <p className="text-sm font-extrabold text-indigo-200">{plan.forWho}</p>
                 <h2 className="text-xl font-extrabold text-white mt-0.5 mb-2">{plan.name}</h2>
                 <div className="mb-3"><PriceLines plan={plan} /></div>
                 <ul className="space-y-2">

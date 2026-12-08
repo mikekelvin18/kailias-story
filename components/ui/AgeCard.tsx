@@ -49,7 +49,7 @@ export default function AgeCard({ tone = 'dark', children, open }: { tone?: Tone
     <section data-testid="age-card" className="rounded-3xl p-5 mb-6 overflow-hidden" style={card}>
       <div className="flex items-center justify-between gap-3 mb-1">
         <h3 className={`text-sm font-bold ${dark ? 'text-slate-300' : 'text-slate-500'}`}>Overall level</h3>
-        <span className="text-[11px] font-bold uppercase tracking-wide rounded-full px-2.5 py-0.5"
+        <span className="text-[11px] font-bold rounded-full px-2.5 py-0.5"
           style={dark ? { background: 'rgba(255,255,255,0.12)', color: '#E2E8F0' } : { background: '#F1F5F9', color: '#475569' }}>
           Rough estimate
         </span>

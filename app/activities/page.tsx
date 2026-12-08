@@ -73,10 +73,10 @@ function ActivityCard({ activity, report, onReport, highlight }: {
             <p className="text-sm font-semibold text-purple-900 pt-1.5">{activity.noel}</p>
           </div>
 
-          <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">You&apos;ll need</p>
+          <p className="text-xs font-bold text-gray-500 mb-1">You&apos;ll need</p>
           <p className="text-sm text-gray-700 mb-3">{activity.materials}</p>
 
-          <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">How to play</p>
+          <p className="text-xs font-bold text-gray-500 mb-1">How to play</p>
           <ol className="mb-3 space-y-1.5">
             {activity.steps.map((s, i) => (
               <li key={i} className="text-sm text-gray-700 flex gap-2">
@@ -86,11 +86,11 @@ function ActivityCard({ activity, report, onReport, highlight }: {
           </ol>
 
           <div className="rounded-xl p-2.5 mb-4" style={{ background: '#ECFDF5', border: '1.5px solid #A7F3D0' }}>
-            <p className="text-xs font-bold text-emerald-700 uppercase tracking-wide mb-0.5">👀 What to watch for</p>
+            <p className="text-xs font-bold text-emerald-700 mb-0.5">👀 What to watch for</p>
             <p className="text-sm text-emerald-900">{activity.watchFor}</p>
           </div>
 
-          <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">How did it go?</p>
+          <p className="text-xs font-bold text-gray-500 mb-1.5">How did it go?</p>
           <div className="flex gap-2 flex-wrap">
             {SCORE_LABELS.map(({ score, label, color }) => (
               <button key={score} onClick={() => onReport(activity, score)}
@@ -307,7 +307,7 @@ export default function ActivityLibraryPage() {
                     : { background: theme.badgeBg, color: bright ? '#4338CA' : '#e9d5ff', border: `1.5px solid ${theme.panelBorder}` }}>
                   <span className="block text-sm font-extrabold leading-tight">{BAND_INFO[b].emoji} {BAND_INFO[b].name}</span>
                   <span className="block text-xs font-bold leading-tight mt-0.5">{BAND_INFO[b].ages.replace(/^about /, 'About ')}</span>
-                  {b === detectedBand && <span className="block text-[11px] font-extrabold uppercase tracking-wide mt-0.5">{state.childName ? `${state.childName}'s shelf` : 'Your child\'s shelf'}</span>}
+                  {b === detectedBand && <span className="block text-[11px] font-extrabold mt-0.5">{state.childName ? `${state.childName}'s shelf` : 'Your child\'s shelf'}</span>}
                 </button>
               ))}
             </div>

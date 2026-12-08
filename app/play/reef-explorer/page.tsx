@@ -428,7 +428,7 @@ export default function ReefExplorerPage() {
             {/* the card: which friend to find, and the friends found so far */}
             <div className="flex items-center gap-3 mb-2 rounded-2xl px-3 py-2" style={{ background: 'rgba(255,255,255,0.1)', border: '1.5px solid rgba(103,232,249,0.45)' }}>
               <div data-target-card className="rounded-xl flex flex-col items-center px-2 py-1" style={{ background: 'rgba(255,255,255,0.92)' }}>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-800">Find me!</span>
+                <span className="text-[10px] font-extrabold text-cyan-800">Find me!</span>
                 <FishArt look={targetLook} size={64} />
               </div>
               <div className="flex-1">

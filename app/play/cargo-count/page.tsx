@@ -387,12 +387,12 @@ export default function CargoCountPage() {
             {/* the crew's order and what is in the hold, side by side */}
             <div className="grid grid-cols-2 gap-2 mb-2">
               <div data-order data-target={target} className="rounded-2xl px-3 py-2 text-center" style={{ background: 'rgba(255,255,255,0.1)', border: '1.5px solid rgba(165,180,252,0.45)' }}>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-200">Crew order</p>
+                <p className="text-[11px] font-extrabold text-indigo-200">Crew order</p>
                 <p className="text-3xl font-black text-white leading-tight">{target}</p>
                 <TenFrames n={target} color="#FDE68A" />
               </div>
               <div data-loaded={loaded} className="rounded-2xl px-3 py-2 text-center" style={{ background: 'rgba(255,255,255,0.1)', border: `1.5px solid ${loaded === target ? 'rgba(134,239,172,0.8)' : 'rgba(165,243,252,0.45)'}`, transition: 'border-color 0.3s' }}>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-cyan-200">In the hold</p>
+                <p className="text-[11px] font-extrabold text-cyan-200">In the hold</p>
                 <p key={shownLoaded} data-hold-shown={shownLoaded} className="text-3xl font-black text-white leading-tight bounce-in">{shownLoaded}</p>
                 <TenFrames n={shownLoaded} color="#A5F3FC" />
               </div>

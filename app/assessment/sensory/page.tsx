@@ -148,7 +148,7 @@ export default function SensoryPage() {
           <div className="float inline-block mb-2">
             <span style={{ fontSize: 56 }}>🧠</span>
           </div>
-          <p className="inline-block text-xs font-extrabold uppercase tracking-wide text-violet-700 rounded-full px-3 py-1 mb-2" style={{ background: '#EDE9FE' }}>
+          <p className="inline-block text-xs font-extrabold text-violet-700 rounded-full px-3 py-1 mb-2" style={{ background: '#EDE9FE' }}>
             👪 For a grown-up · last part · about 3 minutes
           </p>
           <h1 className="text-3xl font-extrabold text-gray-800">How {state.childName || 'your child'} senses the world</h1>

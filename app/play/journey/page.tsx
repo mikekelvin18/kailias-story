@@ -676,7 +676,7 @@ export default function JourneyPage() {
                   </>}
                   extras={<div className="flex items-center justify-center gap-3">
                     <Flag size={40} ready={false} />
-                    <span className="inline-block px-4 py-1 rounded-full text-xs font-extrabold tracking-wide"
+                    <span className="inline-block px-4 py-1 rounded-full text-xs font-extrabold"
                       style={{ background: '#1a1a2e', color: '#FDE047', border: '2px solid #FDE047' }}>
                       ⟨ REGION {level} ⟩ {BIOMES[(level - 1) % BIOMES.length].name.toUpperCase()}
                     </span>

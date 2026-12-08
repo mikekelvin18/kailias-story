@@ -163,17 +163,19 @@ export default function GameMusic() {
       <button type="button" onClick={toggle}
         aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'} aria-pressed={!soundOn}
         title={soundOn ? 'Sound on (tap to turn off)' : 'Sound off (tap to turn on)'}
-        className={`${docked ? 'kp-tap-pad ' : ''}grid place-items-center rounded-full transition-transform active:scale-90 hover:scale-105 `}
+        className={`${docked ? 'kp-tap-pad ' : ''}grid place-items-center transition-transform active:translate-y-[3px]`}
         style={{
+          // Lantern & Paper look: a paper stamp with an ink edge and leaf corners
           width: docked ? 40 : 48, height: docked ? 40 : 48,
-          background: 'rgba(255,255,255,0.92)',
-          border: '2px solid rgba(124,58,237,0.35)',
-          boxShadow: '0 4px 14px rgba(20,10,60,0.28)',
+          background: 'var(--ks-cream)',
+          border: '2px solid var(--ks-ink)',
+          borderRadius: 'var(--ks-leaf-sm)',
+          boxShadow: '0 3px 0 var(--ks-ink)',
         }}>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill={soundOn ? '#7C3AED' : '#94A3B8'} stroke={soundOn ? '#7C3AED' : '#94A3B8'} strokeWidth="1.6" strokeLinejoin="round" />
-          {soundOn && <path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round" />}
-          {soundOn && <path d="M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round" />}
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill={soundOn ? '#1F2340' : '#8A8DA3'} stroke={soundOn ? '#1F2340' : '#8A8DA3'} strokeWidth="1.6" strokeLinejoin="round" />
+          {soundOn && <path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="#1F2340" strokeWidth="2.2" strokeLinecap="round" />}
+          {soundOn && <path d="M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#1F2340" strokeWidth="2.2" strokeLinecap="round" />}
           {!soundOn && <path d="M15.5 9.5l5 5m0-5l-5 5" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" />}
         </svg>
       </button>

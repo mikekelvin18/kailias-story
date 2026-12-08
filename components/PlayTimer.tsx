@@ -90,7 +90,7 @@ function BreakScreen({ onDone, onLater }: { onDone: () => void; onLater: () => v
           </div>
           </div>
           <div className="flex-1 min-w-0">
-          <p className="mt-0 text-sm font-extrabold uppercase tracking-wide text-sky-200">Movement quest</p>
+          <p className="mt-0 text-sm font-extrabold text-sky-200">Movement quest</p>
           <ul className="mt-2 space-y-2 text-left">
             {MOVE_QUEST.map((m, i) => (
               <li key={m} className="flex items-center gap-3 rounded-2xl px-3 py-2" style={{ background: 'rgba(255,255,255,0.1)' }}>

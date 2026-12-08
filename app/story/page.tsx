@@ -18,7 +18,7 @@ import NarrationPlayer, { type NarrationLine } from '@/components/NarrationPlaye
 const PANELS: { art: 'meet' | 'noel' | 'map' | 'you'; bg: string; title: string; lines: NarrationLine[] }[] = [
   {
     art: 'meet',
-    bg: 'linear-gradient(135deg, #667EEA, #764BA2)',
+    bg: 'linear-gradient(180deg, #1B2142, #151A33)',
     title: "Hi! I'm Kailia!",
     lines: [{ who: 'kailia', text: "Hi!! I'm Kailia! I love to explore! In my world, letters sing and numbers dance!" }],
   },

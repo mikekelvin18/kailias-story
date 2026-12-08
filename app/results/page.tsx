@@ -231,7 +231,7 @@ export default function ResultsPage() {
         {/* Stage: one calm line (the big emoji card was trimmed, 2026-11-27) */}
         <div className="rounded-3xl px-5 py-4 mb-6 text-center shadow-xl bounce-in"
           style={{ background: 'linear-gradient(135deg, #7C3AED, #EC4899)' }}>
-          <p className="text-xs font-bold uppercase tracking-wide text-purple-100">Stage</p>
+          <p className="text-xs font-bold text-purple-100">Stage</p>
           <h2 className="text-2xl font-extrabold text-white"><span aria-hidden="true">{stageEmoji}</span> {learningStage}</h2>
           <p className="text-purple-100 text-sm leading-snug mt-0.5">{stageDescription}</p>
         </div>
