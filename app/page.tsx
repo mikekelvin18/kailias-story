@@ -34,15 +34,19 @@ export default function LandingPage() {
         <div aria-hidden="true" className="absolute inset-0"
           style={{ background: 'linear-gradient(180deg, rgba(21,26,51,0.86) 0%, rgba(21,26,51,0.55) 34%, rgba(21,26,51,0) 58%)' }} />
 
-        <div className="relative z-10 mx-auto w-full max-w-xl px-6 pt-10 sm:pt-16">
-          <p className="ks-text text-[15px] font-medium" style={{ color: 'var(--ks-lantern)' }}>
-            A learning adventure for ages 6 months to 12
-          </p>
-          <h1 className="ks-display mt-2 text-[56px] sm:text-[72px] font-bold" style={{ color: 'var(--ks-cream)' }}>
-            Kailia&rsquo;s<br />Story
+        <div className="relative z-10 mx-auto w-full max-w-xl px-4 pt-12 sm:pt-16 text-center">
+          {/* the name as a bubbly sticker on one line; letters bounce in */}
+          <h1 className="ks-bubbly" style={{ fontSize: 'clamp(42px, 12.4vw, 76px)' }} aria-label="Kailia's Story">
+            {Array.from('Kailia\u2019s Story').map((ch, i) => (
+              <span key={i} aria-hidden="true" className={ch === ' ' ? '' : 'gf-letter'}
+                style={{ animationDelay: `${0.05 * i}s` }}>{ch === ' ' ? '\u00a0' : ch}</span>
+            ))}
           </h1>
-          <p className="ks-text mt-4 max-w-[19rem] text-[18px] leading-[1.45]" style={{ color: 'rgba(255,247,230,0.92)' }}>
+          <p className="ks-text mx-auto mt-5 max-w-[20rem] text-[18px] leading-[1.45]" style={{ color: 'rgba(255,247,230,0.94)' }}>
             A magical adventure that grows with your child.
+          </p>
+          <p className="ks-text mt-2 text-[15px] font-medium" style={{ color: 'var(--ks-lantern)' }}>
+            For ages 6 months to 12 years
           </p>
         </div>
 

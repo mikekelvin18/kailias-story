@@ -47,8 +47,9 @@ export const HUB_THEMES: Record<HubThemeName, HubTheme> = {
     // Same sky-to-meadow idea as before, softened to pastels so the
     // background stops competing with the cards and text on top of it
     // (the old lime-green band was the main source of eye strain).
-    // Lantern & Paper look (app/identity.css): warm paper, ink words
-    background: '#F6EEDF',
+    // Kelvin 2026-12-08 kept the soft sky with cloud silhouettes here
+    // (the plain paper felt too serious); panels are Lantern & Paper.
+    background: 'linear-gradient(180deg, #C9E8FA 0%, #E3F2FB 35%, #E7F5E1 72%, #CDEBCF 100%)',
     title: 'text-slate-900',
     subtitle: 'text-slate-700',
     badgeText: 'text-amber-800',

@@ -75,3 +75,20 @@
   background: var(--ks-cream); border: 2px solid var(--ks-ink); border-radius: var(--ks-leaf);
   box-shadow: 0 5px 0 var(--ks-ink);
 }
+
+/* Bubbly sticker title (Kelvin 2026-12-08: the logo should feel bubbly, on
+   one line, not like an essay). Heavy soft serif, cream letters with a fat
+   ink outline and a printed shadow; each letter bounces in (.gf-letter). */
+.ks-bubbly {
+  font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-weight: 900; letter-spacing: -0.01em; line-height: 1; white-space: nowrap;
+  color: var(--ks-cream);
+  -webkit-text-stroke: 7px var(--ks-ink); paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--ks-ink), 0 0 28px rgba(244, 174, 63, 0.55);
+}
+/* the same on a light background: ink letters lifted by a lantern shadow */
+.ks-bubbly-ink {
+  font-family: var(--ks-display); font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-weight: 900; letter-spacing: -0.01em; line-height: 1;
+  color: var(--ks-ink); text-shadow: 0 4px 0 var(--ks-lantern);
+}

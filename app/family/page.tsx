@@ -167,7 +167,7 @@ function ParentZone() {
 
   return (
     <main className="min-h-screen kp-nav-pad" style={{ background: theme.background, isolation: 'isolate' }}>
-      {!bright && <LivingSky mood="night" />}
+      <LivingSky mood={bright ? 'day' : 'night'} />
       <div className="max-w-md sm:max-w-xl lg:max-w-3xl mx-auto px-4">
 
         <div className="flex items-center justify-between gap-2 pt-5">
@@ -175,7 +175,7 @@ function ParentZone() {
           <ThemeToggle />
         </div>
         {/* a storybook title, left-aligned, no emoji (Lantern & Paper look) */}
-        <h1 className={`ks-display mt-7 text-[44px] font-bold ${theme.title}`}>Parent Zone</h1>
+        <h1 className={`mt-7 text-[44px] ${bright ? 'ks-bubbly-ink' : 'ks-bubbly'}`}>Parent Zone</h1>
         <p className={`ks-text mt-2 mb-6 text-[16px] ${theme.subtitle}`}>
           For grown-ups: progress, settings and privacy.
         </p>
