@@ -30,7 +30,7 @@ function literals(file, src) {
   return out;
 }
 
-const ROOTS = ['app/play', 'app/story', 'components/NoelHello.tsx', 'components/friends', 'components/carepet', 'components/world', 'components/games', 'lib/petTasks.ts', 'lib/companionTrails.ts', 'lib/dragonBridgePlan.ts', 'lib/world/quest.ts', 'lib/creatureChallenges.ts', 'lib/teaParty.ts'];
+const ROOTS = ['app/play', 'app/story', 'components/NoelHello.tsx', 'components/friends', 'components/carepet', 'components/world', 'components/games', 'lib/petTasks.ts', 'lib/companionTrails.ts', 'lib/dragonBridgePlan.ts', 'lib/world/quest.ts', 'lib/creatureChallenges.ts', 'lib/teaParty.ts', 'lib/tidyUp.ts', 'lib/drumParade.ts', 'lib/pictureTalk.ts'];
 
 function walk(p, out = []) {
   const st = statSync(p);
@@ -56,7 +56,7 @@ const EXTRA = ['Fair and square!', 'Yum!', 'Hi!', 'Look!', 'Your turn!', 'Listen
   "One more day and I'll grow!", 'Mmm, thank you!', "We'll trace another one tomorrow.", "That's okay!",
   'We can try it again another day.', 'Thank you for playing with me!', 'Look, I grew bigger!', "Wow, I'm all grown up!",
   'I missed you!', 'Big hug!', 'Look, a magic egg!', 'Something is wiggling inside.', 'The magic egg is wiggling!',
-  'What a good friend you are!', 'You found it!', "Let's fill the bowl!", 'Onward!', 'A Magic Map.', 'The flag is close!', 'The flag needs more friends!', 'What happens next?', 'Keep going!', 'Psst!'];
+  'What a good friend you are!', 'You found it!', "Let's fill the bowl!", 'Onward!', 'A Magic Map.', 'The flag is close!', 'The flag needs more friends!', 'What happens next?', 'Keep going!', 'Psst!', 'Look closely…'];
 
 /** The fixed sentences of a bit of JSX with {changing} parts in it. Text
     shown only sometimes ({x && <>Tonight is tricky…</>}) counts as fixed. */
@@ -145,6 +145,16 @@ for (const m of readFileSync('app/play/reading/page.tsx', 'utf8').matchAll(/(?:c
 }
 // the picture riddles' answers too: pq('Who says moo?', 'cow', [...])
 for (const m of readFileSync('app/play/reading/page.tsx', 'utf8').matchAll(/pq\('[^']*',\s*'([^']+)'/g)) found.add(`That one says ${m[1]}.`);
+// built-up game sentences that live in lib/ code (Tidy-Up Helper's orders: "First, put the cup in the sink.", Picture Talk's asks)
+{
+  const { createJiti } = await import('jiti');
+  const root = new URL('..', import.meta.url).pathname;
+  const jiti = createJiti(import.meta.url, { alias: { '@': root } });
+  const tidy = await jiti.import(root + 'lib/tidyUp.ts');
+  tidy.allStepLines().forEach(l => found.add(l));
+  const talk = await jiti.import(root + 'lib/pictureTalk.ts');
+  talk.allTalkLines().forEach(l => sentences(l).forEach(s => found.add(s)));
+}
 // sentences the robot heard Noel say with no recording (scripts/voice-miss-check.mjs)
 if (existsSync('voice/misses.json')) Object.keys(JSON.parse(readFileSync('voice/misses.json', 'utf8'))).filter(l => !l.startsWith('[')).forEach(l => sentences(l).forEach(s => found.add(s)));
 

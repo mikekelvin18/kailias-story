@@ -94,7 +94,7 @@ const GAME_IDS: Record<string, string> = {
   reading: 'word-wizard', sensory: 'sense-explorer',
   'fine-motor': 'fine-motor', 'firefly-catch': 'firefly-catch', 'firefly-trails': 'firefly-trails',
   'snack-quest': 'snack-quest', 'dragon-bridge': 'dragon-bridge', journey: 'journey',
-  'trail-walk': 'trail-walk', 'story-sparks': 'story-sparks', 'tea-party': 'tea-party', 'echo-song': 'echo-song',
+  'trail-walk': 'trail-walk', 'story-sparks': 'story-sparks', 'tea-party': 'tea-party', 'tidy-up': 'tidy-up', 'drum-parade': 'drum-parade', 'picture-talk': 'picture-talk', 'echo-song': 'echo-song',
   'hidden-friends': 'hidden-friends', 'moonlight-match': 'moonlight-match',
   'potion-sort': 'potion-sort', 'sky-mail': 'sky-mail',
   'cargo-count': 'cargo-count', 'reef-explorer': 'reef-explorer',

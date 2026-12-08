@@ -11,7 +11,7 @@ export const SIZES = [{ name: 'upright', ...PHONE }, { name: 'sideways', ...SIDE
 export const GAMES = [
   'cargo-count', 'dragon-bridge', 'echo-song', 'fine-motor', 'firefly-catch', 'firefly-trails',
   'hidden-friends', 'journey', 'moonlight-match', 'potion-sort', 'reading', 'reef-explorer',
-  'sensory', 'sky-mail', 'snack-quest', 'story-sparks', 'tea-party', 'trail-walk',
+  'sensory', 'sky-mail', 'snack-quest', 'story-sparks', 'tea-party', 'tidy-up', 'drum-parade', 'picture-talk', 'trail-walk',
 ];
 
 /** Every screen a family sees outside the games, as jump links. */

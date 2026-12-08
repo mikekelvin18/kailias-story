@@ -105,6 +105,7 @@ export const LANDS: Land[] = [
     noelIntro: "The Story Keepers mixed up all their tales! Put Kailia's adventure back in order and the village doors will open!",
     quests: [
       { href: '/play/story-sparks', icon: 'teddy', emoji: '✨', title: 'Story Sparks', desc: 'The storybooks lost their pages! Choose what really happens next and bring each tale back to life!' },
+      { href: '/play/picture-talk', icon: 'speech', emoji: '🖼️', title: 'Picture Talk', desc: 'The Story Keepers painted a busy picture! Find the friends, then talk about what everyone is doing. A grown-up taps how it went.' },
       { href: '/play/tea-party', icon: 'cake', emoji: '🫖', title: "Kailia's Tea Party", desc: 'Forest friends are coming to the party! Help Kailia choose kind words, and every friend joins the table.' },
     ],
   },
@@ -122,6 +123,7 @@ export const LANDS: Land[] = [
     quests: [
       { href: '/play/sensory', icon: 'butterfly', emoji: '🌈', title: 'Sense Explorer', desc: "Catch the wandering things Noel asks for, and spot the crystal that's a tiny bit different!" },
       { href: '/play/echo-song', icon: 'note', emoji: '🎶', title: 'Echo Song', desc: 'The crystals sing a little melody — listen closely and echo it back!' },
+      { href: '/play/drum-parade', icon: 'note', emoji: '🥁', title: 'Drum Parade', desc: 'The lantern parade needs a drummer! Listen to the little drum, play the same beat, and friends join the parade.' },
     ],
   },
   {
@@ -139,6 +141,7 @@ export const LANDS: Land[] = [
       { href: '/play/hidden-friends', icon: 'flashlight', emoji: '🔍', title: "Where's Noel?", desc: 'Busy storybook scenes hide a napping panda and lost treasures — search every corner!' },
       { href: '/play/sky-mail', icon: 'cloud', emoji: '📬', title: 'Sky Mail', desc: "The wind stole Noel's letters! Swipe each one into the right mailbox — math, silly sentences, and wind rides!" },
       { href: '/play/moonlight-match', icon: 'moon', emoji: '🪶', title: 'Moonlight Match', desc: 'The owl hid her friends under moonlit feathers — flip, remember, and match the pairs!' },
+      { href: '/play/tidy-up', icon: 'teddy', emoji: '🧸', title: 'Tidy-Up Helper', desc: 'A friend is coming to visit! Listen to the steps and help Kailia put every toy and cup where it lives, in the right order.' },
       { href: '/play/potion-sort', icon: 'cup-blue', emoji: '🧪', title: 'Potion Sort', desc: 'The owl\'s shelf is full of falling potions! Drag each one into the cauldron with the matching color before it hits the floor!' },
     ],
   },

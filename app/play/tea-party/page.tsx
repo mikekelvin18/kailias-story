@@ -44,6 +44,14 @@ import { teaPlan, TEA_OOPS, type TeaMoment } from '@/lib/teaParty';
 // little speaker. All sentences are recorded in Noel's voice.
 
 const OWNER = 'tea-party';
+// Lantern & Paper look (brand guide 2026-12-08): night ink, paper, one lantern-gold thing to tap
+const INK = '#1F2340';
+const PAPER = '#F6EEDF';
+const CREAM = '#FFF7E6';
+const LANTERN = '#F4AE3F';
+const LEAF = '22px 6px 22px 6px';
+const LEAF_S = '16px 5px 16px 5px';
+const NIGHT = 'radial-gradient(120% 80% at 50% 0%, #2B3160 0%, #1F2340 55%, #151A33 100%)';
 
 function playNotes(notes: { f: number; t: number; d: number }[]) {
   if (!soundEnabled()) return;
@@ -270,13 +278,13 @@ export default function TeaPartyPage() {
       setNoelLine(moment.yay); setNoelMood('celebrating');
       setKailiaHop(n => n + 1);
       setPetMood('cheer');
-      fire(50, 108 + slot * 4, ['#FFE066', '#FFFFFF', '#FF9EC7', '#C4B5FD'], 12, 70);
+      fire(50, 108 + slot * 4, [LANTERN, CREAM, '#A63D62', '#2E5B45'], 12, 70);
       // the friend carries a treat to the guest, then skips back
       later(() => { setPetX(GUEST_X - 14); setServing({ id: Date.now(), to: GUEST_X }); sfx.clink(); }, 700);
       later(() => {
         setGuests(gs => gs.map(g => (g.m.id === moment.id ? { ...g, pose: 'happy' } : g)));
         say(moment.yay, { owner: OWNER });
-        fire(GUEST_X, 70, ['#FF9EC7', '#FFE066', '#FFFFFF'], 10, 60);
+        fire(GUEST_X, 70, [LANTERN, CREAM, '#A63D62'], 10, 60);
       }, 1500);
       later(() => { setPetX(PET_X); setSaid(null); }, 2300);
       // the guest takes a seat at the table (or waves and walks home)
@@ -301,7 +309,7 @@ export default function TeaPartyPage() {
           setNoelLine('What a kind party! Everyone feels welcome.'); setNoelMood('celebrating');
           say('What a kind party! Everyone feels welcome.', { owner: OWNER });
           sfx.fanfare();
-          fire(50, 40, ['#FFE066', '#FF9EC7', '#A7F3D0', '#C4B5FD', '#FFFFFF'], 22, 120);
+          fire(50, 40, [LANTERN, CREAM, '#A63D62', '#2E5B45'], 22, 120);
           const s = statsRef.current;
           logQuestMetric('communication', 'tea-party', {
             level, guests: moments.length, firstTry: s.firstTry, oopsPicks: s.oops, hints: s.hints,
@@ -346,7 +354,7 @@ export default function TeaPartyPage() {
   const hintOn = (oopsHere >= 2 || askedHelp) && !picked;
 
   return (
-    <main className="relative overflow-hidden min-h-screen pb-6" style={{ background: 'linear-gradient(180deg, #831843 0%, #9d174d 45%, #4c1d95 130%)', isolation: 'isolate' }}>
+    <main className="relative overflow-hidden min-h-screen pb-6" style={{ background: '#151A33', isolation: 'isolate' }}>
       <style>{`
         @keyframes tp-sway { 0%,100% { transform: rotate(-0.6deg) } 50% { transform: rotate(0.6deg) } }
         .tp-sway { animation: tp-sway 5s steps(30) infinite; }
@@ -364,25 +372,19 @@ export default function TeaPartyPage() {
       <div data-play-col className="max-w-md lg:max-w-6xl mx-auto px-3 lg:px-8 relative">
 
         <div className="flex items-center justify-between pt-4 pb-2 px-1 relative z-10">
-          <Link href="/play" className="kp-back h-11 px-3 inline-flex items-center rounded-full text-sm font-bold text-white"
-            style={{ background: 'rgba(255,255,255,0.15)' }}>← Map</Link>
-          <h1 className="text-xl font-extrabold text-white drop-shadow">
-            Tea Party <span className="text-xs font-bold text-yellow-300 align-middle ml-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(253,224,71,0.15)', border: '1px solid rgba(253,224,71,0.4)' }}>Lv {level}</span>
+          <Link href="/play" className="kp-back h-11 px-3 inline-flex items-center text-sm font-bold"
+            style={{ background: CREAM, color: INK, border: `2px solid ${INK}`, borderRadius: LEAF_S, boxShadow: `0 3px 0 ${INK}`, fontFamily: 'var(--ks-display, inherit)' }}>← Map</Link>
+          <h1 className="text-xl font-extrabold" style={{ color: CREAM, fontFamily: 'var(--ks-display, inherit)' }}>
+            Tea Party <span className="text-sm font-bold ml-1" style={{ color: LANTERN }}>Level {level}</span>
           </h1>
-          {/* one little cup per guest: filled once they joined */}
-          <span className="flex justify-end gap-1 w-16">
-            {phase === 'playing' && moments.map((m, i) => (
-              <span key={m.id} data-guest-dot={i < idx || (i === idx && picked) ? 'done' : i === idx ? 'now' : 'next'} className="inline-block w-2.5 h-2.5 rounded-full"
-                style={{ background: i < idx || (i === idx && picked) ? '#FDE047' : 'rgba(255,255,255,0.35)', boxShadow: i === idx && !picked ? '0 0 0 2px #FFFFFF' : undefined, transition: 'all 0.3s' }} />
-            ))}
-          </span>
+          <span className="w-16" aria-hidden="true" />
         </div>
 
         {phase === 'intro' && (
           <div className="fixed inset-0 z-50 overflow-y-auto">
             <GameIntro
               title="Kailia's Tea Party"
-              theme={{ bg: 'radial-gradient(130% 85% at 50% 0%, #be185d 0%, #831843 55%, #3b0764 100%)', accent: '#F9A8D4', accent2: '#DB2777' }}
+              theme={{ bg: NIGHT, accent: LANTERN, accent2: '#E38B1E' }}
               pet={pet}
               story={<><p>Kailia is having a party in the village garden, and forest friends are coming to visit!</p>
                 <p>When a friend arrives, help Kailia choose the <strong>kind</strong> thing to say. Every kind word brings a new friend to the table!</p></>}
@@ -398,8 +400,8 @@ export default function TeaPartyPage() {
         {phase === 'playing' && (
           // a computer gets two columns: the party on the left, the words on the right
           <div className="relative z-10 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-8 lg:items-start lg:mt-2">
-            <div ref={fieldRef} data-play-field className="relative w-full overflow-hidden rounded-[28px] select-none lg:row-span-3"
-              style={{ aspectRatio: '1 / 0.86', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.35), 0 10px 0 rgba(0,0,0,0.22)' }}>
+            <div ref={fieldRef} data-play-field className="relative w-full overflow-hidden select-none lg:row-span-3"
+              style={{ aspectRatio: '1 / 0.86', borderRadius: LEAF, border: `2.5px solid ${INK}`, boxShadow: `0 6px 0 ${INK}` }}>
               <Garden sky={theme.sky} flags={theme.flags} cloth={theme.cloth} clothDark={theme.clothDark} />
 
               {/* seated guests behind the table, then the treats on top of it */}
@@ -423,16 +425,16 @@ export default function TeaPartyPage() {
               </div>
               {said && (
                 <div data-kailia-says className="absolute bounce-in" style={{ left: '3%', bottom: '37%', maxWidth: '58%', zIndex: 10 }}>
-                  <div className="rounded-2xl px-3 py-2 font-extrabold text-purple-950 leading-snug" style={{ background: '#FFFFFF', border: '2.5px solid #3b2416', fontSize: 14, boxShadow: '0 4px 0 rgba(59,36,22,0.2)' }}>{said}</div>
+                  <div className="px-3 py-2 font-extrabold leading-snug" style={{ background: CREAM, color: INK, border: `2.5px solid ${INK}`, borderRadius: LEAF_S, fontSize: 14, boxShadow: `0 4px 0 ${INK}` }}>{said}</div>
                   <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" style={{ display: 'block', marginLeft: 22, marginTop: -2 }}>
-                    <path d="M2 1 L16 1 L5 11z" fill="#FFFFFF" stroke="#3b2416" strokeWidth="2.2" strokeLinejoin="round" />
-                    <path d="M1 0 H17" stroke="#FFFFFF" strokeWidth="3" />
+                    <path d="M2 1 L16 1 L5 11z" fill={CREAM} stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+                    <path d="M1 0 H17" stroke={CREAM} strokeWidth="3" />
                   </svg>
                 </div>
               )}
               {party && (
                 <p className="absolute left-0 right-0 text-center bounce-in pointer-events-none" style={{ top: '24%', zIndex: 11 }}>
-                  <span className="inline-block rounded-full px-4 py-1.5 font-extrabold text-white" style={{ background: '#DB2777', border: '2.5px solid #3b2416', fontSize: 18 }}>Everyone is welcome!</span>
+                  <span className="inline-block px-4 py-1.5 font-extrabold" style={{ background: LANTERN, color: INK, border: `2.5px solid ${INK}`, borderRadius: LEAF_S, boxShadow: `0 4px 0 ${INK}`, fontSize: 18, fontFamily: 'var(--ks-display, inherit)' }}>Everyone is welcome!</span>
                 </p>
               )}
               {burstLayer}
@@ -447,23 +449,23 @@ export default function TeaPartyPage() {
                   return (
                     <div key={`${moment.id}-${o.t}`} className="relative float-up-in" style={{ animationDelay: `${i * 110}ms` }}>
                       <button data-kind={o.kind ? 'kind' : 'oops'} data-opt={i} onClick={() => choose(o, i)} disabled={!!picked && !isPicked}
-                        className={`w-full text-left rounded-[22px] pl-4 pr-16 py-3 transition-transform active:scale-[0.97] ${glow ? 'hint-glow' : ''} ${readingAt === i ? 'tp-reading' : ''} ${isPicked ? 'kp-jelly' : ''}`}
+                        className={`w-full text-left pl-4 pr-16 py-3 transition-transform active:scale-[0.97] ${glow ? 'hint-glow' : ''} ${readingAt === i ? 'tp-reading' : ''} ${isPicked ? 'kp-jelly' : ''}`}
                         style={{
                           minHeight: Math.max(58, Math.min(80, fit.look.minTap)),
-                          background: isPicked ? 'linear-gradient(180deg, #FEF9C3, #FDE68A)' : glow ? 'linear-gradient(180deg, #FFFDF0, #FFF3C4)' : 'linear-gradient(180deg, #FFFFFF, #FDF2F8)',
-                          border: '3px solid #3b2416',
-                          boxShadow: glow ? '0 5px 0 rgba(59,36,22,0.22), 0 0 0 4px #FDE047, 0 0 20px rgba(253,224,71,0.9)' : '0 5px 0 rgba(59,36,22,0.22)',
+                          background: isPicked ? LANTERN : glow ? '#FFE9BE' : CREAM, borderRadius: LEAF,
+                          border: `2.5px solid ${INK}`,
+                          boxShadow: glow ? `0 5px 0 ${INK}, 0 0 0 4px ${LANTERN}, 0 0 20px rgba(244,174,63,0.9)` : `0 5px 0 ${INK}`,
                           opacity: picked && !isPicked ? 0.45 : 1,
                         }}>
-                        <span className="block font-extrabold text-purple-950 leading-snug" style={{ fontSize: 17 }}>&ldquo;{o.t}&rdquo;</span>
+                        <span className="block font-extrabold leading-snug" style={{ fontSize: 17, color: INK, fontFamily: 'var(--ks-text, inherit)' }}>&ldquo;{o.t}&rdquo;</span>
                       </button>
                       {/* hear just this one */}
                       <button aria-label="Hear it" data-hear={i} onClick={() => { hushOwn(OWNER); setReadingAt(i); say(o.t, { owner: OWNER, onDone: () => setReadingAt(-1) }); }}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full inline-flex items-center justify-center"
-                        style={{ background: '#FCE7F3', border: '2.5px solid #3b2416' }}>
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-12 h-12 inline-flex items-center justify-center"
+                        style={{ background: PAPER, border: `2px solid ${INK}`, borderRadius: LEAF_S }}>
                         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                          <path d="M4 9 H8 L13 5 V19 L8 15 H4z" fill="#DB2777" stroke="#3b2416" strokeWidth="1.6" strokeLinejoin="round" />
-                          <path d="M16 9 Q18.5 12 16 15 M18.5 6.5 Q23 12 18.5 17.5" fill="none" stroke="#3b2416" strokeWidth="1.8" strokeLinecap="round" />
+                          <path d="M4 9 H8 L13 5 V19 L8 15 H4z" fill={LANTERN} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+                          <path d="M16 9 Q18.5 12 16 15 M18.5 6.5 Q23 12 18.5 17.5" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
                         </svg>
                       </button>
                     </div>
@@ -472,18 +474,24 @@ export default function TeaPartyPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-3 mt-3 rounded-2xl p-2.5 lg:col-start-2"
-              style={{ background: 'rgba(255,255,255,0.1)', border: '1.5px solid rgba(255,255,255,0.2)' }}>
+            <div className="flex items-center gap-3 mt-3 p-3 lg:col-start-2"
+              style={{ background: CREAM, border: `2.5px solid ${INK}`, borderRadius: LEAF, boxShadow: `0 5px 0 ${INK}` }}>
               <PandaSprite size={46} expression={noelMood} style={{ flexShrink: 0 }} />
               {/* this game speaks for itself, so the bubble is data-guide (not data-read-aloud); a tap hears it again */}
               <button data-guide onClick={() => { if (moment && !picked && noelLine === moment.ask) speakAsk(moment, order); else say(noelLine, { owner: OWNER }); }}
-                className="rounded-2xl px-3 py-2 text-left text-lg font-bold text-gray-900 bg-white relative">
-                <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0"
-                  style={{ borderTop: '7px solid transparent', borderBottom: '7px solid transparent', borderRight: '9px solid white' }} />
+                className="flex-1 text-left font-bold leading-snug" style={{ color: INK, fontSize: 17, fontFamily: 'var(--ks-text, inherit)' }}>
                 {noelLine}
               </button>
+              {/* one little cup per guest: filled once they joined */}
+          <span className="flex gap-1.5 self-start mt-1" aria-hidden="true">
+            {phase === 'playing' && moments.map((m, i) => (
+              <span key={m.id} data-guest-dot={i < idx || (i === idx && picked) ? 'done' : i === idx ? 'now' : 'next'} className="inline-block w-3 h-3"
+                style={{ borderRadius: '6px 2px 6px 2px', background: i < idx || (i === idx && picked) ? LANTERN : 'rgba(31,35,64,0.15)', border: i === idx && !picked ? `2px solid ${INK}` : undefined, transition: 'all 0.3s' }} />
+            ))}
+          </span>
+
             </div>
-            <p className="text-center text-[11px] text-pink-100 mt-2 lg:col-start-2" style={{ opacity: 0.8 }}>
+            <p className="text-center text-[12px] mt-3 lg:col-start-2" style={{ color: PAPER, opacity: 0.8 }}>
               Grown-ups: try acting the kind words out together, with real cups and plates!
             </p>
           </div>
@@ -494,7 +502,7 @@ export default function TeaPartyPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <GameFinish
             title={`Level ${level} complete!`}
-            theme={{ bg: 'linear-gradient(135deg, #9d174d, #581c87)', accent: '#F9A8D4', accent2: '#DB2777' }}
+            theme={{ bg: NIGHT, accent: LANTERN, accent2: '#E38B1E' }}
             pet={pet}
             trophy={<span className="inline-block" style={{ filter: 'drop-shadow(0 0 18px rgba(255,241,184,0.7))' }}><Things ids={theme.treats.slice(0, 2)} size={72} /></span>}
             message={<>The {theme.title} was a big success. Kind words made {moments.length} friends feel welcome!</>}
