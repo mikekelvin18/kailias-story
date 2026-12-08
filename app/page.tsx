@@ -50,6 +50,8 @@ export default function LandingPage() {
       <div className="relative z-10 max-w-2xl w-full text-center">
         {/* Kailia and Noel; a tap and Noel says hi out loud */}
         <NoelHello />
+        {/* Replays the intro cartoon; sits beside Noel so the page doesn't move. */}
+        <WatchStoryButton compact className="absolute right-0 top-[76px] z-10" />
 
         <h1
           className="text-5xl font-extrabold text-white mb-2 drop-shadow-lg"
@@ -78,9 +80,6 @@ export default function LandingPage() {
             </Link>
           </div>
         )}
-        <div className="mt-3">
-          <WatchStoryButton />
-        </div>
         <p className="mt-3 text-sm font-semibold text-white" style={{ opacity: 0.92 }}>
           {returning
             ? 'Welcome back! Kailia and Noel saved your place on the map.'

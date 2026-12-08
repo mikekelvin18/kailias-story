@@ -99,17 +99,18 @@ export function IntroOnFirstOpen() {
   return open ? <IntroPlayer onClose={() => setOpen(false)} /> : null;
 }
 
-/** "Watch the story" button: replays the intro any time. */
-export function WatchStoryButton({ className = '' }: { className?: string }) {
+/** "Watch the story" button: replays the intro any time. `compact` is a small
+ *  stacked button that sits beside the characters without moving the page. */
+export function WatchStoryButton({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} data-testid="watch-story"
-        className={`inline-flex items-center gap-2 font-bold active:translate-y-0.5 ${className}`}
-        style={{ background: CREAM, color: INK, border: `2px solid ${INK}`, borderRadius: LEAF,
-          boxShadow: `0 4px 0 ${INK}`, padding: '10px 22px', minHeight: 48 }}>
-        <svg width="16" height="18" viewBox="0 0 22 24" aria-hidden="true"><path d="M2 2 L20 12 L2 22 Z" fill={INK} /></svg>
-        Watch the story
+      <button type="button" onClick={() => setOpen(true)} data-testid="watch-story" aria-label="Watch the story"
+        className={`${compact ? 'flex flex-col items-center gap-1 text-[13px] leading-tight' : 'inline-flex items-center gap-2'} font-bold active:translate-y-0.5 ${className}`}
+        style={{ background: CREAM, color: INK, border: `2px solid ${INK}`, borderRadius: compact ? '16px 5px 16px 5px' : LEAF,
+          boxShadow: `0 4px 0 ${INK}`, padding: compact ? '8px 8px 7px' : '10px 22px', minHeight: 48, width: compact ? 78 : undefined }}>
+        <svg width={compact ? 20 : 16} height={compact ? 22 : 18} viewBox="0 0 22 24" aria-hidden="true"><path d="M2 2 L20 12 L2 22 Z" fill={INK} /></svg>
+        {compact ? <span>Watch the story</span> : 'Watch the story'}
       </button>
       {open && <IntroPlayer onClose={() => setOpen(false)} />}
     </>
