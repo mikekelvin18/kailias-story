@@ -31,9 +31,10 @@ test('setup note is short for a grown-up-answered check (age 3)', async ({ page 
 
 test('grown-up check explains itself in one short line', async ({ page }) => {
   await page.goto('/go/upgrade');
-  const why = page.locator('[data-gate-why]');
-  await expect(why).toBeVisible({ timeout: 30_000 });
-  const t = await why.innerText();
+  // a jump link counts as a passed check, so the gate can close by itself a moment
+  // later: read its text the instant it shows
+  const t = String(await (await page.waitForFunction(
+    () => document.querySelector('[data-gate-why]')?.textContent || '', undefined, { timeout: 30_000 })).jsonValue());
   expect(words(t), t).toBeLessThanOrEqual(25);
   expect(t).toMatch(/grown-up pages/);
 });
