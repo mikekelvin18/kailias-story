@@ -20,7 +20,7 @@ import { endedAScroll } from '@/lib/tapGuard';
 import { music, WELCOME } from '@/lib/music';
 
 /** Listening games, where music would cover the sounds the child must hear. */
-const LISTENING_GAMES = ['/play/echo-song'];
+const LISTENING_GAMES = ['/play/echo-song', '/play/drum-parade'];
 
 /** The front page, the story, the map and the try-a-game page: the welcome theme. */
 const WELCOME_PAGES = ['/', '/story', '/play', '/try'];
