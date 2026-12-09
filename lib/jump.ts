@@ -94,7 +94,7 @@ const GAME_IDS: Record<string, string> = {
   reading: 'word-wizard', sensory: 'sense-explorer',
   'fine-motor': 'fine-motor', 'firefly-catch': 'firefly-catch', 'firefly-trails': 'firefly-trails', 'noel-roll': 'noel-roll',
   'snack-quest': 'snack-quest', 'dragon-bridge': 'dragon-bridge', journey: 'journey',
-  'trail-walk': 'trail-walk', 'story-sparks': 'story-sparks', 'echo-song': 'echo-song',
+  'trail-walk': 'trail-walk', 'story-sparks': 'story-sparks', 'tea-party': 'tea-party', 'tidy-up': 'tidy-up', 'drum-parade': 'drum-parade', 'picture-talk': 'picture-talk', 'echo-song': 'echo-song',
   'hidden-friends': 'hidden-friends', 'moonlight-match': 'moonlight-match',
   'potion-sort': 'potion-sort', 'sky-mail': 'sky-mail',
   'cargo-count': 'cargo-count', 'reef-explorer': 'reef-explorer',
@@ -138,6 +138,7 @@ export const JUMP_LINKS: { group: string; items: { href: string; label: string }
     { href: '/go/talk?place=story-sparks&age=2', label: '"Your turn!" (age 2: animal sounds)' },
     { href: '/go/talk?place=trail-walk&age=6', label: "\"Your turn!\" in Kailia's Trail (age 6: phrases, what happens next)" },
     { href: '/go/talk?place=echo-song&age=8', label: '"Your turn!" in Echo Song (age 8: tell it in your own words)' },
+    { href: '/go/talk?place=tea-party&age=5', label: '"Your turn!" in Kailia\'s Tea Party (age 5: please and thank you)' },
     { href: '/go/talk?place=story', label: '"Your turn!" in the story opening' },
     { href: '/go/talk-cards', label: 'Printable Talking practice cards' },
     { href: '/go/senses', label: 'Parent Zone: senses, talking and break settings' },
@@ -274,9 +275,9 @@ export function planJump(parts: string[], q: Record<string, string | undefined>)
   else if (what === 'kailias-home' || what === 'home-garden') { plan.path = '/play/garden'; plan.homeDemo = true; }
   // ── talking, feelings and breaks (thread "Add talking, sensory and feelings features") ──
   else if (what === 'talk') {
-    // a "Your turn!" moment opens straight away (?place=story|story-sparks|trail-walk|echo-song, ?age=2|3|6|8 for each age's kind of ask)
+    // a "Your turn!" moment opens straight away (?place=story|story-sparks|trail-walk|echo-song|tea-party, ?age=2|3|6|8 for each age's kind of ask)
     const place = (q.place ?? 'story-sparks').toLowerCase();
-    if (!['story', 'story-sparks', 'trail-walk', 'echo-song'].includes(place)) return null;
+    if (!['story', 'story-sparks', 'trail-walk', 'echo-song', 'tea-party'].includes(place)) return null;
     plan.path = place === 'story' ? '/story' : `/play/${place}`;
     plan.session[JUMP_TALK_KEY] = place;
   } else if (what === 'feelings') {
