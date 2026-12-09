@@ -141,7 +141,7 @@ export default function StoryPage() {
         )}
         {isLast && (
           <p className="mt-4 text-sm font-semibold text-white" style={{ opacity: 0.9 }}>
-            Next: a grown-up sets up a little profile (about 1 minute).
+            Next: a grown-up sets up a little profile (about 1 minute), then a quick skills check together. The games come right after.
           </p>
         )}
       </div>

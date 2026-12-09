@@ -46,7 +46,7 @@ export default function ProgressReportPage() {
 
   const recent = [...entries].reverse().slice(0, 20);
   const scoreLabel = (s: 0 | 1 | 2) => s === 2 ? 'Did it' : s === 1 ? 'Tried with help' : 'Not yet';
-  const scoreColor = (s: 0 | 1 | 2) => s === 2 ? '#059669' : s === 1 ? '#D97706' : '#7C3AED';
+  const scoreColor = (s: 0 | 1 | 2) => s === 2 ? '#059669' : s === 1 ? '#D97706' : '#A63D62';
 
   if (!loaded) return <main className="ks-hub min-h-screen" style={{ background: 'var(--ks-paper)' }} />;
 
@@ -167,7 +167,7 @@ export default function ProgressReportPage() {
                   <div className="flex h-2 rounded-full overflow-hidden bg-[#EBDFC8]">
                     <div style={{ width: `${(s.did / s.total) * 100}%`, background: '#059669' }} />
                     <div style={{ width: `${(s.withHelp / s.total) * 100}%`, background: '#D97706' }} />
-                    <div style={{ width: `${(s.notYet / s.total) * 100}%`, background: '#7C3AED' }} />
+                    <div style={{ width: `${(s.notYet / s.total) * 100}%`, background: '#A63D62' }} />
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1">
                     {s.did} did it · {s.withHelp} with help · {s.notYet} not yet

@@ -34,7 +34,7 @@ const FREE_LIBRARY_PREVIEW = FREE.libraryPreview;
 const SCORE_LABELS: { score: ReportScore; label: string; color: string }[] = [
   { score: 2, label: 'Did it! 🌟', color: '#059669' },
   { score: 1, label: 'Tried with help 💪', color: '#D97706' },
-  { score: 0, label: 'Not yet 🌱', color: '#7C3AED' },
+  { score: 0, label: 'Not yet 🌱', color: '#A63D62' },
 ];
 
 const DOMAINS = Object.keys(DOMAIN_META) as ActivityDomain[];

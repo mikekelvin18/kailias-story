@@ -57,7 +57,7 @@ test('adventure check: parent-help box ticks, lantern Start opens the check-up',
   await tap(page, page.getByText('My child prefers parent help'));
   await expect(page.getByText(/Parent Questionnaire/)).toBeVisible();
   await shot(page, 'setup');
-  const startBtn = page.getByRole('button', { name: /Start Kailia/ });
+  const startBtn = page.getByRole('button', { name: /Start the skills check/ });
   expect(await bg(startBtn)).toBe(LANTERN);
   await tap(page, startBtn);
   await page.waitForURL('**/assessment/**', { timeout: 15_000 });

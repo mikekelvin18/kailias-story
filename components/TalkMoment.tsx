@@ -152,7 +152,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
                 {(['said', 'tried', 'notyet'] as TalkRating[]).map(r => (
                   <button key={r} type="button" onClick={() => rate(r)}
                     className="min-h-[56px] rounded-2xl text-base font-extrabold"
-                    style={{ background: r === 'said' ? '#DCFCE7' : r === 'tried' ? '#FEF3C7' : '#EDE9FE', color: r === 'said' ? '#065F46' : r === 'tried' ? '#92400E' : '#5B21B6' }}>
+                    style={{ background: r === 'said' ? '#DCFCE7' : r === 'tried' ? '#FEF3C7' : '#FDEBC8', color: r === 'said' ? '#065F46' : r === 'tried' ? '#92400E' : '#1F2340' }}>
                     {TALK_RATING_LABEL[r]}
                   </button>
                 ))}

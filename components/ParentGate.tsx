@@ -79,10 +79,17 @@ export function GrownUpCheck({ onPass, title = 'Grown-ups only', note }: { onPas
     <div className="text-center" data-testid="grown-up-check">
       <p className="ks-display text-2xl font-bold text-[#1F2340]">{title}</p>
       {note && <p className="text-base text-[#4A4E69] mt-1">{note}</p>}
+      {/* Kelvin 2026-12-09: grown-ups didn't know what the two steps are for */}
+      <p data-gate-why className="text-[15px] leading-snug text-[#1F2340] mt-3 px-3 py-2 text-left"
+        style={{ background: '#FDEBC8', border: '1.5px dashed #1F2340', borderRadius: '14px 4px 14px 4px' }}>
+        <strong>Why two little steps?</strong>{' '}It&apos;s a quick check that keeps little ones out of the grown-up pages
+        (results, settings and plans). It takes about 10 seconds, and it&apos;s easy for you but tricky for a small child.
+      </p>
 
       {step === 'hold' ? (
         <>
-          <p className="text-base font-semibold text-[#1F2340] mt-3">Step 1 of 2: press and hold the button until the ring fills.</p>
+          <p className="text-base font-semibold text-[#1F2340] mt-4">Step 1 of 2: press and hold the button until the ring fills.</p>
+          <p className="text-sm text-[#4A4E69] mt-1">Keep your finger on it for 3 seconds. Small children usually let go too soon.</p>
           <button
             onPointerDown={startHold} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}
             onContextMenu={e => e.preventDefault()}
@@ -106,7 +113,8 @@ export function GrownUpCheck({ onPass, title = 'Grown-ups only', note }: { onPas
           if (Number(answer) === q.a * q.b) { rememberPass(); onPass(); }
           else { setWrong(true); setAnswer(''); setQ(newQuestion()); }
         }}>
-          <label className="block text-base font-semibold text-[#1F2340]">Step 2 of 2: what is {q.a} × {q.b}?
+          <label className="block text-base font-semibold text-[#1F2340] mt-1">Step 2 of 2: what is {q.a} × {q.b}?
+            <span className="block text-sm font-normal text-[#4A4E69] mt-1">Type the answer and tap Continue. A times-table sum is easy for a grown-up and hard for a little one.</span>
             <input inputMode="numeric" autoComplete="off" value={answer}
               onChange={e => { setAnswer(e.target.value.replace(/\D/g, '').slice(0, 3)); setWrong(false); }}
               className="mt-2 mx-auto block w-32 min-h-[48px] border-2 border-[#1F2340] px-3 text-xl font-bold text-center text-gray-900 bg-[#FFFDF7]" style={{ borderRadius: "12px 4px 12px 4px" }} />

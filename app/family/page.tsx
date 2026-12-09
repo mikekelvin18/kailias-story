@@ -346,7 +346,7 @@ function ParentZone() {
                 style={{ background: 'var(--ks-lantern)' }}>
                 <p className="text-sm font-bold text-[#1F2340]">All set! Next step</p>
                 <p className="ks-display text-2xl font-bold text-[#1F2340] mt-0.5">🧭 Start {child.nickname}&apos;s adventure check →</p>
-                <p className="text-sm text-[#1F2340] mt-1">A few minutes of play so Kailia can pick the right path.</p>
+                <p className="text-sm text-[#1F2340] mt-1">First, a quick skills check (not the game yet), done together. It helps Kailia start {child.nickname} on the right level. The games come right after.</p>
               </Link>
             )}
 
@@ -419,7 +419,7 @@ function ParentZone() {
                   return (
                     <button key={d} role="radio" aria-checked={on} onClick={() => setNewTaskDomain(d)}
                       className="flex items-center gap-1.5 min-h-[44px] px-3 rounded-2xl text-sm font-bold text-left transition-colors"
-                      style={{ background: on ? '#EDE9FE' : '#F1F5F9', color: on ? '#5B21B6' : '#334155',
+                      style={{ background: on ? '#FDEBC8' : '#F1F5F9', color: on ? '#1F2340' : '#334155',
                         border: on ? '2px solid #1F2340' : '2px solid transparent' }}>
                       <span>{DOMAIN_META[d].emoji}</span>
                       <span className="leading-tight">
