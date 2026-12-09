@@ -1,11 +1,12 @@
 'use client';
 
 // ── "Your turn!" ──
-// Kailia stops, her mouth icon bounces, and she invites the child to talk
-// out loud (lib/talk.ts picks what, by age). She waits the grown-ups' wait
-// time (3, 5 or 8 s, Parent Zone) while little sound waves ripple, says
+// Kailia stops, her mouth icon bounces, and she invites the child to say
+// something out loud to the grown-up beside them (lib/talk.ts picks what, by
+// age). She waits the grown-ups' wait time (3, 5 or 8 s, Parent Zone), says
 // thank you, and the game carries on. Nothing is recorded: no microphone,
-// ever. A small "Grown-up" button in the corner opens three taps (Said it /
+// ever, and nothing on screen may suggest the app is listening (round 16:
+// sound waves and "I love hearing you" read as if it heard the child). A small "Grown-up" button in the corner opens three taps (Said it /
 // Tried / Not yet) that are kept on this device as notes for the parent
 // pages. The child can also tap "Keep going" at any time.
 //
@@ -30,8 +31,10 @@ import { subscribeTapToStart, tapToStartShowing } from '@/components/TapToStart'
 
 /** A big cartoon mouth, opening and closing, with sound waves beside it. */
 export function TalkMouth({ size = 76, listening = false }: { size?: number; listening?: boolean }) {
+  // `listening` only keeps the mouth moving while the child has their turn;
+  // the "sound waves" stay hidden here (they looked like a microphone)
   return (
-    <span className={`tm-mouth-wrap inline-grid place-items-center ${listening ? 'tm-listening' : ''}`} style={{ width: size * 1.7, height: size }} aria-hidden="true">
+    <span className={`tm-mouth-wrap inline-grid place-items-center ${listening ? 'tm-talking' : ''}`} style={{ width: size * 1.7, height: size }} aria-hidden="true">
       <svg viewBox="0 0 120 70" width={size * 1.7} height={size} style={{ overflow: 'visible' }}>
         {/* sound waves on both sides */}
         <g className="tm-waves" fill="none" stroke="#FDE68A" strokeWidth="5" strokeLinecap="round">
@@ -57,6 +60,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
   const [stage, setStage] = useState<Stage>('ask');
   const [grownUp, setGrownUp] = useState(false);
   const [noted, setNoted] = useState<TalkRating | null>(null);
+  const [thanksLine, setThanksLine] = useState(TALK_THANKS[0]);
   const doneRef = useRef(false);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
@@ -76,6 +80,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
     clear();
     setStage('thanks');
     const line = TALK_THANKS[Math.floor(Math.random() * TALK_THANKS.length)];
+    setThanksLine(line);
     let ended = false;
     const go = () => { if (!ended) { ended = true; later(finish, 400); } };
     if (narrationOn() && soundEnabled()) say(line, { voice: 'kailia', onDone: go });
@@ -110,7 +115,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
   const listening = stage === 'wait';
   return (
     <OnTop><CoveringOverlay>
-      <div className="fixed inset-0 z-[80] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Your turn to talk"
+      <div className="fixed inset-0 z-[80] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Say it out loud"
         data-testid="talk-moment" style={{ background: 'rgba(10,8,40,0.86)' }}>
         {/* grown-ups' corner button: small, out of the child's way */}
         <button type="button" onClick={openGrownUp} data-testid="talk-grownup"
@@ -125,9 +130,9 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
             <KailiaSprite size={112} expression={stage === 'thanks' ? 'celebrating' : 'excited'} />
             <TalkMouth listening={listening} />
           </div>
-          <p className="mt-3 text-2xl font-extrabold text-amber-200 drop-shadow">Your turn!</p>
+          <p className="mt-3 text-2xl font-extrabold text-amber-200 drop-shadow">Say it out loud!</p>
           <p className="mt-1 text-lg font-bold leading-snug text-white">
-            {stage === 'thanks' ? (noted === 'notyet' ? 'Thanks for listening! On we go.' : 'Thank you! I love hearing you.') : prompt.text.replace(/^Your turn!\s*/, '')}
+            {stage === 'thanks' ? (noted === 'notyet' ? 'Thanks for trying! On we go.' : thanksLine) : prompt.text.replace(/^Your turn!\s*/, '')}
           </p>
           {prompt.word && stage !== 'thanks' && (
             <p className="mt-3 inline-block rounded-2xl px-5 py-2 text-3xl font-extrabold" style={{ background: '#FEF3C7', color: '#3b2416' }}>
@@ -141,6 +146,10 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
               Keep going <GoArrow />
             </button>
           )}
+          {/* for the grown-up: plain words, so nobody thinks the app hears the child */}
+          <p data-talk-note className="mt-4 text-sm font-semibold leading-snug" style={{ color: '#E0E7FF' }}>
+            Say it to your grown-up. The app does not listen or record.
+          </p>
         </div>
 
         {grownUp && (

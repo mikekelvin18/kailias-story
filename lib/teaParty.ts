@@ -50,6 +50,15 @@ export interface TeaMoment {
   yay: string;
   /** the guest goes home after this moment instead of sitting down */
   leaves?: boolean;
+  /** painted things (components/art/things) the guest is holding when it
+   *  arrives, so the scene shows what the words say (round 16: "Hedgehog has
+   *  the honey jar" must show the honey jar) */
+  hold?: string[];
+  /** things Kailia is holding ("Kailia has two" = two cookies in her hands) */
+  mine?: string[];
+  /** after the kind words, one thing changes hands: the guest passes its
+   *  first thing to Kailia, or Kailia gives her last one to the guest */
+  pass?: 'to-kailia' | 'to-guest';
 }
 
 /** What each guest is called in the story. */
@@ -76,23 +85,28 @@ export const TEA_MOMENTS: TeaMoment[] = [
   { id: 'please-koala', who: 'koala', age: 30, skill: 'please',
     ask: 'Koala is holding the cookie plate. Kailia wants a cookie. What should Kailia say?',
     kind: 'May I have a cookie, please?', oops: ['Give me that cookie!', 'Cookie! Cookie! Cookie!'],
-    yay: 'Koala passes the cookies. What nice manners!' },
+    yay: 'Koala passes the cookies. What nice manners!',
+    hold: ['cookie', 'cookie'], pass: 'to-kailia' },
   { id: 'please-hedgehog', who: 'hedgehog', age: 30, skill: 'please',
     ask: 'Hedgehog has the honey jar. Kailia would like some. What should Kailia say?',
     kind: 'Can you pass the honey, please?', oops: ['Honey, now!', 'I will just grab it.'],
-    yay: 'Hedgehog passes the honey with a smile.' },
+    yay: 'Hedgehog passes the honey with a smile.',
+    hold: ['honey'], pass: 'to-kailia' },
   { id: 'please-parrot', who: 'parrot', age: 30, skill: 'please',
     ask: "Parrot is pouring the juice, and Kailia's cup is empty. What should Kailia say?",
     kind: 'Some juice, please, Parrot!', oops: ['Pour it, bird!', 'Juice me!'],
-    yay: 'Parrot pours the juice and does a happy flap!' },
+    yay: 'Parrot pours the juice and does a happy flap!',
+    hold: ['cup-straw'], mine: ['cup-blue'] },
   { id: 'thanks-deer', who: 'deer', age: 30, skill: 'thanks',
     ask: 'Deer brings Kailia a pretty flower. What should Kailia say?',
     kind: 'Thank you, Deer! It is beautiful!', oops: ['I wanted a bigger one.', 'Flowers again?'],
-    yay: "Deer's face lights up. Thank you makes friends happy!" },
+    yay: "Deer's face lights up. Thank you makes friends happy!",
+    hold: ['flower'], pass: 'to-kailia' },
   { id: 'thanks-swan', who: 'swan', age: 30, skill: 'thanks',
     ask: 'Swan gives Kailia a slice of cake. What should Kailia say?',
     kind: 'Thank you so much, Swan!', oops: ['Only one slice?', 'I will take two more.'],
-    yay: 'Swan smiles and flaps her wings.' },
+    yay: 'Swan smiles and flaps her wings.',
+    hold: ['cake'], pass: 'to-kailia' },
   { id: 'thanks-raccoon', who: 'raccoon', age: 36, skill: 'thanks',
     ask: 'Raccoon helps Kailia wipe up a spill. What should Kailia say?',
     kind: 'Thank you for helping, Raccoon!', oops: ['You missed a spot.', 'That was your job anyway.'],
@@ -101,19 +115,23 @@ export const TEA_MOMENTS: TeaMoment[] = [
   { id: 'share-bunny', who: 'rabbit', age: 42, skill: 'share',
     ask: 'Bunny has no cookie, and Kailia has two. What could Kailia say?',
     kind: 'Here, Bunny, you can have one of mine!', oops: ['These are all mine!', 'You can watch me eat them.'],
-    yay: 'Bunny munches happily. Sharing feels good!' },
+    yay: 'Bunny munches happily. Sharing feels good!',
+    mine: ['cookie', 'cookie'], pass: 'to-guest' },
   { id: 'share-squirrel', who: 'squirrel', age: 42, skill: 'share',
     ask: "Squirrel wants to play with Kailia's ball too. What could Kailia say?",
     kind: "Let's play with it together!", oops: ['No! It is my ball!', 'Maybe next year.'],
-    yay: 'Kailia and Squirrel roll the ball back and forth!' },
+    yay: 'Kailia and Squirrel roll the ball back and forth!',
+    mine: ['ball'], pass: 'to-guest' },
   { id: 'share-frog', who: 'frog', age: 42, skill: 'share',
     ask: 'There is one strawberry left, and Kailia and Frog both want it. What could Kailia say?',
     kind: "Let's cut it in half and share!", oops: ['I saw it first, it is mine!', 'I will hide it in my pocket.'],
-    yay: 'Half for Kailia, half for Frog. Fair and yummy!' },
+    yay: 'Half for Kailia, half for Frog. Fair and yummy!',
+    mine: ['strawberry'] },
   { id: 'sorry-hedgehog', who: 'hedgehog', age: 42, skill: 'sorry',
     ask: "Oops! Kailia bumped Hedgehog's cup and it spilled. What should Kailia say?",
     kind: "I'm sorry, Hedgehog! Let me help you clean it.", oops: ['Your cup was in the way!', 'Ha ha, splash!'],
-    yay: 'Hedgehog says it is okay. Friends help each other!' },
+    yay: 'Hedgehog says it is okay. Friends help each other!',
+    hold: ['cup-blue'] },
   { id: 'sorry-koala', who: 'koala', age: 42, skill: 'sorry',
     ask: "Kailia stepped on Koala's toe by accident. What should Kailia say?",
     kind: 'Sorry, Koala! Are you okay?', oops: ['Move your feet!', 'It was not me.'],
@@ -126,7 +144,8 @@ export const TEA_MOMENTS: TeaMoment[] = [
   { id: 'comfort-deer', who: 'deer', age: 48, skill: 'comfort',
     ask: 'Deer dropped her ice cream, and she looks sad. What could Kailia say?',
     kind: 'Oh no! Do you want some of mine?', oops: ['Ha! You dropped it!', 'Stop crying, it is just ice cream.'],
-    yay: 'Deer feels better already. What a kind friend!' },
+    yay: 'Deer feels better already. What a kind friend!',
+    hold: ['icecream-fallen'], mine: ['icecream'], pass: 'to-guest' },
   { id: 'comfort-raccoon', who: 'raccoon', age: 48, skill: 'comfort',
     ask: 'Raccoon is sad because he misses his mom. What could Kailia say?',
     kind: 'You can sit with me until she comes.', oops: ['Only babies cry!', "Let's not talk about it. More cake!"],
@@ -177,7 +196,8 @@ export const TEA_MOMENTS: TeaMoment[] = [
   { id: 'cheer-frog', who: 'frog', age: 72, skill: 'cheer',
     ask: 'Frog tried to juggle three berries and dropped them all. What could Kailia say?',
     kind: 'Nice try, Frog! Do you want to practice together?', oops: ['Ha! You cannot juggle!', 'Let me show you how it is really done.'],
-    yay: 'Frog tries again and catches two!' },
+    yay: 'Frog tries again and catches two!',
+    hold: ['blueberries'] },
   { id: 'cheer-peacock', who: 'peacock', age: 72, skill: 'cheer',
     ask: 'Peacock drew a picture of the party. What could Kailia say?',
     kind: 'I love the colors you used, Peacock!', oops: ['Mine would be better.', 'What is that supposed to be?'],
@@ -189,7 +209,8 @@ export const TEA_MOMENTS: TeaMoment[] = [
   { id: 'fix-squirrel', who: 'squirrel', age: 72, skill: 'fix',
     ask: "Kailia knocked over Squirrel's block tower. What could Kailia say?",
     kind: 'I am sorry I knocked it down. Can I help you build it again?', oops: ['It was a wobbly tower anyway.', 'Sorry, not sorry!'],
-    yay: 'Kailia and Squirrel build an even taller tower!' },
+    yay: 'Kailia and Squirrel build an even taller tower!',
+    hold: ['block-red', 'block-green'] },
   // ── working things out (about 7) ──
   { id: 'agree-koala', who: 'koala', age: 84, skill: 'agree',
     ask: 'Koala wants to play tag, but Kailia wants hide and seek. What could Kailia say?',
@@ -206,7 +227,8 @@ export const TEA_MOMENTS: TeaMoment[] = [
   { id: 'agree-peacock', who: 'peacock', age: 84, skill: 'agree',
     ask: 'Peacock lets go of her balloon by accident, and everyone sees. She feels shy. What could Kailia say?',
     kind: 'That happens to everyone! Do you want to share my balloon?', oops: ['Everybody, look at Peacock!', 'You should have held on tighter.'],
-    yay: 'Peacock laughs and feels much better.' },
+    yay: 'Peacock laughs and feels much better.',
+    mine: ['balloon-red'], pass: 'to-guest' },
   // ── seeing it the friend's way (about 8) ──
   { id: 'secret-swan', who: 'swan', age: 96, skill: 'secret',
     ask: 'There is a surprise party for Swan tomorrow. Swan asks Kailia what is happening tomorrow. What could Kailia say?',

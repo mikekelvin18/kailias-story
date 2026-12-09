@@ -146,6 +146,7 @@ export const talkDemand = (L: number) => Math.max(...talkPlan(L).asks.map(a => a
 
 export const TALK_FOUND = ['You found it!', 'Yes, there it is!', 'Great looking!'];
 export const TALK_LOOK = 'Look again. Can you find it?';
-export const TALK_THANKS = ['Thank you for telling me!', 'I love hearing you talk!', 'What great talking!', 'Ooh, good thinking!'];
+// never "I love hearing you": the app itself never listens (round 16)
+export const TALK_THANKS = ['What great talking!', 'Ooh, good thinking!'];
 export const TALK_TRY = 'That\'s okay! Let\'s point to it together.';
-export const TALK_DONE = 'What a lot of great talking! Thank you for telling me about the picture.';
+export const TALK_DONE = 'What a lot of great talking!';

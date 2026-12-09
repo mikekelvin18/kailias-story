@@ -116,7 +116,7 @@ for (const [name, size, touch] of SIZES) {
       await expect(page.locator('[data-look-again-showing]')).toBeVisible();
       await shot(page, 'trail-look-again');
       await expect(page.locator('[data-missing-gap]')).toBeVisible({ timeout: 8000 });
-      const talk = page.getByRole('dialog', { name: 'Your turn to talk' });
+      const talk = page.getByRole('dialog', { name: 'Say it out loud' });
       let feelings = false;
       for (let stop = 0; stop < 4 && !feelings; stop++) {
         if (stop > 0) {
