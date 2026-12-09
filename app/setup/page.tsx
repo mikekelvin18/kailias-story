@@ -119,8 +119,8 @@ export default function SetupPage() {
               <p className="text-[15px] leading-snug text-[#1F2340] mt-1">
                 It&apos;s a short check so Kailia can start {child.nickname} on the right level.
                 {group === 'schoolAge' && !preferParent
-                  ? ' Please sit with your child: read each question aloud and let them tap their own answer. There are no wrong answers.'
-                  : ' You answer the questions about your child. There are no wrong answers.'}
+                  ? ' Please sit with your child: read each question aloud and let them tap their own answer, without giving hints. Some questions are hard on purpose, to find where your child is today, so it\'s fine to miss a few.'
+                  : ' You answer the questions about your child. Just pick what your child usually does today; it\'s fine if many answers are "not yet".'}
                 {' '}Kailia&apos;s world and the games open right after.
               </p>
             </div>

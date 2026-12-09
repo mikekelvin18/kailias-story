@@ -145,6 +145,10 @@ export default function SensoryPage() {
 
         {/* Header */}
         <div className="text-center mb-6">
+          <div className="float inline-block mb-2">
+            <span style={{ fontSize: 56 }} aria-hidden="true">🧠</span>
+          </div>
+          <br />
           <p className="inline-block text-sm font-bold text-[#1F2340] px-3 py-1 mb-3" style={{ background: '#FDEBC8', border: '1.5px dashed #1F2340', borderRadius: '14px 4px 14px 4px' }}>
             👪 For a grown-up · last part · about 3 minutes
           </p>
@@ -194,9 +198,9 @@ export default function SensoryPage() {
                 </p>
                 <div className="flex gap-2">
                   {[
-                    { val: 'often' as SensoryAnswer,     label: 'Often',     bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
-                    { val: 'sometimes' as SensoryAnswer, label: 'Sometimes', bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
-                    { val: 'rarely' as SensoryAnswer,    label: 'Rarely',    bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'often' as SensoryAnswer,     label: '🔴 Often',     bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'sometimes' as SensoryAnswer, label: '🟡 Sometimes', bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'rarely' as SensoryAnswer,    label: '🟢 Rarely',    bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
                   ].map(opt => (
                     <button key={opt.val}
                       onClick={() => setAnswer(qi, opt.val)}

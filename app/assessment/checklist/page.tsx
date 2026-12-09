@@ -262,9 +262,9 @@ export default function ChecklistPage() {
                 </p>
                 <div className="flex gap-3">
                   {([
-                    { val: 'yes',       label: 'Yes',       bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
-                    { val: 'sometimes', label: 'Sometimes', bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
-                    { val: 'notyet',    label: 'Not yet',   bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'yes',       label: '✅ Yes',       bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'sometimes', label: '🤔 Sometimes', bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'notyet',    label: '🌱 Not yet',   bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
                   ] as const).map(opt => (
                     <button
                       key={opt.val}

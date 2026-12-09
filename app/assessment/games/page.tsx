@@ -943,7 +943,8 @@ export default function GamesPage() {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10" style={{ background: 'var(--ks-paper)' }}>
         <div data-challenge-resume className="ks-panel max-w-md w-full p-8 text-center">
-                    <h1 className="text-2xl font-extrabold text-gray-800 mb-2">Welcome back!</h1>
+          <p className="text-5xl mb-2" aria-hidden="true">🐼</p>
+          <h1 className="text-2xl font-extrabold text-[#1F2340] mb-2">Welcome back!</h1>
           <p className="text-gray-600 mb-6">
             Noel saved your spot in the challenge round: the {areaNames[challengeResume.step] ?? 'next'} questions
             {challengeResume.evidence.length ? `, ${challengeResume.evidence.length} answered so far` : ''}.
@@ -966,7 +967,8 @@ export default function GamesPage() {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10" style={{ background: 'var(--ks-paper)' }}>
         <div className="ks-panel max-w-md w-full p-8 text-center">
-                    <h1 className="text-2xl font-extrabold text-gray-800 mb-2">Welcome back!</h1>
+          <p className="text-5xl mb-2" aria-hidden="true">🐼</p>
+          <h1 className="text-2xl font-extrabold text-[#1F2340] mb-2">Welcome back!</h1>
           <p data-placement-resume className="text-gray-600 mb-6">
             Noel saved your spot. {resumeAt >= 4
               ? 'All four games are done, just the grown-up questions are left.'
@@ -1036,7 +1038,7 @@ export default function GamesPage() {
         {!challenge && (
           <p data-help-child className="text-[15px] leading-snug text-[#1F2340] mb-4 px-4 py-2.5"
             style={{ background: '#FDEBC8', border: '1.5px dashed #1F2340', borderRadius: '14px 4px 14px 4px' }}>
-            <strong>Grown-up:</strong>{' '}sit with your child, read each question aloud, and let them choose and tap the answer themselves.
+            <strong>Grown-up:</strong>{' '}sit with your child, read each question aloud, and let them choose and tap the answer themselves. Some questions are hard on purpose, so it&apos;s fine to miss a few.
           </p>
         )}
 
