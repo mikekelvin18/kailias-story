@@ -110,6 +110,22 @@ function writeMelody(song: Song, rand: () => number): (number | null)[] {
 const VOLUME = 0.9;    // overall: under the sound effects, soft enough to talk over
 const DUCKED = 0.32;   // while Noel talks
 
+/**
+ * The music's own noise (reverb tail, shaker, brush hits). It never draws on
+ * Math.random: the engine is built and rebuilt inside taps, at moments that
+ * depend on timing, and each build took ~290,000 random numbers. That shifted
+ * every random number a game drew after it, so the same level could lay out
+ * two different ways (Hidden Friends' art check flipped between two scenes,
+ * 2026-12-09). Noise is noise: a tiny generator of its own sounds the same.
+ */
+let hissSeed = 0x9e3779b9;
+function hiss() {
+  hissSeed = (hissSeed + 0x6d2b79f5) | 0;
+  let t = Math.imul(hissSeed ^ (hissSeed >>> 15), 1 | hissSeed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 class ChillPlayer {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -162,7 +178,7 @@ class ChillPlayer {
     const ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      for (let i = 0; i < len; i++) d[i] = (hiss() * 2 - 1) * Math.pow(1 - i / len, 3);
     }
     verb.buffer = ir;
 
@@ -175,7 +191,7 @@ class ChillPlayer {
     // one second of noise for the shaker
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const n = this.noise.getChannelData(0);
-    for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < n.length; i++) n[i] = hiss() * 2 - 1;
   }
 
   private send(node: AudioNode, wet = 0.5) {
@@ -288,7 +304,7 @@ class ChillPlayer {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
     src.connect(bp).connect(g);
     this.send(g, 0.3);
-    src.start(t, Math.random() * 0.8); src.stop(t + 0.16);
+    src.start(t, hiss() * 0.8); src.stop(t + 0.16);
   }
 
   private shaker(t: number, accent: boolean, boost = 1) {
@@ -304,7 +320,7 @@ class ChillPlayer {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
     src.connect(hp).connect(g);
     this.send(g, 0.3);
-    src.start(t, Math.random() * 0.8); src.stop(t + 0.12);
+    src.start(t, hiss() * 0.8); src.stop(t + 0.12);
   }
 
   private schedule = () => {
