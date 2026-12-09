@@ -160,8 +160,8 @@ export default function SetupPage() {
 
             <button
               onClick={handleStart}
-              className="ks-stamp w-full" style={{ fontSize: 21 }}>
-              Start the skills check →
+              className="ks-stamp w-full" style={{ fontSize: 20, whiteSpace: "nowrap" }}>
+              Start the skills check
             </button>
           </div>
         )}
