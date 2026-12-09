@@ -35,7 +35,9 @@ interface RunningState {
 }
 
 import { testing } from '@/lib/testHooks';
-import { GAMES, BANK, QUESTIONS_PER_GAME, CHALLENGE_QS, CHALLENGE_STEPS, firstQuestion, nextChallenge, maxChallengeLen, nextPlacementQuestion } from '@/lib/placementBank';
+import { activeChild, childAgeYears } from '@/lib/family';
+import { ageInMonths } from '@/lib/milestones';
+import { GAMES, BANK, QUESTIONS_PER_GAME, CHALLENGE_QS, CHALLENGE_STEPS, firstQuestion, nextChallenge, maxChallengeLen, nextPlacementQuestion, placementGamesFit } from '@/lib/placementBank';
 
 // Noel's one-line "why" after a miss (Muse round 4), matched by how the
 // question starts. Plain words a child can follow.
@@ -699,7 +701,7 @@ function gripEvidence(grip: string | null): Evidence[] {
 }
 
 export default function GamesPage() {
-  const { state, loaded, chronoMonths, setDomainScore, setDomainEvidence, setChallengeRound, setPlacementRun, setFineMotorInputMethod, setGraspPattern, setFineMotorSubScores, completeAssessment } = useAssessment();
+  const { state, loaded, chronoMonths, setChildInfo, setAssessmentType, setDomainScore, setDomainEvidence, setChallengeRound, setPlacementRun, setFineMotorInputMethod, setGraspPattern, setFineMotorSubScores, completeAssessment } = useAssessment();
   const router = useRouter();
   const age = chronoMonths ?? (state.childAge ?? 8) * 12;
 
@@ -833,7 +835,23 @@ export default function GamesPage() {
 
   useEffect(() => {
     if (!loaded || mode !== 'unknown') return;
+    // Opened straight from a link before setup saved the age: take it from
+    // the grown-up's profile first (it used to fall back to 8 years, so a
+    // 4-year-old got 9-year-old reading questions). The effect runs again.
+    const kid = activeChild();
+    if (state.childAgeMonths == null && kid) {
+      setChildInfo(kid.nickname, Math.min(childAgeYears(kid), 12), ageInMonths(kid.birthYear, kid.birthMonth));
+      return;
+    }
     const wants = new URLSearchParams(window.location.search).get('challenge') === '1';
+    // Under 5: no reading/math questions for the child (Kelvin 2026-12-09).
+    // The grown-up's checklist covers them; nothing here is ever shown.
+    if (!placementGamesFit(age)) {
+      if (wants) { router.replace('/results'); return; }
+      setAssessmentType('checklist');
+      router.replace('/assessment/checklist');
+      return;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the address once, after the profile loads
     setMode(wants ? 'challenge' : 'normal');
     // a challenge left part way: offer to carry on (Muse round 5)
@@ -859,7 +877,7 @@ export default function GamesPage() {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
+  }, [loaded, state.childAgeMonths]);
 
   // A child acing everything above their age gets up to 2 extra rungs to find their ceiling.
   const aceExtra = evidence.length >= QUESTIONS_PER_GAME && evidence.filter(e => e.months >= age).every(e => e.r === 1)

@@ -155,6 +155,17 @@ export const BANK: Record<string, Question[]> = Object.fromEntries(
   GAMES.map(g => [g.key, [...g.questions, ...EXTRA_QUESTIONS[g.key as keyof typeof EXTRA_QUESTIONS]].sort((a, b) => a.months - b.months)]),
 );
 
+// Who plays these games at all (Kelvin 2026-12-09: "I don't want 2 y/o
+// trying to answer math questions"). Under 5 the grown-up answers the
+// parent checklist instead (app/setup: age 4 and under), and the challenge
+// round on /results is never offered, because its questions run to twice
+// the child's age (a 4-year-old could reach 45 + 28). The games page sends
+// a younger child who lands there anyway back to the checklist / results.
+export const PLACEMENT_GAMES_FROM_MONTHS = 60;
+export function placementGamesFit(ageMonths: number | null | undefined): boolean {
+  return ageMonths != null && ageMonths >= PLACEMENT_GAMES_FROM_MONTHS;
+}
+
 // Adaptive like a hearing test or an eye chart: start a little below the
 // child's age, step up after a right answer, step down after a miss.
 export const QUESTIONS_PER_GAME = 6;
