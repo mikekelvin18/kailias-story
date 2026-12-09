@@ -1039,7 +1039,7 @@ export default function GamesPage() {
         {!challenge && (
           <p data-help-child className="text-[15px] leading-snug text-[#1F2340] mb-4 px-4 py-2.5"
             style={{ background: '#FDEBC8', border: '1.5px dashed #1F2340', borderRadius: '14px 4px 14px 4px' }}>
-            <strong>Grown-up:</strong>{' '}sit with your child, read each question aloud, and let them choose and tap the answer themselves. Some questions are hard on purpose, so it&apos;s fine to miss a few.
+            <strong>Grown-up:</strong>{' '}read each question aloud and let your child tap, no hints. Some are hard on purpose.
           </p>
         )}
 

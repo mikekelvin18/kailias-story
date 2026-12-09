@@ -346,7 +346,7 @@ function ParentZone() {
                 style={{ background: 'var(--ks-lantern)' }}>
                 <p className="text-sm font-bold text-[#1F2340]">All set! Next step</p>
                 <p className="ks-display text-2xl font-bold text-[#1F2340] mt-0.5">🧭 Start {child.nickname}&apos;s adventure check →</p>
-                <p className="text-sm text-[#1F2340] mt-1">First, a quick skills check (not the game yet), done together. It helps Kailia start {child.nickname} on the right level. The games come right after.</p>
+                <p className="text-sm text-[#1F2340] mt-1">A quick skills check together first (not the game yet). The games come right after.</p>
               </Link>
             )}
 

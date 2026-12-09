@@ -117,11 +117,10 @@ export default function SetupPage() {
               style={{ background: '#FDEBC8', border: '1.5px dashed var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
               <p className="ks-display text-lg font-bold text-[#1F2340]">This part isn&apos;t the game yet</p>
               <p className="text-[15px] leading-snug text-[#1F2340] mt-1">
-                It&apos;s a short check so Kailia can start {child.nickname} on the right level.
+                It finds {child.nickname}&apos;s starting level. The games come right after.
                 {group === 'schoolAge' && !preferParent
-                  ? ' Please sit with your child: read each question aloud and let them tap their own answer, without giving hints. Some questions are hard on purpose, to find where your child is today, so it\'s fine to miss a few.'
-                  : ' You answer the questions about your child. Just pick what your child usually does today; it\'s fine if many answers are "not yet".'}
-                {' '}Kailia&apos;s world and the games open right after.
+                  ? ' Sit together, read each question aloud, and let them tap, no hints. Some are hard on purpose, so misses are fine.'
+                  : ' You answer about what your child usually does. "Not yet" is fine.'}
               </p>
             </div>
 
