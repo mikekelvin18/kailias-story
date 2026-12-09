@@ -304,22 +304,23 @@ for (const still of [false, true]) {
     // Noel's picture beside his speech bubble
     const noel = page.locator('div:has(> [data-guide]) > :first-child');
     const kailia = page.locator('[data-actor="Kailia"]');
-    const seen = { noel: new Set<string>(), kailia: new Set<string>() };
-    // a picture of the spot each one stands in (an element screenshot waits for a moving character to hold
-    // still before scrolling to it, which never happens on a slow check machine with motion on)
+    // A blink lasts about 0.2 s, every 2½–5½ s (meshRig.ts). Each character is watched on its own, back to
+    // back, for up to 20 s, stopping at the first change. Pictures are of the spot each one stands in: an
+    // element screenshot waits for a moving character to hold still before scrolling to it, which never
+    // happens on a slow check machine with motion on.
     const shot = async (l: typeof noel) => {
       const b = await l.boundingBox();
       if (!b) throw new Error('character not on screen');
       return (await page.screenshot({ animations: 'allow', clip: b })).toString('base64');
     };
     await noel.scrollIntoViewIfNeeded(); await kailia.scrollIntoViewIfNeeded();
-    // watch for a full 12 s of real time (a blink comes every few seconds), however fast the pictures are taken
-    for (const until = Date.now() + 12_000; Date.now() < until;) {
-      seen.noel.add(await shot(noel));
-      seen.kailia.add(await shot(kailia));
-      await page.waitForTimeout(90);
-    }
-    expect(seen.noel.size, 'Noel never moved or blinked in ~10 s').toBeGreaterThan(1);
-    expect(seen.kailia.size, 'Kailia never moved or blinked in ~10 s').toBeGreaterThan(1);
+    const changes = async (who: typeof noel) => {
+      const seen = new Set<string>();
+      const until = Date.now() + 20_000;
+      while (Date.now() < until && seen.size < 2) seen.add(await shot(who));
+      return seen.size;
+    };
+    expect(await changes(noel), 'Noel never moved or blinked in 20 s').toBeGreaterThan(1);
+    expect(await changes(kailia), 'Kailia never moved or blinked in 20 s').toBeGreaterThan(1);
   });
 }

@@ -138,6 +138,13 @@ if (isMain) {
 const found = scan(ROOTS);
 // sentences with a changing word (numbers, friends' names, shapes...), every version
 dynamicLines().forEach(l => sentences(l).forEach(s => found.add(s)));
+// the first check-up's questions, as Noel reads them (lib/placementBank.ts spokenQuestion)
+{
+  const { createJiti } = await import('jiti');
+  const root = new URL('..', import.meta.url).pathname;
+  const P = await createJiti(import.meta.url, { alias: { '@': root } }).import(root + 'lib/placementBank.ts');
+  for (const [key, bank] of Object.entries(P.BANK)) for (const q of bank) sentences(P.spokenQuestion(key, q)).forEach(s => found.add(s));
+}
 EXTRA.forEach(l => found.add(l));
 // Word Wizard: Noel reads back the word on a tapped balloon ("That one says leaf.")
 for (const m of readFileSync('app/play/reading/page.tsx', 'utf8').matchAll(/(?:choices:\s*|pq\([^\n]*?)\[([^\]]*)\]/g)) {
