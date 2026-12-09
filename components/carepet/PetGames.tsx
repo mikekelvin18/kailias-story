@@ -13,7 +13,7 @@ import { chime } from '@/components/friends/voice';
 import { speak } from '@/lib/speak';
 
 const INK = '#3B2F63';
-const ACCENT = '#7C3AED';
+const ACCENT = '#1F2340'; // night ink (Lantern & Paper)
 
 // ── Breathe ──
 
@@ -96,8 +96,7 @@ export function BreatheGame({ pattern, rounds, onBreath, onDone, voice }: {
       </p>
       <Dots n={rounds} lit={started ? Math.min(rounds, Math.floor(i / steps.length)) : 0} current={started && i < total ? round - 1 : -1} />
       {!started && (
-        <button className="mt-4 min-h-[64px] px-10 rounded-full text-xl font-extrabold text-white shadow-lg active:scale-[0.97] transition-transform"
-          style={{ background: ACCENT }} onClick={() => setStarted(true)}>
+        <button className="ks-stamp mt-4 min-h-[64px] px-10" onClick={() => setStarted(true)}>
           Start breathing
         </button>
       )}
@@ -119,7 +118,7 @@ export function CountGame({ reps, tapLabel, count, onTap, onDone }: {
       <Dots n={reps} lit={count} current={done ? -1 : count} />
       <button onClick={onTap} disabled={done}
         className="mt-4 w-[132px] h-[132px] rounded-full flex flex-col items-center justify-center text-white font-extrabold text-xl shadow-xl active:scale-[0.94] transition-transform"
-        style={{ background: done ? '#16A34A' : 'radial-gradient(circle at 35% 30%, #A78BFA, #7C3AED 70%)', border: '6px solid #FFFFFF' }}
+        style={{ background: done ? '#16A34A' : 'radial-gradient(circle at 35% 30%, #F4AE3F, #7C3AED 70%)', border: '6px solid #FFFFFF' }}
         aria-label={done ? 'All done' : `I did one. ${count} of ${reps}`}>
         <StarMark />
         <span className="mt-1 text-lg">{done ? 'All done!' : 'I did one!'}</span>
@@ -163,18 +162,17 @@ export function StepsGame({ steps, onDone, voice }: { steps: string[]; onDone: (
 // ── Steps 1–3: a grown-up leads it, then one tap ──
 
 export function GrownUpReport({ title, steps, tip, onDone }: { title?: string; steps?: string[]; tip: string; onDone: (o: Outcome) => void }) {
-  const big = 'flex items-center justify-center gap-2 min-h-[60px] px-6 rounded-full text-lg font-extrabold shadow-md active:scale-[0.97] transition-transform';
   return (
     <div className="w-full max-w-[380px] mx-auto">
-      <div className="rounded-3xl p-4 text-[15px] leading-snug" style={{ background: '#FFFFFF', color: '#374151', border: '2px solid #EDE9FE' }}>
+      <div className="rounded-3xl p-4 text-[15px] leading-snug" style={{ background: '#FFFFFF', color: '#374151', border: '2px solid #FDEBC8' }}>
         <p className="text-xs font-extrabold" style={{ color: ACCENT }}>For a grown-up{title ? ` · ${title}` : ''}</p>
         {steps && <ol className="list-decimal pl-5 space-y-1 mt-2">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
         <p className="mt-2 text-gray-500"><span className="font-bold text-gray-600">Watch for: </span>{tip}</p>
       </div>
       <div className="grid gap-3 mt-4">
-        <button className={`${big} text-white`} style={{ background: '#16A34A' }} onClick={() => onDone('win')}><CheckMark /> We did it!</button>
-        <button className={`${big} text-white`} style={{ background: '#2563EB' }} onClick={() => onDone('help')}>We did it with help</button>
-        <button className={`${big} text-gray-700`} style={{ background: '#EDE9FE' }} onClick={() => onDone('miss')}>Not yet</button>
+        <button className="ks-stamp gap-2" style={{ fontSize: 19 }} onClick={() => onDone('win')}><CheckMark /> We did it!</button>
+        <button className="ks-stamp ks-stamp-paper" onClick={() => onDone('help')}>We did it with help</button>
+        <button className="ks-stamp ks-stamp-paper" style={{ borderStyle: 'dashed', boxShadow: 'none' }} onClick={() => onDone('miss')}>Not yet</button>
       </div>
     </div>
   );

@@ -80,6 +80,7 @@ const BACKDROPS: Record<string, string> = {
   'fine-motor': '/art/backdrops/forest-falls.webp',
   'firefly-catch': '/art/backdrops/forest-falls.webp',
   'firefly-trails': '/art/backdrops/forest-path.webp',
+  'noel-roll': '/art/backdrops/forest-path.webp',
   // Dragon's Treasure Cave (math)
   'snack-quest': '/art/backdrops/treasure-cave.webp',
   'dragon-bridge': '/art/backdrops/treasure-cave.webp',

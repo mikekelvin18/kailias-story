@@ -74,8 +74,8 @@ export default function SetupPage() {
         <StepGuide step={loaded && !child ? 2 : 3} tone="dark" className="mb-6" />
         <div className="text-center mb-6">
           <div className="float inline-block mb-3"><KailiaAvatar size={80} /></div>
-          <h1 className="ks-bubbly ks-wrap text-4xl mb-3">Ready for the Adventure?</h1>
-          <p className="text-amber-50 text-lg">Kailia will pick the perfect path for your child.</p>
+          <h1 className="ks-bubbly ks-wrap text-4xl mb-3">Ready for a quick skills check?</h1>
+          <p className="text-amber-50 text-lg">It takes a few minutes, then the adventure begins.</p>
         </div>
 
         {loaded && !child && (
@@ -111,6 +111,19 @@ export default function SetupPage() {
             </div>
 
             {/* Live path preview */}
+            {/* Kelvin 2026-12-09: say up front that this is the skills check, not the game yet,
+                and that the grown-up helps the child answer */}
+            <div data-check-first className="mb-5 p-4 text-left"
+              style={{ background: '#FDEBC8', border: '1.5px dashed var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
+              <p className="ks-display text-lg font-bold text-[#1F2340]">This part isn&apos;t the game yet</p>
+              <p className="text-[15px] leading-snug text-[#1F2340] mt-1">
+                It finds {child.nickname}&apos;s starting level. The games come right after.
+                {group === 'schoolAge' && !preferParent
+                  ? ' Sit together: Noel reads each question, then let them tap, no hints. Some are hard on purpose, so misses are fine.'
+                  : ' You answer about what your child usually does. "Not yet" is fine.'}
+              </p>
+            </div>
+
             {path && (
               <div className="mb-5 rounded-2xl p-4 bounce-in"
                 style={{ background: 'var(--ks-cream)', border: '1.5px solid var(--ks-ink)', borderLeft: `8px solid ${path.color}`, borderRadius: 'var(--ks-leaf-sm)' }}>
@@ -146,8 +159,8 @@ export default function SetupPage() {
 
             <button
               onClick={handleStart}
-              className="ks-stamp w-full" style={{ fontSize: 21 }}>
-              Start Kailia&apos;s Adventure! ✨
+              className="ks-stamp w-full" style={{ fontSize: 20, whiteSpace: "nowrap" }}>
+              Start the skills check
             </button>
           </div>
         )}

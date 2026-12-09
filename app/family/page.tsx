@@ -346,7 +346,7 @@ function ParentZone() {
                 style={{ background: 'var(--ks-lantern)' }}>
                 <p className="text-sm font-bold text-[#1F2340]">All set! Next step</p>
                 <p className="ks-display text-2xl font-bold text-[#1F2340] mt-0.5">🧭 Start {child.nickname}&apos;s adventure check →</p>
-                <p className="text-sm text-[#1F2340] mt-1">A few minutes of play so Kailia can pick the right path.</p>
+                <p className="text-sm text-[#1F2340] mt-1">A quick skills check together first (not the game yet). The games come right after.</p>
               </Link>
             )}
 
@@ -369,10 +369,11 @@ function ParentZone() {
             {!onboarding && (
               <div className="mb-8 ks-panel overflow-hidden">
                 {[
-                  { href: '/results', title: 'Results', text: `How ${child.nickname} is doing` },
-                  { href: '/progress', title: 'Progress report', text: 'Print or share with a therapist or teacher' },
+                  { href: '/results', icon: '🌟', title: 'Results', text: `How ${child.nickname} is doing` },
+                  { href: '/progress', icon: '📋', title: 'Progress report', text: 'Print or share with a therapist or teacher' },
                 ].map((r, i) => (
                   <Link key={r.href} href={r.href} className={`flex items-center gap-4 px-5 py-4 active:bg-[#EBDFC8] ${i ? 'ks-rule' : ''}`}>
+                    <span className="text-3xl" aria-hidden="true">{r.icon}</span>
                     <span className="flex-1">
                       <span className="ks-display block text-[24px] font-semibold" style={{ color: 'var(--ks-ink)' }}>{r.title}</span>
                       <span className="ks-text block text-[15px] mt-1" style={{ color: 'var(--ks-ink-2)' }}>{r.text}</span>
@@ -419,7 +420,7 @@ function ParentZone() {
                   return (
                     <button key={d} role="radio" aria-checked={on} onClick={() => setNewTaskDomain(d)}
                       className="flex items-center gap-1.5 min-h-[44px] px-3 rounded-2xl text-sm font-bold text-left transition-colors"
-                      style={{ background: on ? '#EDE9FE' : '#F1F5F9', color: on ? '#5B21B6' : '#334155',
+                      style={{ background: on ? '#FDEBC8' : '#F1F5F9', color: on ? '#1F2340' : '#334155',
                         border: on ? '2px solid #1F2340' : '2px solid transparent' }}>
                       <span>{DOMAIN_META[d].emoji}</span>
                       <span className="leading-tight">

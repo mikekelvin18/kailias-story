@@ -15,7 +15,7 @@ import LiveArt from '@/components/characters/LiveArt';
 import PandaSprite from '@/components/characters/PandaSprite';
 import {
   LANDS, BONUS_LANDS, Land, AdventureProgress, loadProgress, rememberLaunchLand, markCelebrated, launchLand, mapCheerLand, clearMapCheer,
-  landStars, isLandComplete, isLandUnlocked, isBonusLandUnlocked, areRealmsOpen, currentLandIndex, isQuestFree,
+  coreQuests, landStars, isLandComplete, isLandUnlocked, isBonusLandUnlocked, areRealmsOpen, currentLandIndex, isQuestFree,
 } from '@/lib/adventure';
 import { developmentalBand, BAND_INFO } from '@/lib/difficulty';
 import { bandForMonths, PLAY_TOGETHER_NOTE, shiftedMonths } from '@/lib/ageBands';
@@ -551,8 +551,8 @@ export default function AdventureMap() {
                   {unlocked && !isBonus && !complete && landStars(progress, land) > 0 && (
                     <span className="absolute bottom-1 -right-3 rounded-full px-1.5 py-0.5 text-[11px] sm:text-sm font-extrabold whitespace-nowrap wiggle"
                       style={{ background: '#F59E0B', color: '#3B1F00', border: '2px solid white' }}
-                      aria-label={`${landStars(progress, land)} of ${land.quests.length} quests done`}>
-                      {landStars(progress, land)}/{land.quests.length}
+                      aria-label={`${landStars(progress, land)} of ${coreQuests(land).length} quests done`}>
+                      {landStars(progress, land)}/{coreQuests(land).length}
                     </span>
                   )}
                 </span>
@@ -575,8 +575,8 @@ export default function AdventureMap() {
                   {unlocked && !isBonus && !complete && landStars(progress, land) > 0 && (
                     <span className="absolute -top-2 -right-4 rounded-full px-1.5 py-0.5 text-[11px] sm:text-sm font-extrabold whitespace-nowrap wiggle"
                       style={{ background: '#F59E0B', color: '#3B1F00', border: '2px solid white' }}
-                      aria-label={`${landStars(progress, land)} of ${land.quests.length} quests done`}>
-                      {landStars(progress, land)}/{land.quests.length}
+                      aria-label={`${landStars(progress, land)} of ${coreQuests(land).length} quests done`}>
+                      {landStars(progress, land)}/{coreQuests(land).length}
                     </span>
                   )}
                 </span>
@@ -927,7 +927,7 @@ export default function AdventureMap() {
               const idx = LANDS.findIndex(l => l.id === openLand.id);
               const unfinished = idx > 0 ? LANDS.slice(0, idx).find(l => !isLandComplete(progress, l)) : undefined;
               if (!unfinished) return null;
-              const left = unfinished.quests.length - landStars(progress, unfinished);
+              const left = coreQuests(unfinished).length - landStars(progress, unfinished);
               return (
                 <button onClick={() => { sfx.open(); setOpenLand(unfinished); setNoelLine(unfinished.noelIntro); }}
                   className="w-full flex items-center gap-2 mb-3 p-3 text-left transition-transform hover:scale-[1.02]"

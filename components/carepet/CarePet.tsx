@@ -38,11 +38,12 @@ import { openPet, noteAutoOpened, petLocked, taskFor, finishToday, today, PetTas
 type Phase = 'hello' | 'task' | 'eat' | 'thanks' | 'pick' | 'resting' | 'locked' | 'gate';
 
 const INK = '#3B2F63';
-const ACCENT = '#7C3AED';
+const ACCENT = '#1F2340'; // night ink (Lantern & Paper); lantern is for the main button
+const TRACE = '#A63D62';
 const STAGES: Stage[] = ['egg', 'baby', 'little', 'grown'];
 const STAGE_SCALE: Record<Stage, number> = { egg: 1, baby: 0.66, little: 0.82, grown: 1 };
 const HEART_COLORS = ['#F472B6', '#FB7185', '#F9A8D4'];
-const CONFETTI = ['#F472B6', '#FBBF24', '#34D399', '#60A5FA', '#A78BFA', '#FB923C'];
+const CONFETTI = ['#F472B6', '#FBBF24', '#34D399', '#60A5FA', '#F4AE3F', '#FB923C'];
 
 // how far along the growth path the pet is: 0 (egg) … 1 (grown up)
 function growth(days: number) {
@@ -359,7 +360,7 @@ export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boole
 
   if (!pet) return null;
 
-  const big = 'min-h-[64px] px-10 rounded-full text-xl font-extrabold text-white shadow-lg active:scale-[0.97] transition-transform';
+  const big = 'ks-stamp min-h-[64px] px-10';
   const feeding = task?.kind === 'feed' && (phase === 'task' || phase === 'eat');
   const shownStage: Stage = hatching ? 'egg' : stage;
   // sideways, a task sits beside the pet and its words (not below them)
@@ -455,7 +456,7 @@ export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boole
               {/* ── Hello: one big button to start ── */}
               {phase === 'hello' && (
                 <div className={`flex flex-col items-center pm-card ${sideways ? 'mt-3' : 'mt-6'}`}>
-                  <button className={big} style={{ background: ACCENT }} onClick={() => { chime.good(); setPhase('task'); }}>
+                  <button className={big} onClick={() => { chime.good(); setPhase('task'); }}>
                     {task?.kind === 'feed' ? 'Let\'s make it!' : 'Let\'s play!'}
                   </button>
                 </div>
@@ -467,7 +468,7 @@ export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boole
                   {phase === 'task' ? (
                     <>
                       <div ref={plateRef} className="rounded-[40px] p-3" style={{ background: '#FFFFFF', boxShadow: '0 10px 24px rgba(59,47,99,0.15)' }}>
-                        <PetTrace key={task.shape} shape={task.shape} tolerance={task.tolerance} color={ACCENT}
+                        <PetTrace key={task.shape} shape={task.shape} tolerance={task.tolerance} color={TRACE}
                           onDone={(o, m) => later(() => eat(o, m), 350)} />
                       </div>
                       <p className="text-center text-base font-bold mt-3" style={{ color: '#6D5FA0' }}>Start at the green dot and follow the glow.</p>
@@ -501,7 +502,7 @@ export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boole
                   {COMPANIONS.map(c => (
                     <button key={c.name} onClick={() => pickFriend(c.name)}
                       className="flex flex-col items-center justify-end rounded-3xl p-2 min-h-[124px] active:scale-[0.96] transition-transform"
-                      style={{ background: '#FFFFFF', border: `3px solid ${c.name === friend.name ? '#A78BFA' : '#EDE9FE'}`, boxShadow: '0 4px 12px rgba(59,47,99,0.08)' }}>
+                      style={{ background: '#FFFFFF', border: `3px solid ${c.name === friend.name ? '#F4AE3F' : '#FDEBC8'}`, boxShadow: '0 4px 12px rgba(59,47,99,0.08)' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={c.art} alt="" width={84} height={84} style={{ width: 84, height: 84, objectFit: 'contain' }} />
                       <span className="mt-1 text-base font-extrabold" style={{ color: INK }}>{c.name}</span>
@@ -512,7 +513,7 @@ export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boole
 
               {(phase === 'thanks' || phase === 'resting') && !hatching && (
                 <div className={`flex flex-col items-center pm-card ${sideways ? 'mt-3' : 'mt-6'}`}>
-                  <button className={big} style={{ background: ACCENT }} onClick={close}>See you tomorrow!</button>
+                  <button className={big} onClick={close}>See you tomorrow!</button>
                   {stage !== 'egg' && (
                     <button className="mt-3 min-h-[44px] px-4 rounded-full text-base font-bold" style={{ color: ACCENT }}
                       onClick={() => { setPhase('pick'); say('Who do you want to play with?', null); }}>
@@ -525,7 +526,7 @@ export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boole
               {/* After the free days: the pet stays happy; only a grown-up sees the plan */}
               {phase === 'locked' && (
                 <div className="flex justify-center mt-6">
-                  <button className={big} style={{ background: ACCENT }} onClick={askGrownUp}>Ask a grown-up</button>
+                  <button className={big} onClick={askGrownUp}>Ask a grown-up</button>
                 </div>
               )}
               {phase === 'gate' && gate && (
@@ -629,7 +630,7 @@ function Cushion({ width }: { width: number }) {
       <g filter="url(#kp-brush)">
         <ellipse cx="100" cy="36" rx="96" ry="22" fill="#C4B5FD" stroke="#3b2416" strokeWidth="2.5" />
         <ellipse cx="100" cy="30" rx="86" ry="16" fill="#DDD6FE" />
-        <path d="M30 32 Q100 44 170 32" fill="none" stroke="#A78BFA" strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" />
+        <path d="M30 32 Q100 44 170 32" fill="none" stroke="#F4AE3F" strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" />
       </g>
     </svg>
   );
@@ -648,8 +649,8 @@ function WaitingBubble() {
   return (
     <span aria-hidden="true" className="absolute -top-2 -right-2 soft-pulse">
       <svg width="34" height="28" viewBox="0 0 34 28">
-        <path d="M6 2h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H14l-6 6v-6H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Z" fill="#FFFFFF" stroke="#7C3AED" strokeWidth="2.5" strokeLinejoin="round" />
-        <circle cx="11" cy="11" r="2.2" fill="#7C3AED" /><circle cx="17" cy="11" r="2.2" fill="#7C3AED" /><circle cx="23" cy="11" r="2.2" fill="#7C3AED" />
+        <path d="M6 2h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H14l-6 6v-6H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Z" fill="#FFFFFF" stroke="#1F2340" strokeWidth="2.5" strokeLinejoin="round" />
+        <circle cx="11" cy="11" r="2.2" fill="#1F2340" /><circle cx="17" cy="11" r="2.2" fill="#1F2340" /><circle cx="23" cy="11" r="2.2" fill="#1F2340" />
       </svg>
     </span>
   );

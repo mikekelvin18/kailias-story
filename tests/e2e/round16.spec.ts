@@ -214,7 +214,7 @@ test('round 16: back on the map after a game: one set of land names, the right c
   await page.locator('[data-testid="game-intro"] .gf-cta').first().click({ force: true });
   for (let i = 0; i < 80 && !(await page.getByTestId('game-finish').isVisible()); i++) {
     const talk = page.getByRole('dialog', { name: 'Say it out loud' });
-    const kg = talk.getByText('Keep going');
+    const kg = talk.getByRole('button', { name: /Keep going/ }); // not the "let's keep going" thanks line, which vanishes
     if (await kg.isVisible().catch(() => false)) await kg.click();
     else if (await talk.isVisible().catch(() => false)) { /* Kailia says thanks, then the game goes on */ }
     else if (await page.locator('[data-continue]').isVisible()) await page.locator('[data-continue]').click();

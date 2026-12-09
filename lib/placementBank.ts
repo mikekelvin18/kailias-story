@@ -36,7 +36,7 @@ export const GAMES: DomainGame[] = [
   {
     key: 'reading', label: "Kailia's Treasure Hunt", emoji: '📖',
     scenario: 'Kailia is packing her backpack for a treasure hunt. Help her find the right things!',
-    color: '#2563EB', light: '#EFF6FF',
+    color: '#2E5B45', light: '#E4EEDF',
     questions: [
       { text: 'Kailia found three things: an 🍎 apple, a ⚽ ball, and a 🐱 cat. Can you tap the BALL?', type: 'choice', months: 30,
         say: 'Kailia found an apple, a ball, and a cat. Can you tap the ball?',
@@ -63,7 +63,7 @@ export const GAMES: DomainGame[] = [
   {
     key: 'communication', label: "Kailia's Talking Friend", emoji: '🗣️',
     scenario: "Kailia loves to chat! She has some questions for you. Help her understand the world.",
-    color: '#7C3AED', light: '#F5F3FF',
+    color: '#A63D62', light: '#F7E1E8',
     questions: [
       { text: 'Kailia shows you a picture of someone with tears on their face. How is this person feeling?', type: 'choice', months: 42,
         options: [{ label: '😄 Happy', correct: false }, { label: '😢 Sad', correct: true }, { label: '😠 Angry', correct: false }],
@@ -86,7 +86,7 @@ export const GAMES: DomainGame[] = [
   {
     key: 'math', label: "Kailia's Cookie Quest", emoji: '🍪',
     scenario: "Kailia is sharing snacks with her friends! Help her count, add, and share fairly.",
-    color: '#D97706', light: '#FFFBEB',
+    color: '#9A4A12', light: '#FDEBC8',
     questions: [
       { text: 'Kailia has these cookies: 🍪🍪🍪. How many cookies does she have?', type: 'choice', months: 42,
         options: [{ label: '2', correct: false }, { label: '3', correct: true }, { label: '4', correct: false }],
