@@ -37,11 +37,11 @@ test('first visit: intro opens, plays with sound after a tap, Skip closes it for
     expect(b!.x + b!.width).toBeLessThanOrEqual(390);
   }
 
-  // On an upright phone the Watch button sits under the picture, never on Kailia or Noel.
-  const vid = await page.locator('[data-testid="intro-video"] video').evaluate((v: HTMLVideoElement) => {
-    const r = v.getBoundingClientRect(); const h = r.width * 9 / 16; return r.top + r.height / 2 + h / 2;
-  });
-  expect((await page.getByTestId('intro-play').boundingBox())!.y).toBeGreaterThanOrEqual(vid);
+  // On an upright phone the tall cut fills the screen, and the Watch button
+  // sits on the path below Kailia and Noel (their feet are at 76% height).
+  const play = (await page.getByTestId('intro-play').boundingBox())!;
+  expect(play.y).toBeGreaterThanOrEqual(844 * 0.77);
+  expect(play.y + play.height).toBeLessThanOrEqual(844);
 
   await page.getByTestId('intro-play').tap();
   await expect(page.getByTestId('intro-play')).toHaveCount(0);
@@ -50,9 +50,9 @@ test('first visit: intro opens, plays with sound after a tap, Skip closes it for
   expect(s.paused).toBe(false);
   expect(s.muted).toBe(false);
   expect(s.t).toBeGreaterThan(1);
-  expect(s.w).toBe(1280);
-  // The whole cartoon fits the upright phone (no cropping of Kailia or Noel).
-  expect(s.box.w).toBeLessThanOrEqual(390);
+  expect(s.w).toBe(720);   // the tall cut, not the wide one
+  expect(s.box.w).toBe(390);
+  expect(s.box.h).toBe(844);
 
   await page.getByTestId('intro-skip').tap();
   await expect(intro).toHaveCount(0);
@@ -92,4 +92,20 @@ test('test robots are never blocked by the intro', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(1_500);
   await expect(page.getByTestId('intro-video')).toHaveCount(0);
+});
+
+test.describe('phone held sideways', () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+  test('plays the wide cartoon, Watch button up in the treetops', async ({ page }) => {
+    await actLikeAPerson(page);
+    await page.goto('/');
+    await expect(page.getByTestId('intro-video')).toBeVisible({ timeout: 15_000 });
+    const play = (await page.getByTestId('intro-play').boundingBox())!;
+    expect(play.y + play.height).toBeLessThanOrEqual(390 * 0.4);
+    await page.getByTestId('intro-play').tap();
+    await page.waitForTimeout(1_500);
+    const s = await videoState(page);
+    expect(s.paused).toBe(false);
+    expect(s.w).toBe(1280);
+  });
 });

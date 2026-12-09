@@ -17,6 +17,11 @@ import { finishTapToStart } from '@/components/TapToStart';
 export const INTRO_SEEN_KEY = 'kailia_intro_seen_v1';
 const SRC = '/video/kailia-intro.mp4';
 const POSTER = '/video/kailia-intro-poster.jpg';
+// Upright phones get a tall cut of the same cartoon that fills the screen
+// (Kelvin 2026-12-09: a small wide rectangle on a phone looked lost).
+const TALL_SRC = '/video/kailia-intro-tall.mp4';
+const TALL_POSTER = '/video/kailia-intro-tall-poster.jpg';
+const TALL_QUERY = '(max-aspect-ratio: 3/4)';
 
 const INK = '#1F2340';
 const NIGHT = '#151A33';
@@ -34,6 +39,7 @@ function markSeen() {
 function IntroPlayer({ onClose }: { onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [tall] = useState(() => typeof window !== 'undefined' && window.matchMedia(TALL_QUERY).matches);
 
   const close = () => {
     markSeen();
@@ -64,14 +70,16 @@ function IntroPlayer({ onClose }: { onClose: () => void }) {
           an upright phone, up in the treetops when the picture fills the screen. */}
       <style>{`
         .intro-play { left: 50%; transform: translateX(-50%); top: calc(50% + 28.125vw + 28px); }
+        .intro-play.tall { top: auto; bottom: calc(7% + env(safe-area-inset-bottom)); }
         @media (min-aspect-ratio: 16/12) { .intro-play { top: 9%; } }
       `}</style>
-      <video ref={video} src={SRC} poster={POSTER} playsInline preload="metadata"
+      <video ref={video} src={tall ? TALL_SRC : SRC} poster={tall ? TALL_POSTER : POSTER} playsInline preload="metadata"
         onEnded={close} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)}
-        className="w-full h-full object-contain" />
+        data-tall={tall ? '1' : undefined}
+        className={`w-full h-full ${tall ? 'object-cover' : 'object-contain'}`} />
       {!playing && (
         <button type="button" onClick={play} data-testid="intro-play"
-          className="intro-play absolute whitespace-nowrap flex items-center gap-3 text-2xl font-extrabold active:translate-y-1"
+          className={`intro-play ${tall ? 'tall ' : ''}absolute whitespace-nowrap flex items-center gap-3 text-2xl font-extrabold active:translate-y-1`}
           style={{ background: LANTERN, color: INK, border: `2.5px solid ${INK}`, borderRadius: LEAF,
             boxShadow: `0 6px 0 ${INK}`, padding: '16px 30px', minHeight: 64 }}>
           <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M2 2 L20 12 L2 22 Z" fill={INK} /></svg>
