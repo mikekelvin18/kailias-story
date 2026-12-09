@@ -313,7 +313,8 @@ for (const still of [false, true]) {
       return (await page.screenshot({ animations: 'allow', clip: b })).toString('base64');
     };
     await noel.scrollIntoViewIfNeeded(); await kailia.scrollIntoViewIfNeeded();
-    for (let i = 0; i < 70; i++) {
+    // watch for a full 12 s of real time (a blink comes every few seconds), however fast the pictures are taken
+    for (const until = Date.now() + 12_000; Date.now() < until;) {
       seen.noel.add(await shot(noel));
       seen.kailia.add(await shot(kailia));
       await page.waitForTimeout(90);
