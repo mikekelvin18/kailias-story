@@ -305,9 +305,17 @@ for (const still of [false, true]) {
     const noel = page.locator('div:has(> [data-guide]) > :first-child');
     const kailia = page.locator('[data-actor="Kailia"]');
     const seen = { noel: new Set<string>(), kailia: new Set<string>() };
+    // a picture of the spot each one stands in (an element screenshot waits for a moving character to hold
+    // still before scrolling to it, which never happens on a slow check machine with motion on)
+    const shot = async (l: typeof noel) => {
+      const b = await l.boundingBox();
+      if (!b) throw new Error('character not on screen');
+      return (await page.screenshot({ animations: 'allow', clip: b })).toString('base64');
+    };
+    await noel.scrollIntoViewIfNeeded(); await kailia.scrollIntoViewIfNeeded();
     for (let i = 0; i < 70; i++) {
-      seen.noel.add((await noel.screenshot({ animations: 'allow' })).toString('base64'));
-      seen.kailia.add((await kailia.screenshot({ animations: 'allow' })).toString('base64'));
+      seen.noel.add(await shot(noel));
+      seen.kailia.add(await shot(kailia));
       await page.waitForTimeout(90);
     }
     expect(seen.noel.size, 'Noel never moved or blinked in ~10 s').toBeGreaterThan(1);
