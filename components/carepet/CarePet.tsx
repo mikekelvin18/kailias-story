@@ -31,6 +31,8 @@ import { chime } from '@/components/friends/voice';
 import { speak, stopSpeaking } from '@/lib/speak';
 import { COMPANIONS, getFocusCompanion, setFocusCompanion } from '@/lib/rewards';
 import { CarePetState, Outcome, Stage, stageFor, shouldAutoOpen, taskDoneToday } from '@/lib/carepet/engine';
+// set by components/GameVisit.tsx once a game was opened in this visit
+import { PLAYED_GAME_KEY } from '@/components/GameVisit';
 import { openPet, noteAutoOpened, petLocked, taskFor, finishToday, today, PetTask, PET_CONFIG } from '@/lib/kailiaPet';
 
 type Phase = 'hello' | 'task' | 'eat' | 'thanks' | 'pick' | 'resting' | 'locked' | 'gate';
@@ -101,6 +103,7 @@ function useShortSideways() {
   }, []);
   return short;
 }
+
 
 export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boolean }) {
   const router = useRouter();
@@ -198,13 +201,21 @@ export default function CarePet({ holdAutoOpen = false }: { holdAutoOpen?: boole
     chime.soft();
   }, [assessment.ageGroup, totalScore, devMonths, friend.name, say]);
 
-  // pop up by itself once a day, after the map has settled
+  // Pop up by itself once a day, after the map has settled, but ONLY on the
+  // first map of a visit: never when the child comes back to the map from a
+  // game (round 16: the egg popped up over the map unprompted after Tea
+  // Party). Coming back, the egg waits on the map until it is tapped.
+  // (components/GameVisit.tsx notes that a game was opened.)
+  const [firstMapOfVisit] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try { return !sessionStorage.getItem(PLAYED_GAME_KEY); } catch { return true; }
+  });
   useEffect(() => {
-    if (!pet || open || holdAutoOpen || waitForStart) return;
+    if (!pet || open || holdAutoOpen || waitForStart || !firstMapOfVisit) return;
     if (!shouldAutoOpen(pet, today()) || petLocked(pet)) return;
     const t = setTimeout(() => openMoment(true), 900);
     return () => clearTimeout(t);
-  }, [pet, open, holdAutoOpen, waitForStart, openMoment]);
+  }, [pet, open, holdAutoOpen, waitForStart, openMoment, firstMapOfVisit]);
 
   // while the box is open: Escape closes it, the page behind can't scroll
   const closeFn = useRef<() => void>(() => {});

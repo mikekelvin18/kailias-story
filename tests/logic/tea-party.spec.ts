@@ -43,3 +43,31 @@ test('tea party: every moment is well formed, Noel speaks as I, every guest and 
   }
   for (const t of TEA_THEMES) for (const id of t.treats) expect(hasThing(id), `${t.id}: ${id} is not drawn`).toBe(true);
 });
+
+// Round 16 (2026-12-09): "Hedgehog has the honey jar" showed no jar, and
+// "Kailia has two" showed one cookie. What the words say someone holds is
+// drawn in the scene (lib/teaParty.ts `hold` / `mine`), with real painted
+// things from the picture library.
+test('Tea Party: what the words say someone holds is in the picture', () => {
+  const must: [RegExp, 'hold' | 'mine', string, number][] = [
+    [/honey jar/, 'hold', 'honey', 1],
+    [/Kailia has two/, 'mine', 'cookie', 2],
+    [/holding the cookie plate/, 'hold', 'cookie', 1],
+    [/pretty flower/, 'hold', 'flower', 1],
+    [/slice of cake/, 'hold', 'cake', 1],
+    [/dropped her ice cream/, 'hold', 'icecream-fallen', 1],
+    [/juggle three berries/, 'hold', 'blueberries', 1],
+    [/Kailia's ball/, 'mine', 'ball', 1],
+    [/block tower/, 'hold', 'block-red', 1],
+  ];
+  for (const [re, who, id, n] of must) {
+    const ms = TEA_MOMENTS.filter(m => re.test(m.ask));
+    expect(ms.length, String(re)).toBeGreaterThan(0);
+    for (const m of ms) expect((m[who] ?? []).filter(x => x === id).length, `${m.id}: ${who} should show ${n} × ${id}`).toBeGreaterThanOrEqual(n);
+  }
+  for (const m of TEA_MOMENTS) {
+    for (const id of [...(m.hold ?? []), ...(m.mine ?? [])]) expect(hasThing(id), `${m.id}: no picture "${id}"`).toBe(true);
+    if (m.pass === 'to-kailia') expect(m.hold?.length, `${m.id} passes something it doesn't hold`).toBeGreaterThan(0);
+    if (m.pass === 'to-guest') expect(m.mine?.length, `${m.id} gives something Kailia doesn't hold`).toBeGreaterThan(0);
+  }
+});

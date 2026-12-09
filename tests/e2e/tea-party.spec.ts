@@ -12,7 +12,7 @@ test("Kailia's Tea Party: five parties play to the end, every guest joins", asyn
   for (let level = 1; level <= 5; level++) {
     const first = await hook<{ level: number; of: number }>(page, 'teaParty');
     expect(first.level).toBe(level);
-    await playUntilFinished(page, ['[data-kind="kind"]:not([disabled])'], "Kailia's Tea Party");
+    await playUntilFinished(page, ['[data-continue]', '[data-kind="kind"]:not([disabled])'], "Kailia's Tea Party");
     expect((await savedRewards(page)).gameLevels['tea-party']).toBe(level);
     await clearHook(page, 'teaParty');
     await nextLevel(page);

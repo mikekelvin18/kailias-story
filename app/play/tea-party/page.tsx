@@ -84,10 +84,28 @@ const OFF_X = 120;          // off the right edge (arriving / going home)
 const TABLE = { cx: 57, top: 60, rx: 31, hem: 73, feet: 84 };
 const SEAT_Y = 62.5;        // seated guests' feet (behind the treats and the cloth)
 const SEATS = [57, 44, 70, 33, 81];
+// the treats stand BETWEEN the seats, low on the cloth's front edge, so a
+// seated guest is never hidden behind one (round 16: Koala looked like it
+// stood on the table holding the apple)
+const TREAT_XS = [50.5, 63.5, 37.5];
+// where held things are drawn (% of the scene): in Kailia's hands and in
+// front of the visiting guest
+const KAILIA_HOLD = { x: KAILIA_X + 6, y: 82 };
+const GUEST_HOLD = { x: GUEST_X - 10, y: 88 };
+
+const msSince = (t: number) => Date.now() - t;
+
+/** One painted thing someone is holding (moves across when it is passed). */
+interface Held { key: string; id: string; at: 'kailia' | 'guest'; slot: number; of: number; }
 
 type GuestPose = 'walk' | 'wait' | 'droop' | 'happy' | 'seat' | 'gone';
 
 interface Shown { m: TeaMoment; x: number; y: number; pose: GuestPose; }
+
+// The guest walks in with a CSS animation that ENDS where it stands, so it
+// is fully on screen even if timers run late (round 16: Hedgehog stayed
+// half off the right edge in a slow browser tab until the answer).
+const ARRIVE = `@keyframes tp-arrive { from { left: ${OFF_X}% } to { left: ${GUEST_X}% } }`;
 
 function Guest({ g, size }: { g: Shown; size: number }) {
   const seated = g.pose === 'seat';
@@ -96,6 +114,7 @@ function Guest({ g, size }: { g: Shown; size: number }) {
       left: `${g.x}%`, top: `${g.y}%`, transform: 'translate(-50%, -100%)',
       zIndex: seated ? 2 : 7, opacity: g.pose === 'gone' ? 0 : 1,
       transition: 'left 1.1s cubic-bezier(.45,.05,.4,1), top 1.1s cubic-bezier(.3,-0.3,.4,1), opacity 0.4s 0.8s',
+      animation: g.pose === 'walk' && g.x === GUEST_X ? 'tp-arrive 1.1s cubic-bezier(.45,.05,.4,1) both' : undefined,
     }}>
       <span key={g.pose} className={`relative inline-block ${g.pose === 'happy' ? 'kp-hop' : g.pose === 'droop' ? 'tp-droop' : g.pose === 'walk' ? 'tp-walk' : ''}`}
         style={{ transform: g.x > 60 && g.pose !== 'seat' ? 'scaleX(-1)' : undefined }}>
@@ -199,11 +218,28 @@ export default function TeaPartyPage() {
   const [serving, setServing] = useState<{ id: number; to: number } | null>(null);
   const [party, setParty] = useState(false);
   const [earned, setEarned] = useState(0);
+  const [held, setHeld] = useState<Held[]>([]);
+  // the Continue button: after kind words, the child taps it to meet the
+  // next friend (round 16 P0: nothing showed how to go on, and a child got
+  // stuck tapping Noel's bubble). It wiggles when the friend is tapped.
+  const [nudge, setNudge] = useState(0);
   const statsRef = useRef({ oops: 0, firstTry: 0, hints: 0, startedAt: 0 });
   const busyRef = useRef(false);
+  const advancedRef = useRef(true);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
-  useEffect(() => () => { timers.current.forEach(clearTimeout); hushOwn(OWNER); }, []);
+  // the little show after a kind pick (serving, the guest sitting down):
+  // its own timers, cleared when the child taps Continue early
+  const showTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const show = (fn: () => void, ms: number) => { showTimers.current.push(setTimeout(fn, ms)); };
+  const clearShow = () => { showTimers.current.forEach(clearTimeout); showTimers.current = []; };
+  // Every read-aloud chain (the question, then each choice) carries a token.
+  // Any tap that speaks (a "Hear it", a choice, the bubble) takes a new
+  // token, so a chain that was waiting to read the next choice stops and
+  // never talks over, or after, the line the child asked for (round 16 P0:
+  // "Hear it" played another choice's words).
+  const readTok = useRef(0);
+  useEffect(() => () => { timers.current.forEach(clearTimeout); showTimers.current.forEach(clearTimeout); hushOwn(OWNER); }, []);
 
   const pet = usePlayPet();
   const [petMood, petMoodKey, setPetMood] = usePetMood('idle');
@@ -231,13 +267,22 @@ export default function TeaPartyPage() {
   /** Noel asks, then (for pre-readers) reads each choice with its bubble lit up. */
   const speakAsk = useCallback((m: TeaMoment, opts: { kind: boolean; t: string }[]) => {
     setReadingAt(-1);
+    const tok = ++readTok.current;
     const readFrom = (i: number) => {
+      if (tok !== readTok.current) return;
       if (i >= opts.length) { setReadingAt(-1); return; }
       setReadingAt(i);
       say(opts[i].t, { owner: OWNER, onDone: () => later(() => readFrom(i + 1), 250) });
     };
-    say(m.ask, { owner: OWNER, onDone: () => { if (readChoices) later(() => readFrom(0), 300); } });
+    say(m.ask, { owner: OWNER, onDone: () => { if (readChoices && tok === readTok.current) later(() => readFrom(0), 300); } });
   }, [readChoices]);
+
+  /** Say one line by itself: stops any chain and any line already playing. */
+  const sayOnly = useCallback((text: string, onDone?: () => void) => {
+    readTok.current += 1;
+    hushOwn(OWNER);
+    say(text, { owner: OWNER, onDone });
+  }, []);
 
   const showMoment = useCallback((i: number) => {
     const m = moments[i];
@@ -248,19 +293,25 @@ export default function TeaPartyPage() {
     setOrder(opts);
     setPicked(null); setSaid(null); setOopsHere(0); setAskedHelp(false); setPetX(PET_X);
     setNoelLine(m.ask); setNoelMood('excited');
-    // the guest walks in from the garden gate
-    setGuests(gs => [...gs.filter(g => g.pose === 'seat'), { m, x: OFF_X, y: GROUND, pose: 'walk' }]);
-    later(() => setGuests(gs => gs.map(g => (g.m.id === m.id ? { ...g, x: GUEST_X } : g))), 60);
-    later(() => setGuests(gs => gs.map(g => (g.m.id === m.id ? { ...g, pose: 'wait' } : g))), 1200);
+    // what the words talk about is in the picture: the honey jar in
+    // Hedgehog's paws, Kailia's two cookies
+    setHeld([
+      ...(m.mine ?? []).map((id, k, a) => ({ key: `${m.id}-k${k}`, id, at: 'kailia' as const, slot: k, of: a.length })),
+      ...(m.hold ?? []).map((id, k, a) => ({ key: `${m.id}-g${k}`, id, at: 'guest' as const, slot: k, of: a.length })),
+    ]);
+    // the guest walks in from the garden gate (tp-arrive), already placed where it stands
+    setGuests(gs => [...gs.filter(g => g.pose === 'seat'), { m, x: GUEST_X, y: GROUND, pose: 'walk' }]);
+    later(() => setGuests(gs => gs.map(g => (g.m.id === m.id && g.pose === 'walk' ? { ...g, pose: 'wait' } : g))), 1200);
     testHook('teaParty', { level, moment: m.id, at: i, of: moments.length, kindAt: opts.findIndex(o => o.kind) });
     later(() => speakAsk(m, opts), 500);
   }, [moments, plan.choices, level, speakAsk]);
 
   const startLevel = useCallback(() => {
     timers.current.forEach(clearTimeout); timers.current = [];
+    showTimers.current.forEach(clearTimeout); showTimers.current = [];
     statsRef.current = { oops: 0, firstTry: 0, hints: 0, startedAt: Date.now() };
-    busyRef.current = false;
-    setGuests([]); setIdx(0); setParty(false); setServing(null);
+    busyRef.current = false; advancedRef.current = true;
+    setGuests([]); setIdx(0); setParty(false); setServing(null); setHeld([]);
     setPhase('playing');
     setNoelLine(theme.hello);
     say(theme.hello, { owner: OWNER });
@@ -269,9 +320,10 @@ export default function TeaPartyPage() {
 
   function choose(o: { kind: boolean; t: string }, slot: number) {
     if (phase !== 'playing' || busyRef.current || picked || !moment) return;
-    hushOwn(OWNER); setReadingAt(-1);
+    readTok.current += 1; hushOwn(OWNER); setReadingAt(-1);
     if (o.kind) {
       busyRef.current = true;
+      advancedRef.current = false;
       if (oopsHere === 0 && !askedHelp) statsRef.current.firstTry += 1;
       sfx.kind();
       setPicked(o.t); setSaid(o.t);
@@ -279,48 +331,23 @@ export default function TeaPartyPage() {
       setKailiaHop(n => n + 1);
       setPetMood('cheer');
       fire(50, 108 + slot * 4, [LANTERN, CREAM, '#A63D62', '#2E5B45'], 12, 70);
-      // the friend carries a treat to the guest, then skips back
-      later(() => { setPetX(GUEST_X - 14); setServing({ id: Date.now(), to: GUEST_X }); sfx.clink(); }, 700);
-      later(() => {
-        setGuests(gs => gs.map(g => (g.m.id === moment.id ? { ...g, pose: 'happy' } : g)));
-        say(moment.yay, { owner: OWNER });
+      const m = moment;
+      // the friend carries a treat to the guest, and a held thing changes hands
+      show(() => {
+        setPetX(GUEST_X - 14); setServing({ id: Date.now(), to: GUEST_X }); sfx.clink();
+        if (m.pass) setHeld(hs => passOne(hs, m.pass!));
+      }, 700);
+      show(() => {
+        setGuests(gs => gs.map(g => (g.m.id === m.id ? { ...g, pose: 'happy' } : g)));
+        say(m.yay, { owner: OWNER });
         fire(GUEST_X, 70, [LANTERN, CREAM, '#A63D62'], 10, 60);
       }, 1500);
-      later(() => { setPetX(PET_X); setSaid(null); }, 2300);
+      show(() => { setPetX(PET_X); setSaid(null); }, 2300);
       // the guest takes a seat at the table (or waves and walks home)
-      later(() => {
-        setServing(null);
-        setGuests(gs => {
-          const seated = gs.filter(g => g.pose === 'seat').length;
-          return gs.map(g => g.m.id !== moment.id ? g
-            : moment.leaves ? { ...g, x: OFF_X, pose: 'gone' }
-            : { ...g, x: SEATS[seated % SEATS.length], y: SEAT_Y, pose: 'seat' });
-        });
-      }, 3400);
-      later(() => {
-        busyRef.current = false;
-        if (idx + 1 < moments.length) {
-          const goOn = () => { setIdx(i => i + 1); showMoment(idx + 1); };
-          // after the first guest, Kailia pauses: "Your turn!" (talking, nothing recorded)
-          if (idx === 0) talk.maybe(goOn, `level-${level}`); else goOn();
-        } else {
-          // the whole table cheers, then the party screen
-          setParty(true);
-          setNoelLine('What a kind party! Everyone feels welcome.'); setNoelMood('celebrating');
-          say('What a kind party! Everyone feels welcome.', { owner: OWNER });
-          sfx.fanfare();
-          fire(50, 40, [LANTERN, CREAM, '#A63D62', '#2E5B45'], 22, 120);
-          const s = statsRef.current;
-          logQuestMetric('communication', 'tea-party', {
-            level, guests: moments.length, firstTry: s.firstTry, oopsPicks: s.oops, hints: s.hints,
-            hardestMonths: Math.max(...moments.map(m => m.age)), totalMs: Date.now() - s.startedAt,
-          });
-          setEarned(levelStarlight(level, s.oops));
-          awardStarlight(levelStarlight(level, s.oops));
-          recordGameLevel('tea-party', level, roundEase(s.oops, moments.length));
-          later(() => setPhase('levelDone'), 2600);
-        }
-      }, 4700);
+      show(() => { setServing(null); seatGuest(m); }, 3400);
+      // when it is the last guest, the whole table cheers by itself; the
+      // party screen still waits for Continue (or comes after a while)
+      testHook('teaPartyFeedback', { moment: m.id, at: idx, of: moments.length });
     } else {
       statsRef.current.oops += 1;
       sfx.hmm();
@@ -336,6 +363,62 @@ export default function TeaPartyPage() {
     }
   }
 
+  function passOne(hs: Held[], dir: 'to-kailia' | 'to-guest'): Held[] {
+    const from: Held['at'] = dir === 'to-kailia' ? 'guest' : 'kailia';
+    const to: Held['at'] = dir === 'to-kailia' ? 'kailia' : 'guest';
+    const mine = hs.filter(h => h.at === from);
+    if (!mine.length) return hs;
+    const give = dir === 'to-kailia' ? mine[0] : mine[mine.length - 1];
+    const already = hs.filter(h => h.at === to).length;
+    return hs.map(h => (h === give ? { ...h, at: to, slot: already, of: already + 1 } : h))
+      .map(h => (h.at === from ? { ...h, of: mine.length - 1, slot: Math.min(h.slot, mine.length - 2) } : h));
+  }
+
+  function seatGuest(m: TeaMoment) {
+    setGuests(gs => {
+      if (gs.some(g => g.m.id === m.id && (g.pose === 'seat' || g.pose === 'gone'))) return gs;
+      const seated = gs.filter(g => g.pose === 'seat').length;
+      return gs.map(g => g.m.id !== m.id ? g
+        : m.leaves ? { ...g, x: OFF_X, pose: 'gone' }
+        : { ...g, x: SEATS[seated % SEATS.length], y: SEAT_Y, pose: 'seat' });
+    });
+    // whatever the guest was holding goes to the table with it
+    setHeld(hs => hs.filter(h => h.at !== 'guest'));
+  }
+
+  /** Continue: the one way on after kind words (the button, or the whole
+   *  feedback area). Finishes the little show at once, then the next friend
+   *  walks in, or the party begins after the last one. */
+  function goOn() {
+    if (phase !== 'playing' || !moment || !picked || advancedRef.current) return;
+    advancedRef.current = true;
+    clearShow();
+    setServing(null); setSaid(null); setPetX(PET_X);
+    seatGuest(moment);
+    busyRef.current = false;
+    if (idx + 1 < moments.length) {
+      const next = () => { setIdx(i => i + 1); showMoment(idx + 1); };
+      // after the first guest, Kailia pauses: "Your turn!" (talking, nothing recorded)
+      if (idx === 0) talk.maybe(next, `level-${level}`); else next();
+      return;
+    }
+    // the whole table cheers, then the party screen
+    setParty(true);
+    setNoelLine('What a kind party! Everyone feels welcome.'); setNoelMood('celebrating');
+    sayOnly('What a kind party! Everyone feels welcome.');
+    sfx.fanfare();
+    fire(50, 40, [LANTERN, CREAM, '#A63D62', '#2E5B45'], 22, 120);
+    const s = statsRef.current;
+    logQuestMetric('communication', 'tea-party', {
+      level, guests: moments.length, firstTry: s.firstTry, oopsPicks: s.oops, hints: s.hints,
+      hardestMonths: Math.max(...moments.map(mm => mm.age)), totalMs: msSince(s.startedAt),
+    });
+    setEarned(levelStarlight(level, s.oops));
+    awardStarlight(levelStarlight(level, s.oops));
+    recordGameLevel('tea-party', level, roundEase(s.oops, moments.length));
+    later(() => setPhase(p => (p === 'playing' ? 'levelDone' : p)), 2600);
+  }
+
   // tapping the friend asks for help: it hops over beside the kind words
   function tickle() {
     chime.tap();
@@ -344,9 +427,12 @@ export default function TeaPartyPage() {
       setAskedHelp(true);
       const line = `${pet.name} flew over to help. Look where ${pet.name} is!`;
       setNoelLine(line);
-      say(line, { owner: OWNER });
+      sayOnly(line);
       return;
     }
+    // on the feedback screen the friend's hint is the way on: it dances and
+    // the Continue button wiggles (same "Ask for a hint" button everywhere)
+    setNudge(n => n + 1);
     setPetMood('dance');
     later(() => setPetMood('idle'), 1300);
   }
@@ -366,7 +452,12 @@ export default function TeaPartyPage() {
         .tp-hearts { animation: tp-hearts 1.4s ease-out forwards; }
         @keyframes tp-reading { 0%,100% { box-shadow: 0 5px 0 rgba(59,36,22,0.22), 0 0 0 3px #FDE68A } 50% { box-shadow: 0 5px 0 rgba(59,36,22,0.22), 0 0 0 5px #FDE68A, 0 0 18px rgba(253,230,138,0.9) } }
         .tp-reading { animation: tp-reading 1s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .tp-sway, .tp-walk > *, .tp-droop > :first-child, .tp-reading { animation: none } }
+        ${ARRIVE}
+        @keyframes tp-go { 0%,100% { transform: translateX(0) } 50% { transform: translateX(6px) } }
+        .tp-go-arrow { display: inline-flex; animation: tp-go 1s ease-in-out infinite; }
+        @keyframes tp-nudge { 0%,100% { transform: rotate(0) scale(1) } 25% { transform: rotate(-3deg) scale(1.06) } 75% { transform: rotate(3deg) scale(1.06) } }
+        .tp-nudge { animation: tp-nudge 0.5s ease-in-out 2; }
+        @media (prefers-reduced-motion: reduce) { .tp-go-arrow, .tp-nudge, .tp-walk > *, .tp-droop > :first-child, .tp-reading { animation: none } }
       `}</style>
       <GameBackdrop mode="play" />
       <div data-play-col className="max-w-md lg:max-w-6xl mx-auto px-3 lg:px-8 relative">
@@ -406,9 +497,11 @@ export default function TeaPartyPage() {
 
               {/* seated guests behind the table, then the treats on top of it */}
               {guests.filter(g => g.pose === 'seat').map(g => <Guest key={g.m.id} g={g} size={guestSize} />)}
-              <div className="absolute pointer-events-none" style={{ left: `${TABLE.cx}%`, top: `${TABLE.top + 4.2}%`, transform: 'translate(-50%, -100%)', zIndex: 3 }} aria-hidden="true">
-                <Things ids={theme.treats} size={Math.round(34 * sc)} gap={Math.round(18 * sc)} />
-              </div>
+              {theme.treats.slice(0, TREAT_XS.length).map((t, i) => (
+                <span key={`${t}-${i}`} data-treat className="absolute pointer-events-none" style={{ left: `${TREAT_XS[i]}%`, top: `${TABLE.top + 5.5}%`, transform: 'translate(-50%, -100%)', zIndex: 3 }} aria-hidden="true">
+                  <Thing id={t} size={Math.round(26 * sc)} />
+                </span>
+              ))}
               {serving && (
                 <span key={serving.id} className="absolute pointer-events-none" aria-hidden="true" style={{ zIndex: 9, left: `${TABLE.cx}%`, top: `${TABLE.top - 4}%`, transform: 'translate(-50%,-50%)', animation: 'tp-serve 0.8s ease-in-out forwards' }}>
                   <style>{`@keyframes tp-serve { 0% { left: ${TABLE.cx}%; top: ${TABLE.top - 4}% } 60% { top: ${TABLE.top - 18}% } 100% { left: ${serving.to}%; top: 68% } }`}</style>
@@ -423,6 +516,24 @@ export default function TeaPartyPage() {
                 <Actor art={pet.art} name={pet.name} x={hintOn ? GUEST_X - 17 : petX} y={GROUND} h={Math.round(64 * sc)}
                   mood={hintOn ? 'talk' : petMood} moodKey={petMoodKey} moveMs={700} onTap={tickle} z={8} tapLabel={`Ask ${pet.name} for a hint`} />
               </div>
+              {/* what Kailia and the guest are holding (it changes hands after kind words) */}
+              {held.map(h => {
+                const spot = h.at === 'kailia' ? KAILIA_HOLD : GUEST_HOLD;
+                const size = Math.round(30 * sc);
+                // Kailia holds hers in a little diagonal stack in her hands
+                // (her friend stands close beside her); a guest's are side by side
+                const k = h.slot - (h.of - 1) / 2;
+                const dx = h.at === 'kailia' ? k * 3.2 : k * 5;
+                const dy = h.at === 'kailia' ? -k * 5.5 : 0;
+                return (
+                  <span key={h.key} data-held={h.id} data-held-by={h.at} className="absolute pointer-events-none" aria-hidden="true"
+                    style={{ left: `${spot.x + dx}%`, top: `${spot.y + dy}%`, transform: 'translate(-50%, -50%)', zIndex: 9,
+                      transition: 'left 0.8s cubic-bezier(.45,.05,.4,1), top 0.8s cubic-bezier(.3,-0.4,.4,1)',
+                      filter: 'drop-shadow(0 2px 0 rgba(31,35,64,0.25))' }}>
+                    <Thing id={h.id} size={size} />
+                  </span>
+                );
+              })}
               {said && (
                 <div data-kailia-says className="absolute bounce-in" style={{ left: '3%', bottom: '37%', maxWidth: '58%', zIndex: 10 }}>
                   <div className="px-3 py-2 font-extrabold leading-snug" style={{ background: CREAM, color: INK, border: `2.5px solid ${INK}`, borderRadius: LEAF_S, fontSize: 14, boxShadow: `0 4px 0 ${INK}` }}>{said}</div>
@@ -440,8 +551,24 @@ export default function TeaPartyPage() {
               {burstLayer}
             </div>
 
+            {/* after kind words (and on the party): the one clear way on */}
+            {(picked || party) && (
+              <div className="mt-3 lg:mt-0 lg:col-start-2 space-y-2" data-feedback>
+                {picked && !party && (
+                  <div className="px-4 py-3 font-extrabold leading-snug" style={{ background: LANTERN, color: INK, border: `2.5px solid ${INK}`, borderRadius: LEAF, boxShadow: `0 5px 0 ${INK}`, fontSize: 17 }}>
+                    &ldquo;{picked}&rdquo;
+                  </div>
+                )}
+                <button key={nudge} type="button" data-continue onClick={() => (party ? setPhase('levelDone') : goOn())}
+                  className={`w-full inline-flex items-center justify-center gap-2 font-extrabold active:scale-[0.97] transition-transform bounce-in ${nudge ? 'tp-nudge' : ''}`}
+                  style={{ minHeight: 64, background: '#2E5B45', color: CREAM, border: `2.5px solid ${INK}`, borderRadius: LEAF, boxShadow: `0 5px 0 ${INK}, 0 0 0 3px ${LANTERN}`, fontSize: 20, fontFamily: 'var(--ks-display, inherit)' }}>
+                  Continue <span className="tp-go-arrow"><GoArrow size={22} /></span>
+                </button>
+              </div>
+            )}
+
             {/* what Kailia could say */}
-            {moment && !party && (
+            {moment && !party && !picked && (
               <div className="mt-3 lg:mt-0 lg:col-start-2 space-y-2" data-choices>
                 {order.map((o, i) => {
                   const glow = hintOn && o.kind;
@@ -460,7 +587,7 @@ export default function TeaPartyPage() {
                         <span className="block font-extrabold leading-snug" style={{ fontSize: 17, color: INK, fontFamily: 'var(--ks-text, inherit)' }}>&ldquo;{o.t}&rdquo;</span>
                       </button>
                       {/* hear just this one */}
-                      <button aria-label="Hear it" data-hear={i} onClick={() => { hushOwn(OWNER); setReadingAt(i); say(o.t, { owner: OWNER, onDone: () => setReadingAt(-1) }); }}
+                      <button aria-label="Hear it" data-hear={i} onClick={() => { setReadingAt(i); sayOnly(o.t, () => setReadingAt(r => (r === i ? -1 : r))); }}
                         className="absolute right-2 top-1/2 -translate-y-1/2 w-12 h-12 inline-flex items-center justify-center"
                         style={{ background: PAPER, border: `2px solid ${INK}`, borderRadius: LEAF_S }}>
                         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -474,11 +601,17 @@ export default function TeaPartyPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-3 mt-3 p-3 lg:col-start-2"
-              style={{ background: CREAM, border: `2.5px solid ${INK}`, borderRadius: LEAF, boxShadow: `0 5px 0 ${INK}` }}>
+            <div data-noel-box className="flex items-center gap-3 mt-3 p-3 lg:col-start-2"
+              onClick={() => { if (party) setPhase('levelDone'); else if (picked) goOn(); }}
+              style={{ background: CREAM, border: `2.5px solid ${INK}`, borderRadius: LEAF, boxShadow: `0 5px 0 ${INK}`, cursor: picked || party ? 'pointer' : undefined }}>
               <PandaSprite size={46} expression={noelMood} style={{ flexShrink: 0 }} />
               {/* this game speaks for itself, so the bubble is data-guide (not data-read-aloud); a tap hears it again */}
-              <button data-guide onClick={() => { if (moment && !picked && noelLine === moment.ask) speakAsk(moment, order); else say(noelLine, { owner: OWNER }); }}
+              {/* after kind words the whole feedback area is a Continue too */}
+              <button data-guide onClick={() => {
+                if (party) { setPhase('levelDone'); return; }
+                if (picked) { goOn(); return; }
+                if (moment && noelLine === moment.ask) speakAsk(moment, order); else sayOnly(noelLine);
+              }}
                 className="flex-1 text-left font-bold leading-snug" style={{ color: INK, fontSize: 17, fontFamily: 'var(--ks-text, inherit)' }}>
                 {noelLine}
               </button>
