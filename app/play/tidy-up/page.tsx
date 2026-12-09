@@ -399,7 +399,7 @@ export default function TidyUpPage() {
                 <p>Listen to what I ask, then tap each thing and the place where it lives. Do the steps in order!</p></>}
               extras={<div className="flex items-end justify-center gap-2"><span className="float inline-block"><Thing id="teddy" size={46} /></span><span className="float inline-block" style={{ animationDelay: '0.4s' }}><Thing id="book" size={40} /></span></div>}
               levels={<LevelPath gameId="tidy-up" level={level} onPick={setLevel} startLevel={fit.startLevel} />}
-              startLabel={<>Start tidying</>}
+              startLabel={<>Start the tidy-up</>}
               onStart={startLevel}
               footer={<SkillIntro gameId="tidy-up" />}
             />

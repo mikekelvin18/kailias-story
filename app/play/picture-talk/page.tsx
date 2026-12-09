@@ -273,7 +273,7 @@ export default function PictureTalkPage() {
                 <p>I&apos;ll ask about the picture. Find friends with a tap, and tell me the answers out loud. A grown-up taps how it went.</p></>}
               extras={<div className="flex items-end justify-center gap-2">{scene.actors.slice(0, 3).map(a => <span key={a.who} className="float inline-block"><CritterSprite species={a.who} size={44} animate={false} /></span>)}</div>}
               levels={<LevelPath gameId="picture-talk" level={level} onPick={setLevel} startLevel={fit.startLevel} />}
-              startLabel={<>Look at {scene.title}</>}
+              startLabel={<>Start the picture talk</>}
               onStart={startLevel}
               footer={<SkillIntro gameId="picture-talk" />}
             />
