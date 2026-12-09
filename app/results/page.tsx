@@ -17,6 +17,7 @@ import { gameSummaries, type GameSummary } from '@/lib/gameSummary';
 import { DOMAIN_META } from '@/lib/activities';
 import PlayLog from '@/components/ui/PlayLog';
 import { Sparkle } from '@/components/scenery/SkyDecor';
+import { placementGamesFit } from '@/lib/placementBank';
 
 const getFineMotorStage = fineMotorStage;
 
@@ -165,7 +166,9 @@ export default function ResultsPage() {
   const [confirmingRetake, setConfirmingRetake] = useState(false);
   const band = developmentalBand(state.ageGroup, totalScore, devMonths);
   // Offered only when a choice-question area reads "at or above their age".
-  const canChallenge = (['reading', 'communication', 'math'] as const).some(k => estimates[k]?.atOrAbove);
+  // Never for under-5s: the challenge questions are the school-age games.
+  const canChallenge = placementGamesFit(chronoMonths ?? (state.childAge != null ? state.childAge * 12 : null))
+    && (['reading', 'communication', 'math'] as const).some(k => estimates[k]?.atOrAbove);
   const anyGrowing = (['reading', 'writing', 'communication', 'math', 'processing'] as const).some(k => domainComparison(k) === 'growing');
   // Right after the first adventure check (nothing played on the map
   // yet) this is the last of the four setup steps; afterwards it's a

@@ -119,7 +119,7 @@ export default function SetupPage() {
               <p className="text-[15px] leading-snug text-[#1F2340] mt-1">
                 It finds {child.nickname}&apos;s starting level. The games come right after.
                 {group === 'schoolAge' && !preferParent
-                  ? ' Sit together, read each question aloud, and let them tap, no hints. Some are hard on purpose, so misses are fine.'
+                  ? ' Sit together: Noel reads each question, then let them tap, no hints. Some are hard on purpose, so misses are fine.'
                   : ' You answer about what your child usually does. "Not yet" is fine.'}
               </p>
             </div>

@@ -35,7 +35,10 @@ interface RunningState {
 }
 
 import { testing } from '@/lib/testHooks';
-import { GAMES, BANK, QUESTIONS_PER_GAME, CHALLENGE_QS, CHALLENGE_STEPS, firstQuestion, nextChallenge, maxChallengeLen, nextPlacementQuestion } from '@/lib/placementBank';
+import { activeChild, childAgeYears } from '@/lib/family';
+import { ageInMonths } from '@/lib/milestones';
+import { GAMES, BANK, QUESTIONS_PER_GAME, CHALLENGE_QS, CHALLENGE_STEPS, firstQuestion, nextChallenge, maxChallengeLen, nextPlacementQuestion, placementGamesFit, spokenQuestion } from '@/lib/placementBank';
+import { say, hushOwn } from '@/lib/voice';
 
 // Noel's one-line "why" after a miss (Muse round 4), matched by how the
 // question starts. Plain words a child can follow.
@@ -695,8 +698,10 @@ function gripEvidence(grip: string | null): Evidence[] {
   return ev;
 }
 
+const VOICE_OWNER = 'placement';
+
 export default function GamesPage() {
-  const { state, loaded, chronoMonths, setDomainScore, setDomainEvidence, setChallengeRound, setPlacementRun, setFineMotorInputMethod, setGraspPattern, setFineMotorSubScores, completeAssessment } = useAssessment();
+  const { state, loaded, chronoMonths, setChildInfo, setAssessmentType, setDomainScore, setDomainEvidence, setChallengeRound, setPlacementRun, setFineMotorInputMethod, setGraspPattern, setFineMotorSubScores, completeAssessment } = useAssessment();
   const router = useRouter();
   const age = chronoMonths ?? (state.childAge ?? 8) * 12;
 
@@ -735,6 +740,20 @@ export default function GamesPage() {
   const cur      = asked[asked.length - 1];
   const question = game ? bank[cur] : null;
   const questionIdx = asked.length - 1;
+
+  // Noel reads each question aloud (Kelvin 2026-12-09: every question fits
+  // the child's age, and most 5-year-olds can't read yet). A reading
+  // question reads only its instruction, never the words it tests.
+  const spoken = game && question ? spokenQuestion(game.key, question) : '';
+  const readQuestion = () => { if (spoken) say(spoken, { owner: VOICE_OWNER }); };
+  const waitingToResume = resumeAt != null || challengeResume != null;
+  useEffect(() => {
+    if (mode === 'unknown' || submitted || waitingToResume || !spoken) return;
+    const t = setTimeout(readQuestion, 450); // after the card's swap-in
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, gameStep, cur, waitingToResume]);
+  useEffect(() => () => hushOwn(VOICE_OWNER), []);
   const isLastQ  = challenge
     ? asked.length >= CHALLENGE_QS || (!!game && submitted
       && nextChallenge(bank, age, placedIdx(game.key), asked, cur, evidence[evidence.length - 1]?.r === 1) == null)
@@ -830,7 +849,23 @@ export default function GamesPage() {
 
   useEffect(() => {
     if (!loaded || mode !== 'unknown') return;
+    // Opened straight from a link before setup saved the age: take it from
+    // the grown-up's profile first (it used to fall back to 8 years, so a
+    // 4-year-old got 9-year-old reading questions). The effect runs again.
+    const kid = activeChild();
+    if (state.childAgeMonths == null && kid) {
+      setChildInfo(kid.nickname, Math.min(childAgeYears(kid), 12), ageInMonths(kid.birthYear, kid.birthMonth));
+      return;
+    }
     const wants = new URLSearchParams(window.location.search).get('challenge') === '1';
+    // Under 5: no reading/math questions for the child (Kelvin 2026-12-09).
+    // The grown-up's checklist covers them; nothing here is ever shown.
+    if (!placementGamesFit(age)) {
+      if (wants) { router.replace('/results'); return; }
+      setAssessmentType('checklist');
+      router.replace('/assessment/checklist');
+      return;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the address once, after the profile loads
     setMode(wants ? 'challenge' : 'normal');
     // a challenge left part way: offer to carry on (Muse round 5)
@@ -856,7 +891,7 @@ export default function GamesPage() {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
+  }, [loaded, state.childAgeMonths]);
 
   // A child acing everything above their age gets up to 2 extra rungs to find their ceiling.
   const aceExtra = evidence.length >= QUESTIONS_PER_GAME && evidence.filter(e => e.months >= age).every(e => e.r === 1)
@@ -1039,7 +1074,7 @@ export default function GamesPage() {
         {!challenge && (
           <p data-help-child className="text-[15px] leading-snug text-[#1F2340] mb-4 px-4 py-2.5"
             style={{ background: '#FDEBC8', border: '1.5px dashed #1F2340', borderRadius: '14px 4px 14px 4px' }}>
-            <strong>Grown-up:</strong>{' '}read each question aloud and let your child tap, no hints. Some are hard on purpose.
+            <strong>Grown-up:</strong>{' '}Noel reads the questions. Let your child tap, no hints. Some are hard on purpose.
           </p>
         )}
 
@@ -1066,7 +1101,17 @@ export default function GamesPage() {
               style={{ background: game.color }}>
               {!challenge && bonusIdx > 0 ? '★' : questionIdx + 1}
             </span>
-            <p className="text-[#1F2340] font-bold text-lg leading-relaxed">{question.text}</p>
+            <p className="flex-1 text-[#1F2340] font-bold text-lg leading-relaxed">{question.text}</p>
+            {spoken && (
+              <button type="button" aria-label="Hear it again" data-hear-question onClick={() => { hushOwn(VOICE_OWNER); readQuestion(); }}
+                className="flex-shrink-0 w-12 h-12 -mt-1 inline-flex items-center justify-center"
+                style={{ background: '#FFF7E6', border: '2px solid #1F2340', borderRadius: 'var(--ks-leaf-sm)' }}>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path d="M4 9 H8 L13 5 V19 L8 15 H4z" fill="#F4AE3F" stroke="#1F2340" strokeWidth="1.6" strokeLinejoin="round" />
+                  <path d="M16 9 Q18.5 12 16 15 M18.5 6.5 Q23 12 18.5 17.5" fill="none" stroke="#1F2340" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
           </div>
 
           {question.type === 'choice' && question.options && (
