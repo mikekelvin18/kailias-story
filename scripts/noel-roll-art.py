@@ -55,7 +55,7 @@ def drop_ground_shadow(im: Image.Image) -> Image.Image:
     rgb = arr[:, :, :3].astype(int)
     pale = (arr[:, :, 3] > 0) & (rgb.min(axis=2) > 120)
     band = np.zeros_like(pale)
-    band[int(h * 0.8):] = True
+    band[int(h * 0.75):] = True
     reach = (arr[:, :, 3] == 0) & band
     can = (pale | (arr[:, :, 3] == 0)) & band
     while True:
@@ -89,11 +89,11 @@ def main(sheet: str):
             subprocess.run([sys.executable, str(ROOT / 'scripts/cut-art.py'), src, f'{tmp}/r{r}', '--keep', '4'], check=True)
             for i, name in enumerate(names):
                 pic = Image.open(f'{tmp}/r{r}-{i + 1}.png').convert('RGBA')
+                pic = drop_ground_shadow(pic)
                 if name.startswith('ball'):
                     pic, d = ball_square(pic)
                     print(f'{name}: ball {d}px wide in a {pic.width}px square')
                 else:
-                    pic = drop_ground_shadow(pic)
                     print(f'{name}: {pic.width}x{pic.height}')
                 pic.save(raw / f'{name}.png')
                 subprocess.run([sys.executable, str(ROOT / 'scripts/paint-art.py'), str(raw / f'{name}.png'), str(painted / f'{name}.png')], check=True)
