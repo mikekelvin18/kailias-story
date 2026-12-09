@@ -167,7 +167,7 @@ export function GrownUpReport({ title, steps, tip, onDone }: { title?: string; s
   return (
     <div className="w-full max-w-[380px] mx-auto">
       <div className="rounded-3xl p-4 text-[15px] leading-snug" style={{ background: '#FFFFFF', color: '#374151', border: '2px solid #EDE9FE' }}>
-        <p className="text-xs font-extrabold uppercase tracking-wide" style={{ color: ACCENT }}>For a grown-up{title ? ` · ${title}` : ''}</p>
+        <p className="text-xs font-extrabold" style={{ color: ACCENT }}>For a grown-up{title ? ` · ${title}` : ''}</p>
         {steps && <ol className="list-decimal pl-5 space-y-1 mt-2">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
         <p className="mt-2 text-gray-500"><span className="font-bold text-gray-600">Watch for: </span>{tip}</p>
       </div>

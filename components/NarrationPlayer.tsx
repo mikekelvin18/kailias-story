@@ -46,30 +46,33 @@ export function NarrationControls({ playing, onPlay, onPause, onReplay, tone = '
   tone?: 'light' | 'dark'; compact?: boolean;
 }) {
   const { speed } = useVoiceState();
-  const ink = tone === 'light' ? '#4C1D95' : '#FFFFFF';
-  const soft = tone === 'light' ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.14)';
-  const big = compact ? 52 : 64;
+  // Lantern & Paper look (app/identity.css): paper stamps with an ink edge,
+  // leaf corners and a printed shadow; the lantern color only on Play.
+  const ink = 'var(--ks-ink)';
+  const stamp = { border: '2px solid var(--ks-ink)', boxShadow: '0 3px 0 var(--ks-ink)' };
+  const big = compact ? 52 : 60;
+  void tone;
   return (
     <div className="flex items-center justify-center gap-2.5 flex-wrap" data-narration-controls>
       <button type="button" onClick={playing ? onPause : onPlay}
         aria-label={playing ? 'Pause reading' : 'Read it to me'}
-        className="grid place-items-center rounded-full shadow-lg active:scale-95 transition-transform"
-        style={{ width: big, height: big, background: 'linear-gradient(135deg, #FDE047, #F59E0B)', color: '#3b2416', border: '3px solid #fff' }}>
+        className="grid place-items-center active:translate-y-[2px] transition-transform"
+        style={{ width: big, height: big, background: 'var(--ks-lantern)', color: ink, borderRadius: 'var(--ks-leaf-sm)', ...stamp }}>
         <svg width={big * 0.5} height={big * 0.5} viewBox="0 0 24 24" aria-hidden="true">{playing ? <PauseIcon /> : <PlayIcon />}</svg>
       </button>
       <button type="button" onClick={onReplay} aria-label="Read it again from the start"
-        className="grid place-items-center rounded-full active:scale-95 transition-transform"
-        style={{ width: 48, height: 48, background: soft, color: ink, border: `2px solid ${tone === 'light' ? '#DDD6FE' : 'rgba(255,255,255,0.35)'}` }}>
+        className="grid place-items-center active:translate-y-[2px] transition-transform"
+        style={{ width: 48, height: 48, background: 'var(--ks-cream)', color: ink, borderRadius: 'var(--ks-leaf-sm)', ...stamp }}>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><ReplayIcon /></svg>
       </button>
-      <div role="group" aria-label="Reading speed" className="flex rounded-full p-1 gap-1"
-        style={{ background: soft, border: `2px solid ${tone === 'light' ? '#DDD6FE' : 'rgba(255,255,255,0.35)'}` }}>
+      <div role="group" aria-label="Reading speed" className="flex p-1 gap-1"
+        style={{ background: 'var(--ks-cream)', borderRadius: 'var(--ks-leaf-sm)', ...stamp }}>
         {NARRATION_SPEEDS.map(s => (
           <button key={s} type="button" onClick={() => updateA11yPrefs({ narrationSpeed: s })}
             aria-pressed={speed === s} aria-label={`${SPEED_LABEL[s]} reading, ${s} times`}
-            className="rounded-full font-extrabold"
-            style={{ minWidth: 48, minHeight: 48, padding: '0 8px', fontSize: 16,
-              background: speed === s ? '#7C3AED' : 'transparent', color: speed === s ? '#fff' : ink }}>
+            className="font-semibold"
+            style={{ minWidth: 48, minHeight: 44, padding: '0 8px', fontSize: 16, borderRadius: 12,
+              background: speed === s ? 'var(--ks-ink)' : 'transparent', color: speed === s ? 'var(--ks-cream)' : ink }}>
             {s === 1 ? '1×' : `${s}×`}
           </button>
         ))}
@@ -141,14 +144,14 @@ export default function NarrationPlayer({ lines, autoPlay = true, className, tex
           <span key={li} className={l.who === 'noel' ? 'kp-noel-line' : undefined}>
             {/* who is talking, shown but not read out */}
             {l.who === 'noel' && <span aria-hidden="true" className="inline-block align-middle mr-1.5 px-2 py-0.5 rounded-full text-base font-extrabold"
-              style={{ background: '#EDE9FE', color: '#5B21B6' }}>Noel</span>}
+              style={{ background: 'var(--ks-ink)', color: 'var(--ks-cream)' }}>Noel</span>}
             {splitSentences(l.text).map(s => {
               const k = ++n;
               return (
                 <span key={k} role="button" tabIndex={0} onClick={() => playFrom(k, true)}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playFrom(k, true); } }}
                   className="kp-sentence cursor-pointer rounded-md"
-                  style={k === at ? { background: '#FEF08A', boxShadow: '0 0 0 3px #FEF08A' } : undefined}>
+                  style={k === at ? { background: '#FFE2A8', boxShadow: '0 0 0 3px #FFE2A8' } : undefined}>
                   {s}{' '}
                 </span>
               );

@@ -84,7 +84,7 @@ export function BreathingBubble({ onDone, rounds = 3 }: { onDone: () => void; ro
       {finished && (
         <button type="button" onClick={onDone}
           className="mt-4 inline-flex items-center justify-center min-h-[56px] px-8 rounded-full text-lg font-extrabold active:scale-95"
-          style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)', color: INK, boxShadow: '0 5px 0 #92400E' }}>
+          style={{ background: '#F4AE3F', color: INK, border: '2.5px solid #1F2340', boxShadow: '0 5px 0 #1F2340' }}>
           I feel better <GoArrow />
         </button>
       )}
@@ -122,8 +122,8 @@ export default function FeelingsCheck({ land, onDone }: { land: string; onDone: 
 
   return (
     <OnTop>
-      <div className="fixed inset-0 z-[70] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="How do you feel?"
-        data-testid="feelings-check" style={{ background: 'linear-gradient(160deg, rgba(49,46,129,0.93), rgba(30,27,75,0.95))' }}>
+      <div className="ks-hub fixed inset-0 z-[70] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="How do you feel?"
+        data-testid="feelings-check" style={{ background: 'linear-gradient(180deg, rgba(31,35,64,0.94), rgba(21,26,51,0.96))' }}>
         <div className="m-auto w-full max-w-md [@media(max-height:520px)]:max-w-3xl text-center py-2">
           {breathing ? <BreathingBubble onDone={breathed} /> : (
             <div className="flex flex-col [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center gap-5">
@@ -132,9 +132,9 @@ export default function FeelingsCheck({ land, onDone }: { land: string; onDone: 
               <div className="flex items-end justify-center">
                 <KailiaSprite size={120} expression={picked === 'worried' || picked === 'sad' ? 'thinking' : 'happy'} />
               </div>
-              <div className="mt-3 rounded-3xl bg-white px-5 py-4 text-left shadow-xl">
+              <div className="mt-3 rounded-3xl bg-[#FFF7E6] px-5 py-4 text-left shadow-xl">
                 <p className="text-lg font-bold leading-snug text-gray-900">{picked ? FEELING_REPLY[picked] : kailiaLine}</p>
-                {!picked && <p className="mt-2 text-lg font-extrabold text-violet-800">{FEELING_ASK}</p>}
+                {!picked && <p className="mt-2 text-lg font-extrabold text-[#1F2340]">{FEELING_ASK}</p>}
               </div>
               </div>
               <div className="flex-1 min-w-0">
@@ -156,12 +156,12 @@ export default function FeelingsCheck({ land, onDone }: { land: string; onDone: 
               {picked && picked !== 'worried' && picked !== 'sad' && (
                 <button type="button" onClick={onDone}
                   className="mt-4 inline-flex items-center justify-center min-h-[56px] px-8 rounded-full text-lg font-extrabold active:scale-95"
-                  style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)', color: INK, boxShadow: '0 5px 0 #92400E' }}>
+                  style={{ background: '#F4AE3F', color: INK, border: '2.5px solid #1F2340', boxShadow: '0 5px 0 #1F2340' }}>
                   Keep exploring <GoArrow />
                 </button>
               )}
               {!picked && (
-                <button type="button" onClick={onDone} className="mt-4 min-h-[48px] px-5 text-base font-bold text-indigo-200 underline underline-offset-4">
+                <button type="button" onClick={onDone} className="mt-4 min-h-[48px] px-5 text-base font-bold text-amber-100 underline underline-offset-4">
                   Maybe later
                 </button>
               )}

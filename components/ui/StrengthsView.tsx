@@ -18,7 +18,7 @@ type Tone = 'dark' | 'light';
 
 function Heading({ children, tone, color }: { children: React.ReactNode; tone: Tone; color: string }) {
   return (
-    <h3 className="flex items-center gap-2 text-base font-extrabold mb-2" style={{ color: tone === 'dark' ? '#FFFFFF' : '#1E293B' }}>
+    <h3 className="flex items-center gap-2 text-base font-extrabold mb-2" style={{ color: tone === 'dark' ? '#FFFFFF' : '#1F2340' }}>
       <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 12, height: 12, background: color }} />
       {children}
     </h3>
@@ -37,7 +37,7 @@ export default function StrengthsView({ tone = 'dark', name }: { tone?: Tone; na
   const dark = tone === 'dark';
   const card = dark
     ? { background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)' }
-    : { background: '#FFFFFF', border: '1px solid #E2E8F0' };
+    : { background: 'var(--ks-cream)', border: '2px solid var(--ks-ink)', boxShadow: '0 4px 0 var(--ks-ink)' };
   const body = dark ? 'text-slate-200' : 'text-slate-600';
   const who = name || 'your child';
 
@@ -80,8 +80,8 @@ export default function StrengthsView({ tone = 'dark', name }: { tone?: Tone; na
               {view.tryNext.map(t => (
                 <li key={t.href + t.title}>
                   <Link href={t.href} className="block rounded-2xl px-3 py-2.5 min-h-[48px]"
-                    style={dark ? { background: 'rgba(167,139,250,0.16)', border: '1px solid rgba(196,181,253,0.35)' } : { background: '#F5F3FF', border: '1px solid #DDD6FE' }}>
-                    <span className={`block text-sm font-extrabold ${dark ? 'text-violet-100' : 'text-violet-800'}`}>{t.title} →</span>
+                    style={dark ? { background: 'rgba(244,174,63,0.14)', border: '1px solid rgba(244,174,63,0.45)' } : { background: '#FDEBC8', border: '1.5px solid var(--ks-ink)' }}>
+                    <span className={`block text-sm font-extrabold ${dark ? 'text-amber-50' : 'text-[#1F2340]'}`}>{t.title} →</span>
                     <span className={`block text-xs mt-0.5 ${body}`}>{t.why}</span>
                   </Link>
                 </li>
@@ -108,7 +108,7 @@ export function ParentNotes({ tone = 'dark' }: { tone?: Tone }) {
   const dark = tone === 'dark';
   const card = dark
     ? { background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)' }
-    : { background: '#FFFFFF', border: '1px solid #E2E8F0' };
+    : { background: 'var(--ks-cream)', border: '2px solid var(--ks-ink)', boxShadow: '0 4px 0 var(--ks-ink)' };
   const body = dark ? 'text-slate-200' : 'text-slate-600';
   return (
     <section data-testid="parent-notes" className="rounded-3xl p-5 mb-6" style={card}>

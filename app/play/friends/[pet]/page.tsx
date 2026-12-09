@@ -87,7 +87,7 @@ export default function TrailPage() {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
 
-        <p className="mt-3 inline-block text-xs font-extrabold tracking-wide px-3 py-1 rounded-full" style={{ background: 'rgba(255,255,255,0.14)' }}>
+        <p className="mt-3 inline-block text-xs font-extrabold px-3 py-1 rounded-full" style={{ background: 'rgba(255,255,255,0.14)' }}>
           CHAPTER {view + 1} · {chapter.name.toUpperCase()}
         </p>
         <h1 className="mt-1.5 text-3xl font-extrabold leading-tight">{trail.world}</h1>

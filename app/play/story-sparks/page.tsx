@@ -395,7 +395,7 @@ export default function StorySparksPage() {
             {/* the story page */}
             <div key={beatKey} data-story-page={beatIdx + 1} className={`rounded-3xl px-5 py-4 mt-1 text-center shadow-2xl relative ${turning ? 'page-out' : 'page-in'}`}
               style={{ background: 'linear-gradient(180deg, #FFFBEB, #FEF3C7)', border: '3px solid #3b2416' }}>
-              <p className="text-xs font-bold text-amber-700 uppercase tracking-widest mb-1">{story.title} · page {beatIdx + 1}</p>
+              <p className="text-xs font-bold text-amber-700 mb-1">{story.title} · page {beatIdx + 1}</p>
               <span className="block my-2 float"><Pic s={beat.scene} size={66} /></span>
               <p className="text-lg font-extrabold text-amber-950 leading-snug">{beat.text}</p>
             </div>

@@ -47,6 +47,8 @@ export const HUB_THEMES: Record<HubThemeName, HubTheme> = {
     // Same sky-to-meadow idea as before, softened to pastels so the
     // background stops competing with the cards and text on top of it
     // (the old lime-green band was the main source of eye strain).
+    // Kelvin 2026-12-08 kept the soft sky with cloud silhouettes here
+    // (the plain paper felt too serious); panels are Lantern & Paper.
     background: 'linear-gradient(180deg, #C9E8FA 0%, #E3F2FB 35%, #E7F5E1 72%, #CDEBCF 100%)',
     title: 'text-slate-900',
     subtitle: 'text-slate-700',
@@ -59,14 +61,14 @@ export const HUB_THEMES: Record<HubThemeName, HubTheme> = {
     cardBg: 'rgba(255,255,255,0.6)',
     cardBorder: 'rgba(30,41,59,0.1)',
     toggleIcon: '🌙',
-    navBg: '#FFFFFF',
-    navBorder: 'rgba(15,23,42,0.10)',
-    navInactive: '#64748B',
-    navActive: '#6D28D9',
-    navActiveBg: '#EDE9FE',
-    backBg: 'rgba(255,255,255,0.9)',
-    backText: '#312E81',
-    surface: 'rgba(255,255,255,0.97)',
+    navBg: '#FFF7E6',
+    navBorder: 'rgba(31,35,64,0.22)',
+    navInactive: '#4A4E69',
+    navActive: '#1F2340',
+    navActiveBg: '#F4AE3F',
+    backBg: '#FFF7E6',
+    backText: '#1F2340',
+    surface: '#FFF7E6',
   },
   dark: {
     name: 'dark',

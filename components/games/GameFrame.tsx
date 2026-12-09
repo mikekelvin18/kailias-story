@@ -44,7 +44,7 @@ interface Theme {
 }
 
 /** The warm gold used for every "next level" button. */
-export const GOLD = { accent: '#FDE047', accent2: '#FBBF24', ink: '#3b2416' };
+export const GOLD = { accent: '#F4AE3F', accent2: '#F4AE3F', ink: '#1F2340' };
 
 /** The game's name, each letter popping in on its own beat. */
 function Title({ text, accent }: { text: string; accent: string }) {
@@ -229,7 +229,8 @@ export function GoArrow({ size = 20 }: { size?: number }) {
 
 export function PlayButton({ onClick, children, theme, href }: { onClick?: () => void; children: ReactNode; theme: Omit<Theme, 'bg'>; href?: string }) {
   const style: CSSProperties = {
-    background: `linear-gradient(135deg, ${theme.accent}, ${theme.accent2 ?? theme.accent})`,
+    // one flat printed color (Lantern & Paper look), never a glossy gradient
+    background: theme.accent,
     color: theme.ink ?? '#FFFFFF',
     // white words on a light gradient get a dark brown edge so they read
     // (well over 3:1 against the button's lightest part; contrast check)
@@ -432,13 +433,20 @@ interface FinishProps {
   actions: ReactNode;
 }
 
+// The party's colors: lantern light, paper and a little moss and rose
+// (app/identity.css), never a rainbow.
+// Every party happens at night with the lantern lit behind the gang
+// (one look for every game, instead of each game's bright gradient).
+const FINISH_NIGHT = 'radial-gradient(ellipse 70% 45% at 50% 36%, rgba(244,174,63,0.42), rgba(244,174,63,0) 70%), linear-gradient(180deg, #1B2142 0%, #151A33 100%)';
+const LANTERN_PARTY = ['#F4AE3F', '#FFF7E6', '#FFD58A', '#9CC9A8', '#E58A1F', '#F2B8C6'];
+
 export function GameFinish({ title, theme, pet, message, earned, trophy, actions }: FinishProps) {
   const reduced = useReducedMotion();
   const path = usePathname() ?? '';
   return (
-    <main data-testid="game-finish" data-game-finish="" className="gf-screen flex items-center" style={{ background: theme.bg }}>
+    <main data-testid="game-finish" data-game-finish="" className="gf-screen flex items-center" style={{ background: FINISH_NIGHT }}>
       <GameBackdrop />
-      {!reduced && <Party kind={partyKind(title, path)} colors={['#FDE047', '#F472B6', '#60A5FA', '#4ADE80', '#FFFFFF', '#FB923C', theme.accent]} />}
+      {!reduced && <Party kind={partyKind(title, path)} colors={LANTERN_PARTY} />}
       <div className="relative max-w-sm w-full mx-auto px-4 py-8 text-center" style={{ zIndex: 2 }}>
         {/* Low visual (grown-ups' setting): one still gold star in place of the confetti */}
         <span aria-hidden="true" className="gf-still-star mx-auto mb-2"><StarIcon size={64} /></span>
@@ -451,7 +459,7 @@ export function GameFinish({ title, theme, pet, message, earned, trophy, actions
           <div className="relative mt-2"><Gang pet={pet} accent={theme.accent} party kailiaH={140} /></div>
         </div>
         {/* a soft dark card under the words: the confetti falls behind it, never across the letters */}
-        {message && <div className="gf-rise-in mt-3 text-white font-bold text-lg leading-snug drop-shadow rounded-2xl px-4 py-3" style={{ animationDelay: '0.6s', background: 'rgba(15,10,40,0.7)' }}>{message}</div>}
+        {message && <div className="gf-rise-in gf-note mt-3" style={{ animationDelay: '0.6s' }}>{message}</div>}
         {earned != null && earned > 0 && <StarCounter earned={earned} accent={theme.accent} />}
         <div className="gf-rise-in mt-5 flex gap-3 justify-center flex-wrap" style={{ animationDelay: '1.1s' }}>{actions}</div>
       </div>
