@@ -59,10 +59,6 @@ export default function RollingNoel({ size, from = 'left', curl, turns, t: heldT
   return <NoelRollView size={size} from={from} pose={rollPose(t, opts)} hidden={hidden} className={className} style={style} />;
 }
 
-/** the scarf strip's cell size and Noel's body width in the running pictures (source px) */
-const TAIL_CELL = [110, 90] as const;
-const TAIL_BODY = 58;
-
 /** Noel drawn in one pose of the roll (the games move him themselves with this). */
 export function NoelRollView({ size, from = 'left', pose, hidden = false, className, style }: {
   size: number; from?: 'left' | 'right'; pose: RollPose; hidden?: boolean;
@@ -91,36 +87,6 @@ export function NoelRollView({ size, from = 'left', pose, hidden = false, classN
         transform: `translate(${pose.x * r * dir}px, ${-pose.lift * r}px) scale(${pose.sx}, ${pose.sy})`,
         transformOrigin: '0 0',
       }}>
-        {/* his scarf's ends flying out behind the ball, cut from his own
-            running pictures (scripts/noel-scarf-tail.py): 5 flaps that
-            follow how far he has rolled; behind the ball, never turning */}
-        {[0, 1, 2, 3, 4].map(i => {
-          const tw = size * TAIL_CELL[0] / TAIL_BODY;
-          const th = size * TAIL_CELL[1] / TAIL_BODY;
-          const flap = ((Math.floor(Math.abs(pose.angle) * 1.3) % 5) + 5) % 5;
-          const show = pose.frame === 'ball' && flap === i ? (pose.tail ?? 0) : 0;
-          return (
-            <div key={`tail${i}`} data-roll-tail={i} style={{
-              position: 'absolute', width: tw, height: th,
-              // the scarf's root sits inside the ball, a little above its middle
-              left: dir === 1 ? -r * 0.3 - tw : r * 0.3,
-              bottom: r * 1.2 - th / 2,
-              // as he slows the scarf settles back toward him (never see-through);
-              // it shrinks toward its root, which is on the ball's side
-              transform: `scale(${0.35 + 0.65 * show}, ${0.7 + 0.3 * show})`,
-              transformOrigin: dir === 1 ? '100% 50%' : '0% 50%',
-              opacity: show > 0.05 ? 1 : 0,
-            }}>
-              {/* the picture itself is flipped in place when he rolls in from the right */}
-              <div style={{
-                position: 'absolute', inset: 0,
-                backgroundImage: `url(${characterArt('noel', 'roll/tail')})`,
-                backgroundSize: '500% 100%', backgroundPosition: `${i * 25}% 0`,
-                transform: mirror || undefined,
-              }} />
-            </div>
-          );
-        })}
         {ROLL_POSES.map((f: RollFrame) => {
           const isBall = f === 'ball';
           const [w, h] = isBall ? [size / BALL_FILL, size / BALL_FILL] : POSE_PX[f as Exclude<RollFrame, 'ball'>].map(v => v * k);

@@ -314,7 +314,7 @@ export default function NoelRollPage() {
     let sq = sinceLand < 0.12 ? 0.13 * (1 - sinceLand / 0.12) : 0;
     if (sinceBump < 0.25) sq = Math.max(sq, 0.12 * Math.sin((sinceBump / 0.25) * Math.PI));
     const sy = 1 - sq;
-    pose = { frame: 'ball', x: 0, lift: lift / R, angle: m.s / R, sx: 1 / sy, sy, tail: 0.7 * Math.min(1, m.v / plan.speed) }; // a shorter scarf here, so it stays clear of Kailia running behind
+    pose = { frame: 'ball', x: 0, lift: lift / R, angle: m.s / R, sx: 1 / sy, sy };
   } else {
     pose = rollPose(PARTY_FROM + m.phaseT);
   }
@@ -416,7 +416,7 @@ export default function NoelRollPage() {
               )}
 
               {/* Kailia runs along behind, a little further up the path */}
-              <div data-actor="kailia" className="absolute pointer-events-none" style={{ left: (NOEL_X - 132) * k, bottom: (GROUND + 12) * k, zIndex: 8 }}>
+              <div data-actor="kailia" className="absolute pointer-events-none" style={{ left: (NOEL_X - 96) * k, bottom: (GROUND + 12) * k, zIndex: 3 }}>
                 <RunnerSprite character="kailia" action={moving ? 'run' : 'idle'} width={sizes.kailia * 0.95} height={sizes.kailia} />
               </div>
 

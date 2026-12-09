@@ -68,9 +68,6 @@ export interface RollPose {
   /** squash, anchored at the ground (sx * sy === 1) */
   sx: number;
   sy: number;
-  /** how far out his scarf flies behind the rolling ball, 0-1 (Kelvin
-   *  2026-12-08: like in his running pictures). Missing = 0. */
-  tail?: number;
 }
 
 // bounce heights in radii, shrinking. Kelvin 2026-12-08: "not too much, but
@@ -123,9 +120,7 @@ export function rollPose(t: number, o: RollOptions = {}): RollPose {
       }
       from += share;
     }
-    // the scarf flies while he rolls fast and drops away as he slows to a stop
-    const tail = Math.min(1, Math.max(0, (D - d - 0.3) / 1.2));
-    return { frame: 'ball', x: d - D, lift, angle: d, ...squash(sq), tail };
+    return { frame: 'ball', x: d - D, lift, angle: d, ...squash(sq) };
   }
   if (t < T.sit) {
     // rocking: shrinking tips each way, still rolling (no sliding), ending upright
