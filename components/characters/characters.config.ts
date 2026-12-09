@@ -34,7 +34,7 @@ export type CharacterPose =
   // and the party poses (Kailia jumping, Noel cheering)
   | `walk-${1 | 2 | 3 | 4}` | 'cheer'
   // Noel's roll-in entrance (2026-12-08, lib/noelRoll.ts)
-  | `roll/${'ready' | 'squat' | 'tuck' | 'ball' | 'ball-front' | 'sit' | 'getup' | 'tada'}`;
+  | `roll/${'ready' | 'squat' | 'tuck' | 'ball' | 'ball-front' | 'sit' | 'getup' | 'tada' | 'tail'}`;
 
 // The one place every sprite gets its picture path from, so the switch
 // above flips the whole app at once.
