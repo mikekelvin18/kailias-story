@@ -100,6 +100,26 @@ export const SKILL_INFO: Record<string, SkillNote> = {
     builds: 'Predicting what sensibly happens next in a story — the root of narrative and social understanding. Read the pages aloud together!',
     notices: 'How often the sensible continuation is chosen over the silly one.',
   },
+  'tea-party': {
+    skills: ['🗣️ Kind words', '🤝 Friendship skills'],
+    builds: 'Choosing what to say with friends: hello and bye-bye, please and thank you, sharing, saying sorry, comforting, taking turns, including others, and later kind honesty and working out disagreements. Acting it out together at real snack times makes it stick!',
+    notices: 'How often the kind words are picked first, and which kinds of moments (sharing, sorry, turns…) need a little help.',
+  },
+  'picture-talk': {
+    skills: ['🗣️ Talking', '👂 Understanding questions'],
+    builds: 'Talking about a busy picture: finding a friend, naming it, saying what it is doing, how it feels and why, what happens next, and telling a whole little story. Nothing is recorded; a grown-up taps how each answer went.',
+    notices: 'Which kinds of questions get a whole sentence, a few words or a point, so you can see where talking is growing.',
+  },
+  'drum-parade': {
+    skills: ['👂 Listening', '🥁 Rhythm and timing'],
+    builds: 'Listening to a short beat and copying it: first steady taps, then long and short beats. Rhythm copying goes hand in hand with early speech, reading and moving in time. Clap beats back and forth together!',
+    notices: 'How many taps are copied, whether long and short beats come out the right way, and how often the beat is played together.',
+  },
+  'tidy-up': {
+    skills: ['🧠 Following steps', '🏠 Helping at home'],
+    builds: 'Listening to a tidy-up order of one to five steps and doing them in order, later from memory. Real tidy-ups at home build the same skill: start with one step, then two!',
+    notices: 'How many steps in a row are followed, how often things are done in the right order first time, and how often the order is looked at again.',
+  },
   'hidden-friends': {
     skills: ['🧠 Visual search', '🌈 Discrimination'],
     builds: 'Scanning a busy scene systematically and telling look-alikes apart.',

@@ -10,8 +10,8 @@ export default function BackButton({ href, label }: { href: string; label: strin
   const { theme } = useHubTheme();
   return (
     <Link href={href}
-      className="inline-flex items-center gap-1 min-h-[48px] px-4 rounded-full text-base font-extrabold shadow-sm transition-transform active:scale-95 whitespace-nowrap"
-      style={{ background: theme.backBg, color: theme.backText, border: `1px solid ${theme.navBorder}` }}>
+      className="inline-flex items-center gap-1 min-h-[48px] px-4 text-base font-semibold transition-transform active:translate-y-[3px] whitespace-nowrap"
+      style={{ background: theme.backBg, color: theme.backText, border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)', boxShadow: '0 3px 0 var(--ks-ink)' }}>
       <span aria-hidden="true">←</span> {label}
     </Link>
   );

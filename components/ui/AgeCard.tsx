@@ -39,18 +39,18 @@ export default function AgeCard({ tone = 'dark', children, open }: { tone?: Tone
 
   const card = dark
     ? { background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)' }
-    : { background: '#FFFFFF', border: '1px solid #E2E8F0' };
-  const track = dark ? 'rgba(255,255,255,0.12)' : '#EEF2F7';
+    : { background: 'var(--ks-cream)', border: '2px solid var(--ks-ink)', boxShadow: '0 4px 0 var(--ks-ink)' };
+  const track = dark ? 'rgba(255,255,255,0.12)' : '#EBDFC8';
   const band = dark
-    ? 'linear-gradient(90deg, rgba(196,181,253,0.55), rgba(167,139,250,0.9), rgba(196,181,253,0.55))'
-    : 'linear-gradient(90deg, #DDD6FE, #A78BFA, #DDD6FE)';
+    ? 'linear-gradient(90deg, rgba(244,174,63,0.45), rgba(244,174,63,0.95), rgba(244,174,63,0.45))'
+    : 'linear-gradient(90deg, #F8D9A0, #F4AE3F, #F8D9A0)';
 
   return (
     <section data-testid="age-card" className="rounded-3xl p-5 mb-6 overflow-hidden" style={card}>
       <div className="flex items-center justify-between gap-3 mb-1">
         <h3 className={`text-sm font-bold ${dark ? 'text-slate-300' : 'text-slate-500'}`}>Overall level</h3>
-        <span className="text-[11px] font-bold uppercase tracking-wide rounded-full px-2.5 py-0.5"
-          style={dark ? { background: 'rgba(255,255,255,0.12)', color: '#E2E8F0' } : { background: '#F1F5F9', color: '#475569' }}>
+        <span className="text-[11px] font-bold rounded-full px-2.5 py-0.5"
+          style={dark ? { background: 'rgba(255,255,255,0.12)', color: '#E2E8F0' } : { background: '#EBDFC8', color: '#1F2340' }}>
           Rough estimate
         </span>
       </div>
@@ -83,8 +83,8 @@ export default function AgeCard({ tone = 'dark', children, open }: { tone?: Tone
 
       {children && (
         <details data-testid="age-details" className="group mt-3 -mx-5 -mb-5" open={open}>
-          <summary className={`flex items-center gap-2 px-5 py-3.5 min-h-[48px] cursor-pointer list-none [&::-webkit-details-marker]:hidden select-none text-sm font-bold ${dark ? 'text-purple-200' : 'text-violet-700'}`}
-            style={{ borderTop: dark ? '1px solid rgba(255,255,255,0.12)' : '1px solid #EEF2F7' }}>
+          <summary className={`flex items-center gap-2 px-5 py-3.5 min-h-[48px] cursor-pointer list-none [&::-webkit-details-marker]:hidden select-none text-sm font-bold ${dark ? 'text-amber-100' : 'text-[#1F2340]'}`}
+            style={{ borderTop: dark ? '1px solid rgba(255,255,255,0.12)' : '1px solid #EBDFC8' }}>
             <span className="flex-1">Each skill, one by one</span>
             <span className="transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
           </summary>

@@ -27,6 +27,10 @@ import {
   SNACK_MORE_FROM_MONTHS, type SkyMath,
 } from './gameCurves';
 import { famPool, shareTwist, shareWindow } from './dragonBridgePlan';
+import { teaDemand } from './teaParty';
+import { tidyDemand } from './tidyUp';
+import { drumDemand } from './drumParade';
+import { talkDemand } from './pictureTalk';
 
 /** Same cut-offs as difficultyTier() in lib/difficulty.ts. */
 export function tierForMonths(m: number): DifficultyTier {
@@ -146,12 +150,24 @@ export const FIT_GAMES: FitGame[] = [
     // picking the sensible next picture over a silly one (about 3½); there
     // is no harder version yet, so it tops out early
     demand: () => 42 },
+  { id: 'tea-party', title: "Kailia's Tea Party", area: 'communication', skill: 'kind words: please, sorry, sharing, turns', leveled: true,
+    // the oldest manners moment the level holds (lib/teaParty.ts)
+    demand: L => teaDemand(L) },
+  { id: 'picture-talk', title: 'Picture Talk', area: 'communication', skill: 'talking about a picture', leveled: true,
+    // the hardest ask of the level (find → name → doing → feelings → story → compare; lib/pictureTalk.ts)
+    demand: L => talkDemand(L) },
   // Echo Caves — senses
   { id: 'sense-explorer', title: 'Sense Explorer', area: null, skill: 'spotting the one that is different', leveled: true, paced: true, demand: paced },
   { id: 'echo-song', title: 'Echo Song', area: 'processing', skill: 'remembering a song of notes', leveled: true,
     demand: (L, t) => spanAge(echoSeqLen(L, t)) },
+  { id: 'drum-parade', title: 'Drum Parade', area: 'processing', skill: 'copying a beat', leveled: true,
+    // steady taps first, then long and short beats (lib/drumParade.ts)
+    demand: L => drumDemand(L) },
   // Owl's Tower — thinking
   { id: 'hidden-friends', title: "Where's Noel?", area: 'processing', skill: 'searching a busy picture', leveled: true, paced: true, demand: paced },
+  { id: 'tidy-up', title: 'Tidy-Up Helper', area: 'processing', skill: 'following steps in order', leveled: true,
+    // how many steps the order has, hidden or not, look-alikes (lib/tidyUp.ts)
+    demand: L => tidyDemand(L) },
   { id: 'moonlight-match', title: 'Moonlight Match', area: 'processing', skill: 'remembering pairs', leveled: true, bandStart: true,
     demand: (L, t, m) => pairsAge(moonPairs(L, t, m)) },
   { id: 'potion-sort', title: 'Potion Sort', area: 'processing', skill: 'quick sorting by color', leveled: true, paced: true, demand: paced },

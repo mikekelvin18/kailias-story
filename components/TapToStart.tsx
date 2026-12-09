@@ -88,7 +88,7 @@ export default function TapToStart() {
     <div role="dialog" aria-label="Tap to start" onClick={start}
       className="fixed inset-0 z-[90] flex flex-col items-center justify-center cursor-pointer select-none"
       style={{
-        background: 'radial-gradient(120% 90% at 50% 45%, rgba(76,52,170,0.82) 0%, rgba(30,18,72,0.92) 70%)',
+        background: 'radial-gradient(120% 90% at 50% 45%, rgba(43,48,92,0.84) 0%, rgba(21,26,51,0.93) 70%)',
         opacity: closing ? 0 : 1, transition: 'opacity 0.35s ease-out',
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}>
