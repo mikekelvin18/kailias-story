@@ -32,7 +32,9 @@ export type CharacterPose =
   | `run-${1 | 2 | 3 | 4 | 5}` | `jump-${1 | 2 | 3 | 4}`
   // Kelvin's walk sheet (2026-12-04, Kailia only; cut out by scripts/cut-art.py)
   // and the party poses (Kailia jumping, Noel cheering)
-  | `walk-${1 | 2 | 3 | 4}` | 'cheer';
+  | `walk-${1 | 2 | 3 | 4}` | 'cheer'
+  // Noel's roll-in entrance (2026-12-08, lib/noelRoll.ts)
+  | `roll/${'ready' | 'squat' | 'tuck' | 'ball' | 'ball-front' | 'sit' | 'getup' | 'tada'}`;
 
 // The one place every sprite gets its picture path from, so the switch
 // above flips the whole app at once.

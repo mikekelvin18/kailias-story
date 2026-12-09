@@ -37,7 +37,7 @@ for (const { months, label } of AGES) {
     await seedFamily(page, { ageMonths: months, noAssessment: true });
     await page.goto('/setup');
     await expect(page.getByText(young ? /Parent Questionnaire/ : /Fun Placement Games/)).toBeVisible();
-    await page.getByRole('button', { name: /Start Kailia/ }).tap();
+    await page.getByRole('button', { name: /Start the skills check/ }).tap();
 
     if (young) {
       await expect(page).toHaveURL(/\/assessment\/checklist/);
@@ -103,7 +103,7 @@ test('A 5-year-old hears Noel read the question, and can hear it again', async (
   });
   await seedFamily(page, { ageMonths: 62, noAssessment: true });
   await page.goto('/setup');
-  await page.getByRole('button', { name: /Start Kailia/ }).tap();
+  await page.getByRole('button', { name: /Start the skills check/ }).tap();
   await expect(page).toHaveURL(/\/assessment\/games/);
   await expect(page.locator('button[data-correct]').first()).toBeVisible();
   const voiceClips = () => page.evaluate(() => (window as unknown as { __clips: string[] }).__clips.filter(s => /\/voice\//.test(s)).length);

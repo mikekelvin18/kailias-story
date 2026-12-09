@@ -199,3 +199,47 @@ export function friendDifficulty(tier: DifficultyTier, level: number): number {
   const base = tier === 'tiny' ? 1 : tier === 'small' ? 2 : 3;
   return Math.min(8, base + Math.floor((Math.max(1, level) - 1) / 2));
 }
+
+// ── Noel's Roll: how fast the hill rolls, how many bumps, how long a bounce ──
+// Tapping to bounce over logs and catch fireflies is a timing skill
+// (anticipating a moving thing: hand–eye timing). Little ones get a slow
+// hill, long floaty bounces, big gaps and a glowing "now!" ring; the hill
+// gets quicker, busier and sneakier level by level, and never stops
+// growing in the Star levels. Every level must leave a real window for the
+// tap (tests/logic/noel-roll-game.spec.ts): wide for preschoolers.
+export interface NoelRollPlan {
+  /** hill speed, field units a second (the field is 400 units wide) */
+  speed: number;
+  /** things on the hill this level */
+  items: number;
+  /** seconds between things */
+  gap: number;
+  /** seconds a bounce lasts */
+  hop: number;
+  /** share of things that are fireflies to catch (the rest are logs and rocks to bounce over) */
+  bugs: number;
+  /** fireflies sometimes fly high: tap right on time to reach them */
+  highBugs: boolean;
+  /** two logs close together: bounce, land, bounce again */
+  doubles: boolean;
+  /** a glowing ring shows when to tap */
+  cue: boolean;
+}
+export function noelRollPlan(level: number, tier: DifficultyTier): NoelRollPlan {
+  const L = Math.max(1, level);
+  // 85 → 240 units a second, halfway by level 15, then creeping on forever
+  const grow = 1 - Math.pow(0.5, (L - 1) / 15);
+  let speed = 85 + (240 - 85) * grow;
+  speed *= tier === 'tiny' ? 0.65 : tier === 'small' ? 0.82 : 1;
+  // long enough to float clear of a log with time to spare: never a precision test
+  const hop = Math.min(1.5, Math.max(0.65, 130 / speed));
+  const gap = Math.max(hop + 0.7, 2.3 - 0.05 * L) + (tier === 'tiny' ? 0.8 : tier === 'small' ? 0.3 : 0);
+  return {
+    speed, hop, gap,
+    items: Math.min(22, 8 + Math.floor(L / 2)),
+    bugs: L <= 2 ? 0.25 : 0.4,
+    highBugs: L >= 8 && tier !== 'tiny',
+    doubles: L >= 12 && tier === 'big',
+    cue: L <= 4 || tier === 'tiny',
+  };
+}

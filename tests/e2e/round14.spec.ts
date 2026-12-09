@@ -214,9 +214,9 @@ test('Map: the starlight in the header reads the real total straight away, every
 });
 
 // ── 5. Firefly Forest land box ──
-// Muse saw the game list change between openings. It must be the same three
+// Muse saw the game list change between openings. It must be the same
 // games every time, however the map was reached.
-test('Map: Firefly Forest lists the same three games every time it opens', async ({ page }) => {
+test('Map: Firefly Forest lists the same games every time it opens', async ({ page }) => {
   await page.setViewportSize(MUSE);
   await seedFamily(page, { motion: true });
   const list = async () => {
@@ -237,7 +237,8 @@ test('Map: Firefly Forest lists the same three games every time it opens', async
   };
   await page.goto('/play');
   const first = await list();
-  expect(first).toEqual(['Maze Runner', 'Firefly Catch', 'Firefly Trails']);
+  // Noel's Roll (2026-12-08) is an extra: it comes last and never counts for the land's stars
+  expect(first).toEqual(['Maze Runner', 'Firefly Catch', 'Firefly Trails', "Noel's Roll"]);
   expect(await list()).toEqual(first);
   // back from Kailia's Trail (another land's game) and from a Forest game
   await page.goto('/play/trail-walk');

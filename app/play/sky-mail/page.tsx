@@ -658,13 +658,13 @@ export default function SkyMailPage() {
                 <div data-mailbags className="space-y-3" style={{ scrollMarginTop: 16 }}>
                   {availableDecks.map((d, i) => (
                     <button key={d} onClick={() => startDeck(d)} className="gf-choice w-full flex items-center gap-3 text-left"
-                      style={{ background: '#FFFFFF', padding: 16, animationDelay: `${0.15 + i * 0.05}s` }}>
+                      style={{ background: '#FFF7E6', padding: 16, animationDelay: `${0.15 + i * 0.05}s` }}>
                       <span className="w-12 h-12 flex items-center justify-center shrink-0"><DeckIcon deck={d} /></span>
                       <span className="flex-1">
-                        <span className="flex items-center gap-1 font-extrabold text-indigo-900">{DECKS[d].title} {doneDecks.includes(d) && <StarIcon size={18} />}</span>
+                        <span className="flex items-center gap-1 font-extrabold text-[#1F2340]">{DECKS[d].title} {doneDecks.includes(d) && <StarIcon size={18} />}</span>
                         <span className="block text-xs text-gray-600">{DECKS[d].desc}</span>
                       </span>
-                      <span className="px-4 py-2 rounded-full font-extrabold text-white text-sm whitespace-nowrap" style={{ background: '#4F46E5', border: '2px solid #3b2416' }}>
+                      <span className="ks-display px-4 py-2 font-bold text-[#1F2340] text-base whitespace-nowrap" style={{ background: '#F4AE3F', border: '2px solid #1F2340', borderRadius: '16px 5px 16px 5px', boxShadow: '0 3px 0 #1F2340' }}>
                         {doneDecks.includes(d) ? 'Again!' : 'Sort!'}
                       </span>
                     </button>

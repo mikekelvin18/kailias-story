@@ -25,7 +25,7 @@ interface SensoryPattern {
 const PATTERNS: SensoryPattern[] = [
   { key: 'lowRegistration', label: 'Noticing Things',    emoji: '😌', color: '#6B7280', light: '#F9FAFB', tagline: 'How easily does your child notice what\'s happening around them?' },
   { key: 'seeking',         label: 'Craving Input',      emoji: '🎢', color: '#3B82F6', light: '#EFF6FF', tagline: 'Does your child actively look for more sensory experiences?' },
-  { key: 'sensitive',       label: 'Noticing Too Much',  emoji: '🌊', color: '#7C3AED', light: '#F5F3FF', tagline: 'Does your child notice or get bothered by sensory things others miss?' },
+  { key: 'sensitive',       label: 'Noticing Too Much',  emoji: '🌊', color: '#A63D62', light: '#F7E1E8', tagline: 'Does your child notice or get bothered by sensory things others miss?' },
   { key: 'avoiding',        label: 'Avoiding Input',     emoji: '🛡️', color: '#D97706', light: '#FFFBEB', tagline: 'Does your child actively move away from sensory experiences?' },
 ];
 
@@ -139,20 +139,21 @@ export default function SensoryPage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-10" style={{ background: '#FFF9F0' }}>
+    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-10" style={{ background: 'var(--ks-paper)' }}>
       <div className="max-w-2xl w-full">
         <StepGuide step={3} className="mb-6" />
 
         {/* Header */}
         <div className="text-center mb-6">
           <div className="float inline-block mb-2">
-            <span style={{ fontSize: 56 }}>🧠</span>
+            <span style={{ fontSize: 56 }} aria-hidden="true">🧠</span>
           </div>
-          <p className="inline-block text-xs font-extrabold text-violet-700 rounded-full px-3 py-1 mb-2" style={{ background: '#EDE9FE' }}>
+          <br />
+          <p className="inline-block text-sm font-bold text-[#1F2340] px-3 py-1 mb-3" style={{ background: '#FDEBC8', border: '1.5px dashed #1F2340', borderRadius: '14px 4px 14px 4px' }}>
             👪 For a grown-up · last part · about 3 minutes
           </p>
-          <h1 className="text-3xl font-extrabold text-gray-800">How {state.childName || 'your child'} senses the world</h1>
-          <p className="text-gray-600 text-base mt-2 max-w-md mx-auto">
+          <h1 className="ks-display text-3xl font-bold text-[#1F2340]">How {state.childName || 'your child'} senses the world</h1>
+          <p className="text-[#1F2340] text-base mt-2 max-w-md mx-auto">
             How a child handles sounds, touch, movement and busy places shapes how they play,
             learn and stay calm, so this part matters a lot. Answer from what you usually see.
           </p>
@@ -162,53 +163,52 @@ export default function SensoryPage() {
         <div className="flex gap-2 mb-6">
           {PATTERNS.map((p, i) => (
             <div key={p.key} className="flex-1 h-3 rounded-full transition-all"
-              style={{ background: i <= step ? pattern.color : '#E5E7EB' }} />
+              style={{ background: i <= step ? '#F4AE3F' : '#EBDFC8' }} />
           ))}
         </div>
 
         {/* Pattern card */}
-        <div className="rounded-3xl p-7 shadow-xl mb-6"
-          style={{ background: 'white', border: `3px solid ${pattern.color}` }}>
+        <div className="ks-panel p-6 sm:p-7 mb-6" style={{ borderLeft: `10px solid ${pattern.color}` }}>
 
           <div className="flex items-center gap-3 mb-1">
             <span style={{ fontSize: 40 }}>{pattern.emoji}</span>
             <div>
-              <h2 className="text-2xl font-extrabold" style={{ color: pattern.color }}>
+              <h2 className="ks-display text-2xl font-bold text-[#1F2340]">
                 {pattern.label}
               </h2>
-              <p className="text-gray-500 text-sm">{pattern.tagline}</p>
+              <p className="text-[#4A4E69] text-sm">{pattern.tagline}</p>
             </div>
           </div>
 
-          <div className="mt-5 rounded-2xl p-3 mb-5 text-xs font-semibold text-gray-500"
-            style={{ background: pattern.light }}>
+          <div className="mt-5 p-3 mb-5 text-sm font-semibold text-[#1F2340]"
+            style={{ background: '#FDEBC8', borderRadius: '14px 4px 14px 4px' }}>
             For each statement, choose how often this describes your child:
           </div>
 
           <div className="space-y-5">
             {qs.map((q, qi) => (
-              <div key={qi} className="rounded-2xl p-4"
-                style={{ background: pAnswers[qi] ? pattern.light : '#F9FAFB', border: `2px solid ${pAnswers[qi] ? pattern.color : '#E5E7EB'}` }}>
-                <p className="text-gray-700 font-semibold text-base mb-3">
+              <div key={qi} className="p-4"
+                style={{ background: '#FFFDF7', border: `2px solid ${pAnswers[qi] ? '#1F2340' : 'rgba(31,35,64,0.3)'}`, borderRadius: '16px 5px 16px 5px' }}>
+                <p className="text-[#1F2340] font-semibold text-base mb-3">
                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold mr-2"
-                    style={{ background: pattern.color }}>
+                    style={{ background: '#1F2340' }}>
                     {qi + 1}
                   </span>
                   {q}
                 </p>
                 <div className="flex gap-2">
                   {[
-                    { val: 'often' as SensoryAnswer,     label: '🔴 Often',     bg: '#FEE2E2', border: '#DC2626', text: '#991B1B' },
-                    { val: 'sometimes' as SensoryAnswer, label: '🟡 Sometimes', bg: '#FEF3C7', border: '#D97706', text: '#92400E' },
-                    { val: 'rarely' as SensoryAnswer,    label: '🟢 Rarely',    bg: '#D1FAE5', border: '#059669', text: '#065F46' },
+                    { val: 'often' as SensoryAnswer,     label: '🔴 Often',     bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'sometimes' as SensoryAnswer, label: '🟡 Sometimes', bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'rarely' as SensoryAnswer,    label: '🟢 Rarely',    bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
                   ].map(opt => (
                     <button key={opt.val}
                       onClick={() => setAnswer(qi, opt.val)}
-                      className="flex-1 py-2.5 px-1 rounded-xl font-bold text-sm transition-all hover:scale-105"
+                      className="flex-1 min-h-[48px] py-2.5 px-1 font-bold text-[15px] transition-transform active:translate-y-0.5"
                       style={{
-                        background: pAnswers[qi] === opt.val ? opt.bg : '#F9FAFB',
-                        border: `2px solid ${pAnswers[qi] === opt.val ? opt.border : '#E5E7EB'}`,
-                        color: pAnswers[qi] === opt.val ? opt.text : '#6B7280',
+                        background: pAnswers[qi] === opt.val ? opt.bg : '#FFF7E6', borderRadius: '14px 4px 14px 4px',
+                        border: `2px solid ${pAnswers[qi] === opt.val ? opt.border : 'rgba(31,35,64,0.3)'}`,
+                        color: pAnswers[qi] === opt.val ? opt.text : '#1F2340',
                       }}>
                       {opt.label}
                     </button>
@@ -220,7 +220,7 @@ export default function SensoryPage() {
         </div>
 
         {/* Disclaimer */}
-        <p className="text-center text-gray-400 text-xs mb-5">
+        <p className="text-center text-[#4A4E69] text-xs mb-5">
           Based on sensory processing theory and developmental science research.
           This is a profile tool, not a clinical diagnosis.
         </p>
@@ -228,14 +228,14 @@ export default function SensoryPage() {
         {/* Next button */}
         <div className="text-center">
           <button onClick={handleNext} disabled={!allDone}
-            className="px-10 py-4 rounded-full font-extrabold text-xl text-white shadow-lg transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ background: allDone ? `linear-gradient(135deg, ${pattern.color}, #EC4899)` : '#D1D5DB' }}>
+            className="ks-stamp px-10 disabled:opacity-40 disabled:cursor-not-allowed"
+            style={allDone ? undefined : { background: '#EBDFC8', boxShadow: 'none' }}>
             {isLast ? 'See My Sensory Profile! 🎉' : 'Next part →'}
           </button>
-          {!allDone && <p className="text-gray-400 text-sm mt-3">Answer all 3 questions to continue</p>}
+          {!allDone && <p className="text-[#4A4E69] text-sm mt-3">Answer all 3 questions to continue</p>}
         </div>
 
-        <p className="text-center text-gray-500 text-sm font-semibold mt-4">
+        <p className="text-center text-[#4A4E69] text-sm font-semibold mt-4">
           Part {step + 1} of {PATTERNS.length} • {pattern.label}
         </p>
       </div>
