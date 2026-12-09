@@ -24,8 +24,8 @@ export const ROLL_POSES: RollFrame[] = ['ready', 'squat', 'tuck', 'ball', 'sit',
 /** each picture's size in sheet pixels; the ball is SHEET_BALL px across on the sheet */
 export const SHEET_BALL = 300;
 export const POSE_PX: Record<Exclude<RollFrame, 'ball'>, [number, number]> = {
-  ready: [332, 449], squat: [345, 373], tuck: [298, 357],
-  sit: [289, 385], getup: [362, 401], tada: [343, 419],
+  ready: [332, 440], squat: [345, 366], tuck: [298, 350],
+  sit: [286, 377], getup: [362, 395], tada: [343, 410],
 };
 /** the ball pictures are squares centred on the ball, which fills this share (noel-roll-art.py) */
 export const BALL_FILL = 0.8;

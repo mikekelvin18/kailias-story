@@ -45,6 +45,35 @@ def ball_square(im: Image.Image) -> Image.Image:
     return out, d
 
 
+def drop_ground_shadow(im: Image.Image) -> Image.Image:
+    """Take off the pale oval the sheet paints under his feet (Kelvin
+    2026-12-09: "white round thing under him"). Pale pixels in the bottom band
+    that touch the outside are removed; his white fur sits inside the dark
+    outline, so the outside never reaches it. Then trim the empty rows."""
+    arr = np.array(im)
+    h = arr.shape[0]
+    rgb = arr[:, :, :3].astype(int)
+    pale = (arr[:, :, 3] > 0) & (rgb.min(axis=2) > 120)
+    band = np.zeros_like(pale)
+    band[int(h * 0.8):] = True
+    reach = (arr[:, :, 3] == 0) & band
+    can = (pale | (arr[:, :, 3] == 0)) & band
+    while True:
+        grow = reach.copy()
+        grow[1:] |= reach[:-1]; grow[:-1] |= reach[1:]
+        grow[:, 1:] |= reach[:, :-1]; grow[:, :-1] |= reach[:, 1:]
+        grow &= can
+        if (grow == reach).all():
+            break
+        reach = grow
+    arr[reach & pale, 3] = 0
+    # soft see-through rim left around the removed oval
+    rim = (arr[:, :, 3] < 200) & (rgb.min(axis=2) > 120) & band
+    arr[rim, 3] = 0
+    out = Image.fromarray(arr)
+    return out.crop(out.getbbox())
+
+
 def main(sheet: str):
     im = Image.open(sheet).convert('RGB')
     w, h = im.size
@@ -64,6 +93,7 @@ def main(sheet: str):
                     pic, d = ball_square(pic)
                     print(f'{name}: ball {d}px wide in a {pic.width}px square')
                 else:
+                    pic = drop_ground_shadow(pic)
                     print(f'{name}: {pic.width}x{pic.height}')
                 pic.save(raw / f'{name}.png')
                 subprocess.run([sys.executable, str(ROOT / 'scripts/paint-art.py'), str(raw / f'{name}.png'), str(painted / f'{name}.png')], check=True)
