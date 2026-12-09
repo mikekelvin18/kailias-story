@@ -75,3 +75,29 @@ test("Noel's roll plays by itself to the end and stands on his spot", async ({ p
   await page.getByRole('button', { name: 'Roll again' }).tap().catch(() => page.getByRole('button', { name: 'Roll again' }).click());
   await expect(page.locator('[data-noel-roll]')).toHaveAttribute('data-noel-roll', 'ball');
 });
+
+// His scarf flies BEHIND the ball and touches it, rolling in from either side
+// (the ads thread caught it floating ahead of him, apart, in the right-to-left clip).
+for (const from of ['left', 'right'] as const) {
+  test(`Noel's roll: the flying scarf trails behind him and stays attached (from the ${from})`, async ({ page }) => {
+    for (const t of [0.4, 0.8, 1.1]) {
+      await page.goto(`/lab/noel-roll?from=${from}&t=${t}`);
+      await page.waitForSelector('[data-noel-roll="ball"]');
+      const box = await page.evaluate(() => {
+        const vis = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find(e => getComputedStyle(e).opacity !== '0');
+        const ball = vis('[data-roll-pose="ball"]')!.getBoundingClientRect();
+        const tail = vis('[data-roll-tail]')?.getBoundingClientRect();
+        return { ball: ball.toJSON() as DOMRect, tail: tail?.toJSON() as DOMRect | undefined };
+      });
+      expect(box.tail, `scarf showing at t=${t}`).toBeTruthy();
+      const ballMid = box.ball.left + box.ball.width / 2;
+      const tailMid = box.tail!.left + box.tail!.width / 2;
+      // rolling right (from the left) the scarf is on his left, and the other way round
+      if (from === 'left') expect(tailMid, `t=${t}`).toBeLessThan(ballMid);
+      else expect(tailMid, `t=${t}`).toBeGreaterThan(ballMid);
+      // its root reaches into the ball's square
+      const overlap = Math.min(box.tail!.right, box.ball.right) - Math.max(box.tail!.left, box.ball.left);
+      expect(overlap, `scarf touches him at t=${t}`).toBeGreaterThan(0);
+    }
+  });
+}

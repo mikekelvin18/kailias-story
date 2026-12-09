@@ -105,13 +105,20 @@ export function NoelRollView({ size, from = 'left', pose, hidden = false, classN
               // the scarf's root sits inside the ball, a little above its middle
               left: dir === 1 ? -r * 0.3 - tw : r * 0.3,
               bottom: r * 1.2 - th / 2,
-              backgroundImage: `url(${characterArt('noel', 'roll/tail')})`,
-              backgroundSize: '500% 100%', backgroundPosition: `${i * 25}% 0`,
-              // as he slows the scarf settles back toward him (never see-through)
-              transform: `${mirror}scale(${0.35 + 0.65 * show}, ${0.7 + 0.3 * show})`,
+              // as he slows the scarf settles back toward him (never see-through);
+              // it shrinks toward its root, which is on the ball's side
+              transform: `scale(${0.35 + 0.65 * show}, ${0.7 + 0.3 * show})`,
               transformOrigin: dir === 1 ? '100% 50%' : '0% 50%',
               opacity: show > 0.05 ? 1 : 0,
-            }} />
+            }}>
+              {/* the picture itself is flipped in place when he rolls in from the right */}
+              <div style={{
+                position: 'absolute', inset: 0,
+                backgroundImage: `url(${characterArt('noel', 'roll/tail')})`,
+                backgroundSize: '500% 100%', backgroundPosition: `${i * 25}% 0`,
+                transform: mirror || undefined,
+              }} />
+            </div>
           );
         })}
         {ROLL_POSES.map((f: RollFrame) => {
