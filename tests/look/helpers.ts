@@ -198,6 +198,8 @@ export async function lookOver(page: Page, where: string, opts: { atEnd?: boolea
       if (barOk(over)) continue;
       // Vercel's own comment toolbar on preview sites isn't part of the app
       if (over.closest('vercel-live-feedback, #vercel-live-feedback, [data-vercel-toolbar]')) continue;
+      // Netlify's "Powered by Netlify" badge on the free-plan stand-in site isn't part of the app either
+      if (over.closest('iframe.nl-badge-frame, .nl-badge-frame')) continue;
       // a table's first column that stays put while the table slides sideways
       // is meant to pass over the other cells
       let pinned = false;
