@@ -19,6 +19,7 @@ import { logQuestMetric } from '@/lib/metrics';
 import { roundEase } from '@/lib/ageBands';
 import { useGameFit, openingLevel } from '@/hooks/useGameFit';
 import { reefPlan } from '@/lib/gameCurves';
+import { startSpot, swimStep } from '@/lib/reefSwim';
 import { awardStarlight, levelStarlight, recordGameLevel, levelAfter, nextLabel } from '@/lib/rewards';
 
 // ─── Reef Explorer (Coral Reef) ───────────────────────────────────────────────
@@ -181,14 +182,9 @@ export default function ReefExplorerPage() {
     for (let i = 0; i < n; i++) {
       const isT = i === targetAt;
       const made = isT ? { look: t, diff: null } : lookAlike(t, plan.band);
-      const row = i % 4;
       list.push({
         id: nextId.current++, look: made.look, target: isT, diff: made.diff,
-        // friends in one lane start spread out along it, never on top of
-        // each other (Kelvin 2026-11-26: two green fish began stacked)
-        x: 10 + ((80 * (Math.floor(i / 4) + 0.5)) / Math.ceil((n - row) / 4) + row * 19) % 80 + (Math.random() - 0.5) * 6,
-        y: 16 + row * 14 + Math.random() * 5,
-        vx: (Math.random() < 0.5 ? -1 : 1) * plan.speed * (0.7 + Math.random() * 0.6),
+        ...startSpot(i, n, plan.speed),
         bob: Math.random() * 4,
       });
     }
@@ -223,30 +219,10 @@ export default function ReefExplorerPage() {
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      // how wide a fish is, in % of the reef
-      const w = areaRef.current?.clientWidth || 360;
-      const gap = (sizeRef.current / w) * 100 * 0.85;
       if (now < holdUntilRef.current) { raf = requestAnimationFrame(tick); return; }
-      setFish(prev => {
-        const next = prev.map(f => {
-          if (f.id === foundIdRef.current || f.id === hintIdRef.current) return f;
-          let { x, vx } = f;
-          x += vx * dt;
-          if (x > 90) { x = 90; vx = -Math.abs(vx); }
-          if (x < 10) { x = 10; vx = Math.abs(vx); }
-          return { ...f, x, vx };
-        });
-        // friends in the same lane bump gently and swim apart, so one fish
-        // never hides behind another for long (the one you need stays findable)
-        for (let i = 0; i < next.length; i++) for (let j = i + 1; j < next.length; j++) {
-          const a = next[i], b = next[j];
-          if (Math.abs(a.y - b.y) > 8 || Math.abs(a.x - b.x) > gap) continue;
-          const [l, r] = a.x <= b.x ? [i, j] : [j, i];
-          if (next[l].id !== foundIdRef.current) next[l] = { ...next[l], vx: -Math.abs(next[l].vx) };
-          if (next[r].id !== foundIdRef.current) next[r] = { ...next[r], vx: Math.abs(next[r].vx) };
-        }
-        return next;
-      });
+      const area = areaRef.current;
+      setFish(prev => swimStep(prev, dt, area?.clientWidth || 360, area?.clientHeight || 480, sizeRef.current,
+        id => id === foundIdRef.current || id === hintIdRef.current, id => id === foundIdRef.current));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
