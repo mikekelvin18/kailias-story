@@ -26,7 +26,7 @@ const getFineMotorStage = fineMotorStage;
 const DOMAIN_INFO = [
   { key: 'reading',       label: 'Early Books & Sounds',   land: 'Signposts',      emoji: '📖', color: '#2563EB', max: 10 },
   { key: 'writing',       label: 'Hand Skills',            land: 'Firefly Forest', emoji: '✍️', color: '#059669', max: 10 },
-  { key: 'communication', label: 'Talking & Listening',    land: 'Story Keepers',  emoji: '🗣️', color: '#7C3AED', max: 10 },
+  { key: 'communication', label: 'Talking & Listening',    land: 'Story Keepers',  emoji: '🗣️', color: '#A63D62', max: 10 },
   { key: 'math',          label: 'Counting & Sorting',     land: "Dragon's Cave",  emoji: '🔢', color: '#D97706', max: 10 },
   { key: 'processing',    label: 'Thinking & Remembering', land: "Owl's Tower",    emoji: '🦉', color: '#0E7490', max: 10 },
 ];

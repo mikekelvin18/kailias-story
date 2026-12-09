@@ -83,7 +83,7 @@ const TODDLER_DOMAINS: Domain[] = [
 // DRDP, Head Start school readiness framework
 const PRESCHOOL_DOMAINS: Domain[] = [
   {
-    key: 'communication', label: 'Communication & Talking', emoji: '🗣️', color: '#7C3AED', light: '#F3E8FF',
+    key: 'communication', label: 'Communication & Talking', emoji: '🗣️', color: '#A63D62', light: '#F7E1E8',
     basis: 'CDC Milestones (2–4 yrs) • Head Start readiness framework • developmental science research',
   },
   {
@@ -109,7 +109,7 @@ const PRESCHOOL_DOMAINS: Domain[] = [
 // grade-level literacy/numeracy benchmarks, DRDP school-age domains
 const SCHOOLAGE_DOMAINS: Domain[] = [
   {
-    key: 'communication', label: 'Communication & Language', emoji: '🗣️', color: '#7C3AED', light: '#F3E8FF',
+    key: 'communication', label: 'Communication & Language', emoji: '🗣️', color: '#A63D62', light: '#F7E1E8',
     basis: 'CDC school-age milestones • expressive/receptive language research',
   },
   {
@@ -216,18 +216,18 @@ export default function ChecklistPage() {
   const isParentReport = group === 'schoolAge';
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-10" style={{ background: '#FFF9F0' }}>
+    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-10" style={{ background: 'var(--ks-paper)' }}>
       <div className="max-w-2xl w-full">
         <StepGuide step={3} className="mb-6" />
 
         {/* Header */}
         <div className="text-center mb-6">
-          <span style={{ fontSize: 52 }}>{domain.emoji}</span>
-          <h1 className="text-3xl font-extrabold mt-2" style={{ color: domain.color }}>
+          <span style={{ fontSize: 40 }} aria-hidden="true">{domain.emoji}</span>
+          <h1 className="ks-display text-3xl font-bold mt-1 text-[#1F2340]">
             {domain.label}
           </h1>
-          <p className="text-gray-400 text-sm mt-1">{GROUP_LABELS[group]}</p>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-[#4A4E69] text-sm mt-1">{GROUP_LABELS[group]} · for a grown-up to answer</p>
+          <p className="text-[#1F2340] text-[15px] mt-1">
             {isParentReport ? 'Choose what best describes your child most of the time.' : 'Answer for what your child does now, on most days.'}
           </p>
         </div>
@@ -236,7 +236,7 @@ export default function ChecklistPage() {
         <div className="flex gap-2 mb-6 justify-center">
           {domains.map((d, i) => (
             <div key={d.key} className="h-3 flex-1 rounded-full transition-all"
-              style={{ background: i <= step ? domain.color : '#E5E7EB' }} />
+              style={{ background: i <= step ? '#F4AE3F' : '#EBDFC8' }} />
           ))}
         </div>
 
@@ -245,35 +245,35 @@ export default function ChecklistPage() {
           {asked.map((m, qi) => (
             <div key={m.id} id={`q-${m.id}`}>
               {m.id === firstNew && (
-                <p className="text-center text-sm font-semibold mb-3 rounded-xl py-2 px-3" style={{ background: domain.light, color: domain.color }}>
+                <p className="text-center text-sm font-semibold mb-3 rounded-xl py-2 px-3" style={{ background: '#FDEBC8', color: '#1F2340', border: '1.5px dashed #1F2340' }}>
                   Just a few more for this part. They help make the age range more exact.
                 </p>
               )}
               <div
-                className="rounded-2xl p-5 shadow-sm"
-                style={{ background: 'white', border: `2px solid ${answers[m.id] ? domain.color : '#E5E7EB'}` }}
+                className="p-5"
+                style={{ background: '#FFF7E6', border: `2px solid ${answers[m.id] ? '#1F2340' : 'rgba(31,35,64,0.3)'}`, borderRadius: '22px 6px 22px 6px', boxShadow: answers[m.id] ? '0 4px 0 #1F2340' : 'none' }}
               >
-                <p className="text-gray-700 font-semibold text-base mb-4">
+                <p className="text-[#1F2340] font-semibold text-base mb-4">
                   <span className="inline-flex items-center justify-center w-7 h-7 rounded-full text-white text-sm font-bold mr-2"
-                    style={{ background: domain.color }}>
+                    style={{ background: '#1F2340' }}>
                     {qi + 1}
                   </span>
                   {m.q}
                 </p>
                 <div className="flex gap-3">
                   {([
-                    { val: 'yes',       label: '✅ Yes',       bg: '#D1FAE5', border: '#059669', text: '#065F46' },
-                    { val: 'sometimes', label: '🤔 Sometimes', bg: '#FEF3C7', border: '#D97706', text: '#92400E' },
-                    { val: 'notyet',    label: '🌱 Not yet',   bg: '#EDE9FE', border: '#7C3AED', text: '#5B21B6' },
+                    { val: 'yes',       label: '✅ Yes',       bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'sometimes', label: '🤔 Sometimes', bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
+                    { val: 'notyet',    label: '🌱 Not yet',   bg: '#F4AE3F', border: '#1F2340', text: '#1F2340' },
                   ] as const).map(opt => (
                     <button
                       key={opt.val}
                       onClick={() => setAnswers(a => ({ ...a, [m.id]: opt.val }))}
-                      className="flex-1 py-2.5 px-2 rounded-xl font-bold text-sm transition-all hover:scale-105"
+                      className="flex-1 min-h-[48px] py-2.5 px-2 font-bold text-[15px] transition-transform active:translate-y-0.5"
                       style={{
-                        background: answers[m.id] === opt.val ? opt.bg : '#F9FAFB',
-                        border: `2px solid ${answers[m.id] === opt.val ? opt.border : '#E5E7EB'}`,
-                        color: answers[m.id] === opt.val ? opt.text : '#6B7280',
+                        background: answers[m.id] === opt.val ? opt.bg : '#FFFDF7', borderRadius: '14px 4px 14px 4px',
+                        border: `2px solid ${answers[m.id] === opt.val ? opt.border : 'rgba(31,35,64,0.3)'}`,
+                        color: answers[m.id] === opt.val ? opt.text : '#1F2340',
                       }}
                     >
                       {opt.label}
@@ -286,7 +286,7 @@ export default function ChecklistPage() {
         </div>
 
         {/* Evidence note */}
-        <p className="text-center text-gray-400 text-xs mt-4">
+        <p className="text-center text-[#4A4E69] text-xs mt-4">
           📚 {BASIS_NOTE}
         </p>
 
@@ -295,15 +295,15 @@ export default function ChecklistPage() {
           <button
             onClick={handleNext}
             disabled={!allAnswered}
-            className="px-10 py-4 rounded-full font-extrabold text-xl text-white shadow-lg transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ background: allAnswered ? `linear-gradient(135deg, ${domain.color}, #EC4899)` : '#D1D5DB' }}
+            className="ks-stamp px-10 disabled:opacity-40 disabled:cursor-not-allowed"
+            style={allAnswered ? undefined : { background: '#EBDFC8', boxShadow: 'none' }}
           >
             {isLast ? (state.sensoryCompleted ? 'See Results! 🎉' : 'Next: senses →') : 'Next part →'}
           </button>
-          {!allAnswered && <p className="text-gray-400 text-sm mt-3">Answer all questions to continue</p>}
+          {!allAnswered && <p className="text-[#4A4E69] text-sm mt-3">Answer all questions to continue</p>}
         </div>
 
-        <p className="text-center text-gray-500 text-sm font-semibold mt-4">
+        <p className="text-center text-[#4A4E69] text-sm font-semibold mt-4">
           Part {step + 1} of {domains.length} • {domain.label}
         </p>
       </div>

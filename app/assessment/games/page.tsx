@@ -331,7 +331,7 @@ function TracingGame({
       const dots = test.dotPositions(W, H);
       dots.forEach((d, i) => {
         ctx.beginPath(); ctx.arc(d.x, d.y, 14, 0, Math.PI*2);
-        ctx.fillStyle = i===0?'#10B981':i===dots.length-1?'#EC4899':'#7C3AED'; ctx.fill();
+        ctx.fillStyle = i===0?'#10B981':i===dots.length-1?'#EC4899':'#A63D62'; ctx.fill();
         ctx.fillStyle='white'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.fillText(String(i+1), d.x, d.y); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
       });
@@ -487,8 +487,7 @@ function TracingGame({
             ))}
           </div>
           <button onClick={()=>setConfirmed(true)}
-            className="px-10 py-4 rounded-full font-extrabold text-xl text-white shadow-lg hover:scale-105 transition-all"
-            style={{ background:'linear-gradient(135deg, #059669, #7C3AED)' }}>
+            className="ks-stamp px-10">
             Start the 5 Tests! ✏️
           </button>
         </div>
@@ -529,7 +528,7 @@ function TracingGame({
             {[
               { key:'accuracy' as const,   value:finalResult.accuracy,   color:'#10B981' },
               { key:'smoothness' as const, value:finalResult.smoothness, color:'#3B82F6' },
-              { key:'precision' as const,  value:finalResult.precision,  color:'#7C3AED' },
+              { key:'precision' as const,  value:finalResult.precision,  color:'#A63D62' },
             ].map(s=>(
               <div key={s.key}>
                 <div className="flex justify-between text-xs mb-0.5">
@@ -583,8 +582,7 @@ function TracingGame({
 
           {graspKey && (
             <button onClick={()=>onComplete(finalResult, inputMethod!, graspKey==='skip'?null:graspKey)}
-              className="w-full py-4 rounded-full font-extrabold text-xl text-white shadow-lg hover:scale-105 transition-all"
-              style={{ background:`linear-gradient(135deg, ${si.color}, #EC4899)` }}>
+              className="ks-stamp w-full">
               Next Game! 🚀
             </button>
           )}
@@ -658,8 +656,7 @@ function TracingGame({
               </button>
               {testResult!==null && (
                 <button onClick={handleNextTest}
-                  className="px-8 py-3 rounded-full font-extrabold text-white hover:scale-105 transition-all"
-                  style={{ background:'linear-gradient(135deg, #059669, #7C3AED)' }}>
+                  className="ks-stamp px-8" style={{ fontSize: 19, minHeight: 52 }}>
                   {testIndex===FM_TESTS.length-1
                     ? 'See Final Score! 🎉'
                     : `Next: ${FM_TESTS[testIndex+1].name} ${FM_TESTS[testIndex+1].emoji} →`}
@@ -979,17 +976,16 @@ export default function GamesPage() {
       if (r.evidence.length >= r.asked.length && r.asked.length) { setSubmitted(true); setEncourage('Welcome back! Tap below to keep going. ⭐'); }
     };
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10" style={{ background: '#FFF9F0' }}>
-        <div data-challenge-resume className="max-w-md w-full rounded-3xl p-8 shadow-xl text-center bg-white">
+      <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10" style={{ background: 'var(--ks-paper)' }}>
+        <div data-challenge-resume className="ks-panel max-w-md w-full p-8 text-center">
           <p className="text-5xl mb-2" aria-hidden="true">🐼</p>
-          <h1 className="text-2xl font-extrabold text-gray-800 mb-2">Welcome back!</h1>
+          <h1 className="text-2xl font-extrabold text-[#1F2340] mb-2">Welcome back!</h1>
           <p className="text-gray-600 mb-6">
             Noel saved your spot in the challenge round: the {areaNames[challengeResume.step] ?? 'next'} questions
             {challengeResume.evidence.length ? `, ${challengeResume.evidence.length} answered so far` : ''}.
           </p>
           <button onClick={carryOn}
-            className="w-full px-8 py-4 rounded-full font-extrabold text-xl text-white shadow-lg mb-3"
-            style={{ background: 'linear-gradient(135deg, #059669, #7C3AED)' }}>
+            className="ks-stamp w-full mb-4">
             Carry on →
           </button>
           <button onClick={() => { setChallengeResume(null); startChallenge(0); }} className="text-sm font-bold text-gray-500 underline">
@@ -1004,10 +1000,10 @@ export default function GamesPage() {
     const names = ['the reading game', 'the tracing game', 'the talking game', 'the counting game'];
     const midRun = state.placementRun && state.placementRun.step === resumeAt && state.placementRun.evidence.length > 0 ? state.placementRun : null;
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10" style={{ background: '#FFF9F0' }}>
-        <div className="max-w-md w-full rounded-3xl p-8 shadow-xl text-center bg-white">
+      <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10" style={{ background: 'var(--ks-paper)' }}>
+        <div className="ks-panel max-w-md w-full p-8 text-center">
           <p className="text-5xl mb-2" aria-hidden="true">🐼</p>
-          <h1 className="text-2xl font-extrabold text-gray-800 mb-2">Welcome back!</h1>
+          <h1 className="text-2xl font-extrabold text-[#1F2340] mb-2">Welcome back!</h1>
           <p data-placement-resume className="text-gray-600 mb-6">
             Noel saved your spot. {resumeAt >= 4
               ? 'All four games are done, just the grown-up questions are left.'
@@ -1026,8 +1022,7 @@ export default function GamesPage() {
               }
               startGame(at);
             }}
-            className="w-full px-8 py-4 rounded-full font-extrabold text-xl text-white shadow-lg mb-3"
-            style={{ background: 'linear-gradient(135deg, #059669, #7C3AED)' }}>
+            className="ks-stamp w-full mb-4">
             Keep going →
           </button>
           <button onClick={() => { setResumeAt(null); setPlacementRun(null); }} className="text-sm font-bold text-gray-500 underline">
@@ -1040,7 +1035,7 @@ export default function GamesPage() {
 
   if (isTracingStep) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-start px-0 py-10" style={{ background: '#FFF9F0' }}>
+      <main className="min-h-screen flex flex-col items-center justify-start px-0 py-10" style={{ background: 'var(--ks-paper)' }}>
         <div className="max-w-2xl w-full px-4">
           <StepGuide step={3} className="mb-6" />
           <div className="flex gap-2 mb-6">
@@ -1061,7 +1056,7 @@ export default function GamesPage() {
   const canSubmit = question.type === 'choice' ? !!selectedAnswer : inputValue.trim().length > 0;
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-10" style={{ background: '#FFF9F0' }}>
+    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-10" style={{ background: 'var(--ks-paper)' }}>
       <div className="max-w-2xl w-full">
         {challenge ? (
           <p className="text-center text-sm font-extrabold mb-4" style={{ color: game.color }}>
@@ -1069,12 +1064,19 @@ export default function GamesPage() {
           </p>
         ) : <StepGuide step={3} className="mb-6" />}
 
-        <div className="rounded-3xl p-5 mb-5 text-center shadow-lg"
-          style={{ background: game.light, border: `3px solid ${game.color}` }}>
-          <span style={{ fontSize: 44 }}>{game.emoji}</span>
-          <h1 className="text-2xl font-extrabold mt-1" style={{ color: game.color }}>{game.label}</h1>
-          <p className="text-gray-600 mt-1 text-sm">{game.scenario}</p>
+        <div className="ks-panel p-5 mb-4 text-center" style={{ borderLeft: `10px solid ${game.color}` }}>
+          <span data-game-emoji style={{ fontSize: 44 }} aria-hidden="true">{game.emoji}</span>
+          <h1 className="ks-display text-2xl font-bold" style={{ color: game.color }}>{game.label}</h1>
+          <p className="text-[#4A4E69] mt-1 text-[15px]">{game.scenario}</p>
         </div>
+
+        {/* Kelvin 2026-12-09: tell the grown-up this part is the child's, done together */}
+        {!challenge && (
+          <p data-help-child className="text-[15px] leading-snug text-[#1F2340] mb-4 px-4 py-2.5"
+            style={{ background: '#FDEBC8', border: '1.5px dashed #1F2340', borderRadius: '14px 4px 14px 4px' }}>
+            <strong>Grown-up:</strong>{' '}Noel reads the questions. Let your child tap, no hints. Some are hard on purpose.
+          </p>
+        )}
 
         <div className="flex gap-2 mb-3">
           {stepLabels.map((l, i) => (challenge && i === 1) ? null : (
@@ -1093,13 +1095,13 @@ export default function GamesPage() {
           ))}
         </div>
 
-        <div className="rounded-3xl p-8 shadow-xl mb-5 bounce-in" key={`${gameStep}-${questionIdx}`} style={{ background: 'white' }}>
+        <div className="ks-panel p-6 sm:p-8 mb-5 bounce-in" key={`${gameStep}-${questionIdx}`}>
           <div className="flex items-start gap-3 mb-5">
             <span className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-base"
               style={{ background: game.color }}>
               {!challenge && bonusIdx > 0 ? '★' : questionIdx + 1}
             </span>
-            <p className="flex-1 text-gray-800 font-semibold text-lg leading-relaxed">{question.text}</p>
+            <p className="flex-1 text-[#1F2340] font-bold text-lg leading-relaxed">{question.text}</p>
             {spoken && (
               <button type="button" aria-label="Hear it again" data-hear-question onClick={() => { hushOwn(VOICE_OWNER); readQuestion(); }}
                 className="flex-shrink-0 w-12 h-12 -mt-1 inline-flex items-center justify-center"
@@ -1116,19 +1118,19 @@ export default function GamesPage() {
             <div className="space-y-3">
               {question.options.map((opt, i) => {
                 const sel = selectedAnswer === opt.label;
-                let bg = '#F9FAFB', border = '#E5E7EB', textCol = '#374151';
-                if (sel && !submitted)  { bg = game.light; border = game.color; textCol = game.color; }
+                let bg = '#FFFDF7', border = 'rgba(31,35,64,0.35)', textCol = '#1F2340';
+                if (sel && !submitted)  { bg = '#F4AE3F'; border = '#1F2340'; textCol = '#1F2340'; }
                 // No right/wrong marks for the child (CLAUDE.md: never show
                 // failure) — their pick just stays highlighted.
-                if (submitted && sel) { bg = game.light; border = game.color; textCol = game.color; }
+                if (submitted && sel) { bg = '#F4AE3F'; border = '#1F2340'; textCol = '#1F2340'; }
                 // After a miss the right answer is shown softly in green.
                 const showRight = submitted && opt.correct && !sel;
-                if (showRight) { bg = '#ECFDF5'; border = '#10B981'; textCol = '#047857'; }
+                if (showRight) { bg = '#E4EEDF'; border = '#2E5B45'; textCol = '#2E5B45'; }
                 return (
                   <button key={i} onClick={() => !submitted && setSelected(opt.label)} disabled={submitted}
                     {...(testing() ? { 'data-correct': String(opt.correct), 'data-picked': String(sel), 'data-shown-right': String(showRight) } : {})}
-                    className="w-full text-left px-5 py-4 rounded-2xl font-semibold text-base transition-all hover:scale-[1.02]"
-                    style={{ background: bg, border: `2px solid ${border}`, color: textCol }}>
+                    className="w-full text-left px-5 py-4 font-bold text-lg transition-transform active:translate-y-0.5"
+                    style={{ background: bg, border: `2px solid ${border}`, color: textCol, borderRadius: '16px 5px 16px 5px', boxShadow: sel ? '0 3px 0 #1F2340' : 'none' }}>
                     {opt.label}
                     {showRight && <span className="ml-2 text-xs font-extrabold">· the answer</span>}
                   </button>
@@ -1141,17 +1143,14 @@ export default function GamesPage() {
             <input type="text" value={inputValue}
               onChange={e => !submitted && setInputValue(e.target.value)}
               placeholder="Type your answer here..."
-              className="w-full border-2 rounded-2xl px-5 py-3 text-lg text-gray-800 focus:outline-none transition-colors"
-              style={{
-                borderColor: game.color,
-                background: game.light,
-              }} />
+              className="w-full border-2 px-5 py-3 text-lg text-[#1F2340] focus:outline-none transition-colors"
+              style={{ borderColor: '#1F2340', background: '#FFFDF7', borderRadius: '16px 5px 16px 5px' }} />
           )}
         </div>
 
         {submitted && encourage && (
           <div data-feedback className="rounded-2xl p-4 text-center mb-4 font-bold text-lg bounce-in"
-            style={{ background: game.light, color: game.color }}>
+            style={{ background: '#FDEBC8', color: '#1F2340', border: '1.5px solid #1F2340', borderRadius: '16px 5px 16px 5px' }}>
             {encourage}
           </div>
         )}
@@ -1159,21 +1158,19 @@ export default function GamesPage() {
         <div className="text-center">
           {submitted && missed && !retried && question.type === 'choice' && (
             <button onClick={tryAgain}
-              className="block mx-auto mb-3 px-6 py-2 rounded-full font-bold text-base border-2 transition-all hover:scale-105"
-              style={{ borderColor: game.color, color: game.color, background: 'white' }}>
+              className="ks-stamp ks-stamp-paper block mx-auto mb-4" style={{ fontSize: 17, minHeight: 46, padding: '8px 20px' }}>
               Try it again 🔁
             </button>
           )}
           {!submitted ? (
             <button onClick={handleSubmit} disabled={!canSubmit}
-              className="px-10 py-4 rounded-full font-extrabold text-xl text-white shadow-lg transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{ background: canSubmit ? `linear-gradient(135deg, ${game.color}, #EC4899)` : '#D1D5DB' }}>
+              className="ks-stamp px-10 disabled:opacity-40 disabled:cursor-not-allowed"
+              style={canSubmit ? undefined : { background: '#EBDFC8', boxShadow: 'none' }}>
               That’s my answer! 🎯
             </button>
           ) : (
             <button onClick={handleNext}
-              className="px-10 py-4 rounded-full font-extrabold text-xl text-white shadow-lg transition-all hover:scale-105"
-              style={{ background: `linear-gradient(135deg, ${game.color}, #EC4899)` }}>
+              className="ks-stamp px-10">
               {challenge ? (isLastQ ? (isLastChallengeGame ? 'See My Results! 🎉' : 'Next Game! 🚀') : 'Next Question →')
                 : plannedNext() != null ? (asked.length >= mainTotal ? 'Bonus question! ⭐' : 'Next Question →')
                 : isLastStep ? (state.sensoryCompleted ? 'See My Results! 🎉' : 'Great job! Last part →') : 'Next Game! 🚀'}
@@ -1181,7 +1178,7 @@ export default function GamesPage() {
           )}
         </div>
 
-        <p className="text-center text-gray-500 text-sm font-semibold mt-4">
+        <p className="text-center text-[#4A4E69] text-sm font-semibold mt-4">
           {challenge
             ? <span data-challenge-counter>{`Game ${liveChallengeSteps.indexOf(gameStep) + 1} of ${liveChallengeSteps.length} • ${stepLabels[gameStep]} • Question ${questionIdx + 1}${challengeTotal > questionIdx + 1 ? ' of up to ' : '/'}${challengeTotal}`}</span>
             : <>Game {gameStep + 1} of {totalSteps} • {stepLabels[gameStep]}

@@ -34,7 +34,7 @@ const FREE_LIBRARY_PREVIEW = FREE.libraryPreview;
 const SCORE_LABELS: { score: ReportScore; label: string; color: string }[] = [
   { score: 2, label: 'Did it! 🌟', color: '#059669' },
   { score: 1, label: 'Tried with help 💪', color: '#D97706' },
-  { score: 0, label: 'Not yet 🌱', color: '#7C3AED' },
+  { score: 0, label: 'Not yet 🌱', color: '#A63D62' },
 ];
 
 const DOMAINS = Object.keys(DOMAIN_META) as ActivityDomain[];
@@ -231,7 +231,7 @@ export default function ActivityLibraryPage() {
 
         {/* ── Today's quests ── */}
         <div className="flex items-center gap-2 mb-2 px-1 flex-wrap">
-          <h2 className={`text-xl font-extrabold whitespace-nowrap ${theme.title}`}>Today&apos;s Quests</h2>
+          <h2 className={`text-xl font-extrabold whitespace-nowrap ${theme.title}`}>☀️ Today&apos;s Quests</h2>
           <span className="px-2.5 py-0.5 text-sm font-extrabold whitespace-nowrap" 
             style={{ borderRadius: 'var(--ks-leaf-sm)', border: '1.5px solid var(--ks-ink)', background: allDone ? '#059669' : theme.badgeBg, color: allDone ? 'white' : (bright ? '#78350F' : 'white') }}>
             {doneToday} / {daily.length} done

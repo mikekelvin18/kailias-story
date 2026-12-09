@@ -22,10 +22,10 @@ export default function StepGuide({ step, tone = 'light', className = '' }: {
   className?: string;
 }) {
   const dark = tone === 'dark';
-  const ink = dark ? '#FFFFFF' : '#1E293B';
-  const soft = dark ? 'rgba(255,255,255,0.92)' : '#475569';
+  const ink = dark ? '#FFFFFF' : '#1F2340';
+  const soft = dark ? 'rgba(255,255,255,0.92)' : '#4A4E69';
   const track = dark ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.12)';
-  const fill = dark ? '#FFFFFF' : '#7C3AED';
+  const fill = '#F4AE3F'; // lantern (Lantern & Paper)
   const current = SETUP_STEPS[step - 1];
 
   return (

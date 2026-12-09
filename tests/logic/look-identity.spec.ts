@@ -42,9 +42,11 @@ const REDONE = [
   'app/story/page.tsx', 'app/activities/page.tsx', 'app/family/page.tsx', 'app/play/page.tsx',
   'components/ParentGate.tsx', 'components/TalkMoment.tsx', 'components/FeelingsCheck.tsx',
   'components/PlayTimer.tsx', 'components/ui/StrengthsView.tsx', 'components/ui/AgeCard.tsx',
-  'components/ui/ResultsDisclaimer.tsx',
+  'components/ui/ResultsDisclaimer.tsx', 'app/try/page.tsx', 'components/carepet/CarePet.tsx',
+  'components/carepet/PetGames.tsx', 'app/assessment/games/page.tsx', 'app/assessment/checklist/page.tsx',
+  'app/assessment/sensory/page.tsx', 'components/ui/StepGuide.tsx',
 ];
-const OLD_LOOK = /#1e1b4b|#312e81|#4c1d95|#7C3AED, #EC4899|#059669, #2563EB|#FDE047, #FBBF24|#F093FB|#4ECDC4|#4338CA|\bbg-white\b(?!\/)|text-violet-|text-indigo-|bg-violet-/i;
+const OLD_LOOK = /#1e1b4b|#312e81|#4c1d95|#7C3AED, #EC4899|#059669, #2563EB|#FDE047, #FBBF24|#F093FB|#4ECDC4|#4338CA|#4F46E5|#7C3AED'|#EDE9FE|\bbg-white\b(?!\/)|text-violet-|text-indigo-|bg-violet-/i;
 
 test('redone screens keep the Lantern & Paper look', () => {
   const hits: string[] = [];
