@@ -110,7 +110,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
   const listening = stage === 'wait';
   return (
     <OnTop><CoveringOverlay>
-      <div className="fixed inset-0 z-[80] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Your turn to talk"
+      <div className="ks-hub fixed inset-0 z-[80] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Your turn to talk"
         data-testid="talk-moment" style={{ background: 'rgba(10,8,40,0.86)' }}>
         {/* grown-ups' corner button: small, out of the child's way */}
         <button type="button" onClick={openGrownUp} data-testid="talk-grownup"
@@ -120,7 +120,7 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
         </button>
 
         <div className="relative m-auto w-full max-w-sm rounded-3xl px-5 pt-5 pb-6 text-center bounce-in"
-          style={{ background: 'linear-gradient(180deg, #4C1D95, #312E81)', border: '3px solid rgba(253,224,71,0.5)', boxShadow: '0 18px 50px rgba(0,0,0,0.45)' }}>
+          style={{ background: 'linear-gradient(180deg, #1F2340, #151A33)', border: '3px solid #F4AE3F', borderRadius: 'var(--ks-leaf)', boxShadow: '0 18px 50px rgba(0,0,0,0.45)' }}>
           <div className="flex items-center justify-center gap-1">
             <KailiaSprite size={112} expression={stage === 'thanks' ? 'celebrating' : 'excited'} />
             <TalkMouth listening={listening} />
@@ -137,15 +137,15 @@ export default function TalkMoment({ place, prompt, onDone }: { place: TalkPlace
           {stage !== 'thanks' && (
             <button type="button" onClick={thanks}
               className="mt-5 inline-flex items-center justify-center min-h-[56px] px-7 rounded-full text-lg font-extrabold active:scale-95 transition-transform"
-              style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)', color: '#3b2416', boxShadow: '0 5px 0 #92400E' }}>
+              style={{ background: '#F4AE3F', color: '#3b2416', border: '2.5px solid #1F2340', boxShadow: '0 5px 0 #1F2340' }}>
               Keep going <GoArrow />
             </button>
           )}
         </div>
 
         {grownUp && (
-          <div className="fixed inset-0 z-[81] flex items-end sm:items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.4)' }} onClick={closeGrownUp}>
-            <div className="w-full max-w-sm rounded-3xl bg-white p-5 text-left" onClick={e => e.stopPropagation()} data-testid="talk-rate">
+          <div className="ks-hub fixed inset-0 z-[81] flex items-end sm:items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.4)' }} onClick={closeGrownUp}>
+            <div className="w-full max-w-sm rounded-3xl bg-[#FFF7E6] p-5 text-left" onClick={e => e.stopPropagation()} data-testid="talk-rate">
               <p className="text-base font-extrabold text-slate-800">For grown-ups: how did it go?</p>
               <p className="text-sm text-slate-600 mt-1">Kept on this device as a gentle note for you. Nothing is recorded.</p>
               <div className="grid grid-cols-3 gap-2 mt-4">

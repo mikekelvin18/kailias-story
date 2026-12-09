@@ -24,7 +24,7 @@ const PANELS: { art: 'meet' | 'noel' | 'map' | 'you'; bg: string; title: string;
   },
   {
     art: 'noel',
-    bg: 'linear-gradient(135deg, #F093FB, #F5576C)',
+    bg: 'linear-gradient(180deg, #2A2346, #151A33)',
     title: 'And this is Noel!',
     lines: [
       { who: 'kailia', text: "And this is my best friend Noel! He's a big, gentle panda." },
@@ -34,13 +34,13 @@ const PANELS: { art: 'meet' | 'noel' | 'map' | 'you'; bg: string; title: string;
   },
   {
     art: 'map',
-    bg: 'linear-gradient(135deg, #4ECDC4, #44A08D)',
+    bg: 'linear-gradient(180deg, #1D3A33, #151A33)',
     title: 'A Magic Map!',
     lines: [{ who: 'kailia', text: "Look! We found a magic map! It has six lands: a firefly forest, a dragon's cave, talking signposts, a story village, echo caves and a wise owl's tower!" }],
   },
   {
     art: 'you',
-    bg: 'linear-gradient(135deg, #F6D365, #FDA085)',
+    bg: 'linear-gradient(180deg, #3A2C3A, #1F2340)',
     title: 'We need YOU!',
     lines: [{ who: 'kailia', text: "Will you come with us? There's no wrong way to explore. Let's go!!" }],
   },
@@ -61,7 +61,10 @@ function PanelArt({ art }: { art: (typeof PANELS)[number]['art'] }) {
     );
   }
   return (
-    <div className="flex items-end justify-center gap-1 pt-4" style={{ minHeight: 166 }}>
+    <div className="relative flex items-end justify-center gap-1 pt-4" style={{ minHeight: 166 }}>
+      {/* a soft lantern-lit patch of ground so they stand, never float */}
+      <span aria-hidden className="absolute left-1/2 -translate-x-1/2 rounded-[50%]"
+        style={{ bottom: -6, width: art === 'meet' || art === 'noel' ? 170 : 260, height: 22, background: 'radial-gradient(closest-side, rgba(244,174,63,0.45), rgba(244,174,63,0))' }} />
       {art !== 'noel' && <KailiaSprite size={art === 'you' ? 120 : 140} expression={art === 'you' ? 'excited' : 'happy'} />}
       {art !== 'meet' && <PandaSprite size={art === 'noel' ? 150 : 128} expression={art === 'you' ? 'excited' : 'happy'} />}
     </div>
@@ -105,7 +108,7 @@ export default function StoryPage() {
               style={{
                 width: i === panel ? 32 : 12,
                 height: 12,
-                background: i <= panel ? 'white' : 'rgba(255,255,255,0.4)',
+                background: i <= panel ? 'var(--ks-lantern)' : 'rgba(255,247,230,0.35)',
               }}
             />
           ))}
@@ -118,18 +121,15 @@ export default function StoryPage() {
 
         {/* Story card: Kailia tells it (the player reads it aloud, highlights
             the sentence being read; tap a sentence to hear it again) */}
-        <div className="rounded-3xl p-6 sm:p-8 mb-6 shadow-2xl bounce-in" key={panel}
-          style={{ background: 'rgba(255,255,255,0.95)' }}>
-          <h2 className="text-3xl font-extrabold text-gray-800 mb-4">{current.title}</h2>
-          <NarrationPlayer lines={current.lines} textClassName="text-gray-700 text-xl leading-relaxed" />
+        <div className="ks-panel p-6 sm:p-8 mb-7 bounce-in" key={panel}>
+          <h2 className="ks-display text-3xl font-bold mb-4" style={{ color: 'var(--ks-ink)' }}>{current.title}</h2>
+          <NarrationPlayer lines={current.lines} textClassName="text-[#1F2340] text-xl leading-relaxed" />
         </div>
 
         <button
           onClick={next}
-          className="text-xl font-extrabold px-12 py-4 rounded-full shadow-xl transition-transform hover:scale-105 active:scale-95"
-          style={isLast
-            ? { background: 'linear-gradient(135deg, #FFD700, #FF8C00)', color: '#3B0764' }
-            : { background: 'white', color: '#4C1D95' }}
+          className={isLast ? 'ks-stamp px-12' : 'ks-stamp ks-stamp-paper px-12'}
+          style={{ boxShadow: '0 6px 0 #0c0f22' }}
         >
           {isLast ? "Let's go! →" : 'Next →'}
         </button>

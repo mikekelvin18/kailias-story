@@ -54,7 +54,7 @@ const SENSORY_MAX = 6; // per pattern: 3 questions × 2 points
 function Fold({ title, hint, light, children, testId }: { title: string; hint?: string; light?: boolean; children: React.ReactNode; testId?: string }) {
   return (
     <details data-testid={testId} className="group rounded-3xl mb-6 overflow-hidden"
-      style={light ? { background: 'rgba(255,255,255,0.95)' } : { background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)' }}>
+      style={light ? { background: 'var(--ks-cream)' } : { background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)' }}>
       <summary className="flex items-center gap-3 px-5 py-4 min-h-[56px] cursor-pointer list-none [&::-webkit-details-marker]:hidden select-none">
         <span className="flex-1 min-w-0">
           <span className={`block text-lg font-bold ${light ? 'text-gray-800' : 'text-white'}`}>{title}</span>
@@ -194,13 +194,13 @@ export default function ResultsPage() {
   // the empty defaults ("Early Explorer, about 5–6 years") and old-style
   // activities, then swap (Muse review, 2026-11-18).
   if (!loaded) {
-    return <main className="min-h-screen" style={{ background: 'linear-gradient(180deg, #1A2238 0%, #222849 60%, #1E2F4D 100%)' }} />;
+    return <main className="ks-hub min-h-screen" style={{ background: 'linear-gradient(180deg, #1F2340 0%, #151A33 100%)' }} />;
   }
 
   return (
     <main
-      className={`min-h-screen flex flex-col items-center justify-start px-4 py-8 ${firstVisit ? 'pb-28' : ''}`}
-      style={{ background: 'linear-gradient(180deg, #1A2238 0%, #222849 60%, #1E2F4D 100%)' }}
+      className={`ks-hub min-h-screen flex flex-col items-center justify-start px-4 py-8 ${firstVisit ? 'pb-28' : ''}`}
+      style={{ background: 'linear-gradient(180deg, #1F2340 0%, #151A33 100%)' }}
     >
       {/* Celebration burst */}
       {/* Celebration: drawn sparkles burst around the edges for a few
@@ -229,11 +229,11 @@ export default function ResultsPage() {
         </div>
 
         {/* Stage: one calm line (the big emoji card was trimmed, 2026-11-27) */}
-        <div className="rounded-3xl px-5 py-4 mb-6 text-center shadow-xl bounce-in"
-          style={{ background: 'linear-gradient(135deg, #7C3AED, #EC4899)' }}>
-          <p className="text-xs font-bold text-purple-100">Stage</p>
-          <h2 className="text-2xl font-extrabold text-white"><span aria-hidden="true">{stageEmoji}</span> {learningStage}</h2>
-          <p className="text-purple-100 text-sm leading-snug mt-0.5">{stageDescription}</p>
+        <div className="rounded-3xl px-5 py-4 mb-6 text-center bounce-in"
+          style={{ background: 'var(--ks-cream)', color: 'var(--ks-ink)', boxShadow: '0 5px 0 var(--ks-lantern)' }}>
+          <p className="text-sm font-bold" style={{ color: 'var(--ks-ink-2)' }}>Stage</p>
+          <h2 className="text-2xl font-extrabold"><span aria-hidden="true">{stageEmoji}</span> {learningStage}</h2>
+          <p className="text-sm leading-snug mt-0.5" style={{ color: 'var(--ks-ink-2)' }}>{stageDescription}</p>
         </div>
 
         {/* Strengths first (Kelvin, 2026-11-25), then the rough age range,
@@ -274,14 +274,14 @@ export default function ResultsPage() {
                     <div className="h-1.5 rounded-full transition-all" style={{ width: `${pct}%`, background: d.color, minWidth: 6 }} />
                   </div>
                   {isWriting && inputMethod && (
-                    <p className="text-purple-300 text-xs mt-0.5">
+                    <p className="text-amber-200 text-xs mt-0.5">
                       {inputMethod === 'touch'
                         ? '👆 Assessed via touchscreen tracing'
                         : '🖱️ Assessed via mouse tracing (touchscreen recommended for best accuracy)'}
                     </p>
                   )}
                   {isWriting && graspInfo && (
-                    <p className="text-purple-200 text-xs mt-1">
+                    <p className="text-amber-100 text-xs mt-1">
                       {graspInfo.emoji}{' '}
                       <span className="font-semibold" style={{ color: graspInfo.color }}>{graspInfo.label}</span>
                       {' — '}typical at {graspInfo.milestone}
@@ -371,7 +371,7 @@ export default function ResultsPage() {
             style={{ background: 'rgba(124,58,237,0.15)', border: '2px dashed rgba(167,139,250,0.6)' }}
           >
             <span className="block text-white font-extrabold text-lg">Senses: a 3-minute grown-up survey →</span>
-            <span className="block text-purple-200 text-sm mt-1">12 quick questions on how {state.childName || 'your child'} takes in sights, sounds and touch.</span>
+            <span className="block text-amber-100 text-sm mt-1">12 quick questions on how {state.childName || 'your child'} takes in sights, sounds and touch.</span>
           </button>
         )}
 
@@ -412,7 +412,7 @@ export default function ResultsPage() {
               ))}
             </div>
           )}
-          <a href="/progress" className="inline-block mt-3 text-sm font-bold text-purple-200 underline">Full progress report →</a>
+          <a href="/progress" className="inline-block mt-3 text-sm font-bold text-amber-100 underline">Full progress report →</a>
         </div>
 
         {/* Disclaimer */}
@@ -422,8 +422,8 @@ export default function ResultsPage() {
         {band !== null && (
           <button
             onClick={() => router.push('/activities')}
-            className="w-full rounded-2xl p-5 mb-4 text-left transition-all hover:scale-[1.02] shadow-2xl"
-            style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)' }}
+            className="w-full rounded-2xl p-5 mb-4 text-left transition-transform active:translate-y-1"
+            style={{ background: 'var(--ks-lantern)', border: '2px solid var(--ks-ink)', boxShadow: '0 5px 0 #0c0f22' }}
           >
             <div className="flex items-center gap-3">
               <span className="text-5xl">{BAND_INFO[band].emoji}</span>
@@ -444,8 +444,7 @@ export default function ResultsPage() {
         <div className="flex flex-col gap-4 items-center">
           <button
             onClick={() => router.push('/play')}
-            className="w-full py-5 rounded-full font-extrabold text-xl text-white shadow-2xl transition-all hover:scale-105 pulse"
-            style={{ background: 'linear-gradient(135deg, #059669, #2563EB, #7C3AED)' }}
+            className="ks-stamp w-full text-xl"
           >
             {firstVisit ? '🗺️ Open Kailia’s World →' : '🗺️ Back to Kailia’s World'}
           </button>
@@ -453,14 +452,14 @@ export default function ResultsPage() {
             <button
               onClick={() => setConfirmingRetake(true)}
               className="w-full py-3 rounded-full font-bold text-lg text-slate-100 transition-all hover:bg-white/10"
-              style={{ border: '2px solid rgba(255,255,255,0.3)', background: 'transparent' }}
+              style={{ border: '2px solid rgba(255,247,230,0.55)', background: 'transparent' }}
             >
               🔄 Retake the Questionnaire
             </button>
           ) : (
-            <div className="w-full rounded-3xl p-5" style={{ background: 'rgba(124,58,237,0.15)', border: '2px solid rgba(236,72,153,0.5)' }}>
+            <div className="w-full rounded-3xl p-5" style={{ background: 'rgba(255,247,230,0.08)', border: '2px solid var(--ks-lantern)' }}>
               <p className="text-white font-bold mb-1">Are you sure?</p>
-              <p className="text-purple-100 text-sm mb-4">
+              <p className="text-amber-50 text-sm mb-4">
                 This clears {state.childName || 'your child'}&apos;s current results and asks every
                 question again from scratch. Most families only see meaningful change if they wait
                 at least <strong>2–3 months</strong> between screenings — similar to how progress
@@ -474,8 +473,7 @@ export default function ResultsPage() {
                   Cancel
                 </button>
                 <button onClick={handleStartOver}
-                  className="flex-1 py-3 rounded-full font-extrabold text-white"
-                  style={{ background: 'linear-gradient(135deg, #7C3AED, #EC4899)' }}>
+                  className="ks-stamp flex-1">
                   Yes, retake it
                 </button>
               </div>
@@ -484,7 +482,7 @@ export default function ResultsPage() {
           <button
             onClick={() => window.print()}
             className="w-full py-3 rounded-full font-bold text-lg text-slate-100 transition-all hover:bg-white/10"
-            style={{ border: '2px solid rgba(255,255,255,0.3)', background: 'transparent' }}
+            style={{ border: '2px solid rgba(255,247,230,0.55)', background: 'transparent' }}
           >
             🖨️ Print These Results
           </button>
@@ -495,10 +493,9 @@ export default function ResultsPage() {
           reads, instead of waiting at the very bottom of a long page. */}
       {firstVisit && (
         <div className="fixed bottom-0 inset-x-0 z-20 px-4 pb-4 pt-3 print:hidden"
-          style={{ background: 'linear-gradient(180deg, rgba(26,34,56,0), rgba(26,34,56,0.92) 35%)' }}>
+          style={{ background: 'linear-gradient(180deg, rgba(21,26,51,0), rgba(21,26,51,0.94) 35%)' }}>
           <button onClick={() => router.push('/play')}
-            className="block w-full max-w-2xl mx-auto py-4 rounded-full font-extrabold text-lg sm:text-xl text-white shadow-2xl transition-transform hover:scale-[1.02] active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, #059669, #2563EB, #7C3AED)' }}>
+            className="ks-stamp block w-full max-w-2xl mx-auto">
             Open Kailia&rsquo;s World →
           </button>
         </div>

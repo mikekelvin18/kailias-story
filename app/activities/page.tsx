@@ -46,19 +46,18 @@ function ActivityCard({ activity, report, onReport, highlight }: {
   highlight?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const { theme } = useHubTheme();
   const meta = DOMAIN_META[activity.domain];
   const done = report !== undefined;
 
   return (
     <div className="rounded-2xl overflow-hidden transition-all"
-      style={{ background: theme.surface, border: highlight ? '3px solid #FBBF24' : '2px solid rgba(255,255,255,0.2)',
-        boxShadow: highlight ? '0 0 18px rgba(251,191,36,0.35)' : '0 2px 10px rgba(0,0,0,0.25)' }}>
+      style={{ background: 'var(--ks-cream)', border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf)',
+        boxShadow: highlight ? '0 5px 0 var(--ks-lantern), 0 5px 0 2px var(--ks-ink)' : '0 4px 0 var(--ks-ink)' }}>
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-3 p-3.5 text-left">
         <span className="text-4xl" style={{ flexShrink: 0 }}>{activity.emoji}</span>
         <span className="flex-1 min-w-0">
-          <span className="block font-extrabold text-gray-800 leading-tight">{activity.title} {done && '✅'}</span>
-          <span className="block text-xs font-semibold text-gray-500 mt-0.5">
+          <span className="block ks-display text-lg font-bold text-[#1F2340] leading-tight">{activity.title} {done && <span aria-label="done" style={{ color: 'var(--ks-moss)' }}>✓</span>}</span>
+          <span className="block text-xs font-semibold text-[#4A4E69] mt-0.5">
             {meta.emoji} {meta.label} · ~{activity.minutes} min
           </span>
         </span>
@@ -68,29 +67,29 @@ function ActivityCard({ activity, report, onReport, highlight }: {
       {open && (
         <div className="px-4 pb-4 slide-up">
           {/* Noel's framing */}
-          <div className="flex items-start gap-2 rounded-xl p-2.5 mb-3" style={{ background: '#F5F3FF' }}>
+          <div className="flex items-start gap-2 rounded-xl p-2.5 mb-3" style={{ background: '#FDEBC8', borderRadius: 'var(--ks-leaf-sm)' }}>
             <PandaSprite size={38} expression="excited" style={{ flexShrink: 0 }} />
-            <p className="text-sm font-semibold text-purple-900 pt-1.5">{activity.noel}</p>
+            <p className="text-sm font-semibold text-[#1F2340] pt-1.5">{activity.noel}</p>
           </div>
 
-          <p className="text-xs font-bold text-gray-500 mb-1">You&apos;ll need</p>
-          <p className="text-sm text-gray-700 mb-3">{activity.materials}</p>
+          <p className="text-xs font-bold text-[#4A4E69] mb-1">You&apos;ll need</p>
+          <p className="text-sm text-[#1F2340] mb-3">{activity.materials}</p>
 
-          <p className="text-xs font-bold text-gray-500 mb-1">How to play</p>
+          <p className="text-xs font-bold text-[#4A4E69] mb-1">How to play</p>
           <ol className="mb-3 space-y-1.5">
             {activity.steps.map((s, i) => (
-              <li key={i} className="text-sm text-gray-700 flex gap-2">
-                <span className="font-extrabold" style={{ color: '#7C3AED', flexShrink: 0 }}>{i + 1}.</span> {s}
+              <li key={i} className="text-sm text-[#1F2340] flex gap-2">
+                <span className="font-extrabold" style={{ color: 'var(--ks-berry)', flexShrink: 0 }}>{i + 1}.</span> {s}
               </li>
             ))}
           </ol>
 
-          <div className="rounded-xl p-2.5 mb-4" style={{ background: '#ECFDF5', border: '1.5px solid #A7F3D0' }}>
-            <p className="text-xs font-bold text-emerald-700 mb-0.5">👀 What to watch for</p>
-            <p className="text-sm text-emerald-900">{activity.watchFor}</p>
+          <div className="rounded-xl p-2.5 mb-4" style={{ background: '#E4EEDF', border: '1.5px solid var(--ks-moss)', borderRadius: 'var(--ks-leaf-sm)' }}>
+            <p className="text-xs font-bold text-[#2E5B45] mb-0.5">👀 What to watch for</p>
+            <p className="text-sm text-[#1F2340]">{activity.watchFor}</p>
           </div>
 
-          <p className="text-xs font-bold text-gray-500 mb-1.5">How did it go?</p>
+          <p className="text-xs font-bold text-[#4A4E69] mb-1.5">How did it go?</p>
           <div className="flex gap-2 flex-wrap">
             {SCORE_LABELS.map(({ score, label, color }) => (
               <button key={score} onClick={() => onReport(activity, score)}
@@ -103,7 +102,7 @@ function ActivityCard({ activity, report, onReport, highlight }: {
             ))}
           </div>
           {done && (
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-[#4A4E69] mt-2">
               Saved! Every report helps Kailia understand your explorer better. 💜
             </p>
           )}
@@ -172,7 +171,7 @@ export default function ActivityLibraryPage() {
   }
 
   return (
-    <main className="min-h-screen kp-nav-pad" style={{ background: theme.background, isolation: 'isolate' }}>
+    <main className="ks-hub min-h-screen kp-nav-pad" style={{ background: theme.background, isolation: 'isolate' }}>
       <LivingSky mood={bright ? 'day' : 'night'} />
       <div className="max-w-md sm:max-w-xl lg:max-w-3xl mx-auto px-3">
 
@@ -193,10 +192,10 @@ export default function ActivityLibraryPage() {
         <div className="rounded-2xl p-4 mb-4 flex items-center gap-3" style={{ background: theme.surface }}>
           <span className="text-5xl">{info.emoji}</span>
           <div className="flex-1">
-            <p className="font-extrabold text-gray-800 leading-tight">
+            <p className="font-extrabold text-[#1F2340] leading-tight">
               {state.childName ? `${state.childName} the ` : 'Your '}{info.name}
             </p>
-            {bandAgeFits(detectedBand, chronoMonths) && <p data-band-ages className="text-xs font-extrabold text-gray-700 mt-0.5">Quests for children {info.ages}</p>}
+            {bandAgeFits(detectedBand, chronoMonths) && <p data-band-ages className="text-xs font-extrabold text-[#1F2340] mt-0.5">Quests for children {info.ages}</p>}
             <p className="text-xs text-gray-600 mt-0.5">{info.blurb}</p>
           </div>
         </div>
@@ -231,14 +230,14 @@ export default function ActivityLibraryPage() {
         )}
 
         {/* ── Today's quests ── */}
-        <div className="flex items-center gap-2 mb-2 px-1">
-          <h2 className={`text-lg font-extrabold ${theme.title}`}>☀️ Today&apos;s Quests</h2>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold"
-            style={{ background: allDone ? '#059669' : theme.badgeBg, color: allDone ? 'white' : (bright ? '#78350F' : 'white') }}>
+        <div className="flex items-center gap-2 mb-2 px-1 flex-wrap">
+          <h2 className={`text-xl font-extrabold whitespace-nowrap ${theme.title}`}>Today&apos;s Quests</h2>
+          <span className="px-2.5 py-0.5 text-sm font-extrabold whitespace-nowrap" 
+            style={{ borderRadius: 'var(--ks-leaf-sm)', border: '1.5px solid var(--ks-ink)', background: allDone ? '#059669' : theme.badgeBg, color: allDone ? 'white' : (bright ? '#78350F' : 'white') }}>
             {doneToday} / {daily.length} done
           </span>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold"
-            style={{ background: theme.badgeBg, color: bright ? '#B45309' : '#fde047' }}>
+          <span className="px-2.5 py-0.5 text-sm font-extrabold whitespace-nowrap"
+            style={{ borderRadius: 'var(--ks-leaf-sm)', border: '1.5px solid var(--ks-ink)', background: theme.badgeBg, color: bright ? '#B45309' : '#fde047' }}>
             ⏱️ ~{minutes} min total
           </span>
         </div>
@@ -274,7 +273,7 @@ export default function ActivityLibraryPage() {
         {/* All done → the reason to come back tomorrow */}
         {allDone && (
           <div className="rounded-2xl p-4 mb-5 text-center bounce-in"
-            style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)' }}>
+            style={{ background: 'var(--ks-lantern)', border: '2px solid var(--ks-ink)', boxShadow: '0 5px 0 var(--ks-ink)' }}>
             <p className="text-2xl font-extrabold text-amber-950">🌅 All done for today!</p>
             <p className="text-sm font-semibold text-amber-900 mt-1">
               Brand-new quests arrive tomorrow morning.
@@ -304,7 +303,7 @@ export default function ActivityLibraryPage() {
                   className="px-3 py-2 rounded-2xl text-left transition-all"
                   style={band === b
                     ? { background: '#FBBF24', color: '#451a03' }
-                    : { background: theme.badgeBg, color: bright ? '#4338CA' : '#e9d5ff', border: `1.5px solid ${theme.panelBorder}` }}>
+                    : { background: theme.badgeBg, color: bright ? '#1F2340' : '#e9d5ff', border: `1.5px solid ${theme.panelBorder}` }}>
                   <span className="block text-sm font-extrabold leading-tight">{BAND_INFO[b].emoji} {BAND_INFO[b].name}</span>
                   <span className="block text-xs font-bold leading-tight mt-0.5">{BAND_INFO[b].ages.replace(/^about /, 'About ')}</span>
                   {b === detectedBand && <span className="block text-[11px] font-extrabold mt-0.5">{state.childName ? `${state.childName}'s shelf` : 'Your child\'s shelf'}</span>}
@@ -333,16 +332,16 @@ export default function ActivityLibraryPage() {
               <button onClick={() => setDomainFilter('all')}
                 className="px-3 py-1 rounded-full text-xs font-extrabold"
                 style={domainFilter === 'all'
-                  ? { background: 'white', color: '#312e81' }
-                  : { background: theme.badgeBg, color: bright ? '#4338CA' : '#e9d5ff' }}>
+                  ? { background: 'white', color: '#1F2340' }
+                  : { background: theme.badgeBg, color: bright ? '#1F2340' : '#e9d5ff' }}>
                 All
               </button>
               {DOMAINS.map(d => (
                 <button key={d} onClick={() => setDomainFilter(d)}
                   className="px-3 py-1 rounded-full text-xs font-extrabold"
                   style={domainFilter === d
-                    ? { background: 'white', color: '#312e81' }
-                    : { background: theme.badgeBg, color: bright ? '#4338CA' : '#e9d5ff' }}>
+                    ? { background: 'white', color: '#1F2340' }
+                    : { background: theme.badgeBg, color: bright ? '#1F2340' : '#e9d5ff' }}>
                   {DOMAIN_META[d].emoji} {DOMAIN_META[d].label}
                 </button>
               ))}

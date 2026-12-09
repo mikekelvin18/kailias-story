@@ -73,8 +73,8 @@ function BreakScreen({ onDone, onLater }: { onDone: () => void; onLater: () => v
   }, [onLater]);
   return (
     <OnTop><CoveringOverlay>
-      <div className="fixed inset-0 z-[85] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Time for a little break"
-        data-testid="break-screen" style={{ background: 'linear-gradient(170deg, rgba(30,58,95,0.9), rgba(23,37,84,0.94))' }}
+      <div className="ks-hub fixed inset-0 z-[85] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Time for a little break"
+        data-testid="break-screen" style={{ background: 'linear-gradient(180deg, rgba(31,35,64,0.92), rgba(21,26,51,0.95))' }}
         onClick={e => { if (e.target === e.currentTarget) onLater(); }}>
         <div className="fixed top-1 right-1 w-16 h-16 z-30" data-break-close>
           <PopupClose onClose={onLater} label="Not now, back to play" color="#7DD3FC" />
@@ -85,7 +85,7 @@ function BreakScreen({ onDone, onLater }: { onDone: () => void; onLater: () => v
             <KailiaSprite size={110} expression="happy" />
             <PandaSprite size={104} expression="sleepy" />
           </div>
-          <div className="mt-3 rounded-3xl bg-white px-5 py-4 text-left shadow-xl">
+          <div className="mt-3 rounded-3xl bg-[#FFF7E6] px-5 py-4 text-left shadow-xl">
             <p className="text-lg font-bold leading-snug text-gray-900">{BREAK_LINE}</p>
           </div>
           </div>
@@ -100,7 +100,7 @@ function BreakScreen({ onDone, onLater }: { onDone: () => void; onLater: () => v
           </ul>
           <button type="button" onClick={onDone}
             className="mt-5 inline-flex items-center justify-center min-h-[56px] px-8 rounded-full text-lg font-extrabold active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)', color: INK, boxShadow: '0 5px 0 #92400E' }}>
+            style={{ background: '#F4AE3F', color: INK, border: '2.5px solid #1F2340', boxShadow: '0 5px 0 #1F2340' }}>
             We moved! Back to play <GoArrow />
           </button>
           <p className="mt-4 text-xs text-sky-100/80">Grown-ups: change or turn off break reminders in the Parent Zone.</p>
@@ -117,7 +117,7 @@ function DoneScreen({ onMore }: { onMore: () => void }) {
   useEffect(() => { say(DONE_LINE, { voice: 'kailia' }); return () => hush(); }, []);
   return (
     <OnTop><CoveringOverlay>
-      <div className="fixed inset-0 z-[85] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Done for today"
+      <div className="ks-hub fixed inset-0 z-[85] flex p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Done for today"
         data-testid="done-today" style={{ background: 'radial-gradient(120% 80% at 50% 30%, rgba(124,45,18,0.88), rgba(30,20,50,0.95))' }}>
         {/* a few still stars and a moon: the map gets cozy for the night */}
         <svg aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto" width="360" height="140" viewBox="0 0 360 140">
@@ -137,7 +137,7 @@ function DoneScreen({ onMore }: { onMore: () => void }) {
           {path !== '/play' && (
             <button type="button" onClick={() => router.push('/play')}
               className="mt-6 inline-flex items-center justify-center min-h-[56px] px-8 rounded-full text-lg font-extrabold active:scale-95"
-              style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)', color: INK, boxShadow: '0 5px 0 #92400E' }}>
+              style={{ background: '#F4AE3F', color: INK, border: '2.5px solid #1F2340', boxShadow: '0 5px 0 #1F2340' }}>
               Back to the map <GoArrow />
             </button>
           )}

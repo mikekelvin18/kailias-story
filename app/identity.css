@@ -77,7 +77,7 @@
 }
 
 /* Bubbly sticker title (Kelvin 2026-12-08: the logo should feel bubbly, on
-   one line, not like an essay). Heavy soft serif, cream letters with a fat
+   one line, not like an essay). Chunky round kid letters, cream with a fat
    ink outline and a printed shadow; each letter bounces in (.gf-letter). */
 .ks-bubbly {
   font-family: var(--ks-display);
@@ -86,6 +86,8 @@
   -webkit-text-stroke: 7px var(--ks-ink); paint-order: stroke fill;
   text-shadow: 0 6px 0 var(--ks-ink), 0 0 28px rgba(244, 174, 63, 0.55);
 }
+/* a page heading in the sticker style may wrap onto two lines */
+.ks-bubbly.ks-wrap { white-space: normal; line-height: 1.12; }
 /* the same on a light background: ink letters lifted by a lantern shadow */
 .ks-bubbly-ink {
   font-family: var(--ks-display);
@@ -98,3 +100,21 @@
 .ks-float { animation: ks-float 5s ease-in-out infinite; }
 :root[data-reduced-motion="true"] .ks-float, :root[data-calm="true"] .ks-float { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ks-float { animation: none; } }
+
+/* ── Grown-up pages ("hub": Parent Zone, results, progress, quests,
+   printables, plans). Each page's <main> carries .ks-hub. Kelvin
+   2026-12-08: keep the boxes (ink edge, leaf corners), the friendly sky
+   behind them, and kid-fun type; not formal, not generic white cards. ── */
+.ks-hub h1, .ks-hub h2, .ks-hub h3 { font-family: var(--ks-display); letter-spacing: 0; }
+/* the big boxes: leaf corners, printed ink edge */
+.ks-hub .rounded-3xl {
+  border-radius: var(--ks-leaf) !important;
+  border: 2px solid var(--ks-ink);
+  box-shadow: 0 4px 0 var(--ks-ink) !important;
+}
+/* boxes inside boxes: leaf corners only, no extra edge */
+.ks-hub .rounded-3xl .rounded-3xl, .ks-hub .rounded-2xl { border-radius: var(--ks-leaf-sm) !important; }
+.ks-hub .rounded-3xl .rounded-3xl { box-shadow: none !important; border-width: 1.5px; }
+/* buttons and links that were pills become small leaf stamps */
+.ks-hub :is(a, button).rounded-full { border-radius: var(--ks-leaf-sm) !important; }
+.ks-hub :is(a, button).rounded-full:is(.font-extrabold, .font-bold) { font-family: var(--ks-display); }
