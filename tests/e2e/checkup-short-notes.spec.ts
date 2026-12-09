@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { seedFamily } from './helpers';
 
 // Kelvin 2026-12-09: "fix it not to be too wordy but still has all our points".
 // The grown-up notes before and during the skills check stay short, and still say:
@@ -30,11 +31,18 @@ test('setup note is short for a grown-up-answered check (age 3)', async ({ page 
 });
 
 test('grown-up check explains itself in one short line', async ({ page }) => {
-  await page.goto('/go/upgrade');
-  // a jump link counts as a passed check, so the gate can close by itself a moment
-  // later: read its text the instant it shows
-  const t = String(await (await page.waitForFunction(
-    () => document.querySelector('[data-gate-why]')?.textContent || '', undefined, { timeout: 30_000 })).jsonValue());
+  // the Quest Library asks the grown-up check on every shelf switch (round 11), so
+  // the check always shows there, whatever passes are remembered
+  await seedFamily(page);
+  await page.goto('/activities');
+  await page.getByText('Peek at the whole library').click();
+  const own = await page.locator('[data-band-button]').evaluateAll(els =>
+    els.filter(e => /shelf/i.test(e.textContent ?? '')).map(e => e.getAttribute('data-band-button')));
+  const other = ['1', '2', '3', '4'].find(x => !own.includes(x))!;
+  await page.locator(`[data-band-button="${other}"]`).tap();
+  const why = page.getByTestId('grown-up-check').locator('[data-gate-why]');
+  await expect(why).toBeVisible({ timeout: 30_000 });
+  const t = await why.innerText();
   expect(words(t), t).toBeLessThanOrEqual(25);
   expect(t).toMatch(/grown-up pages/);
 });
