@@ -369,10 +369,11 @@ function ParentZone() {
             {!onboarding && (
               <div className="mb-8 ks-panel overflow-hidden">
                 {[
-                  { href: '/results', title: 'Results', text: `How ${child.nickname} is doing` },
-                  { href: '/progress', title: 'Progress report', text: 'Print or share with a therapist or teacher' },
+                  { href: '/results', icon: '🌟', title: 'Results', text: `How ${child.nickname} is doing` },
+                  { href: '/progress', icon: '📋', title: 'Progress report', text: 'Print or share with a therapist or teacher' },
                 ].map((r, i) => (
                   <Link key={r.href} href={r.href} className={`flex items-center gap-4 px-5 py-4 active:bg-[#EBDFC8] ${i ? 'ks-rule' : ''}`}>
+                    <span className="text-3xl" aria-hidden="true">{r.icon}</span>
                     <span className="flex-1">
                       <span className="ks-display block text-[24px] font-semibold" style={{ color: 'var(--ks-ink)' }}>{r.title}</span>
                       <span className="ks-text block text-[15px] mt-1" style={{ color: 'var(--ks-ink-2)' }}>{r.text}</span>

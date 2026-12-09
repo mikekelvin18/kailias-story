@@ -19,5 +19,10 @@ test('grown-up questions keep their fun emojis', () => {
   for (const l of ['✅ Yes', '🤔 Sometimes', '🌱 Not yet']) expect(checklist).toContain(l);
   const sensory = read('app/assessment/sensory/page.tsx');
   for (const l of ['🔴 Often', '🟡 Sometimes', '🟢 Rarely', '🧠']) expect(sensory).toContain(l);
-  expect(read('app/assessment/games/page.tsx').match(/🐼/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  const games = read('app/assessment/games/page.tsx');
+  expect(games.match(/🐼/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  expect(games, 'the book (game emoji) on top of each skills-check game').toMatch(/data-game-emoji[^>]*>\{game\.emoji\}/);
+  const family = read('app/family/page.tsx');
+  for (const e of ['🧭', '🌟', '📋']) expect(family).toContain(e);
+  expect(read('app/activities/page.tsx')).toContain('☀️ Today');
 });

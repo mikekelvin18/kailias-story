@@ -1030,6 +1030,7 @@ export default function GamesPage() {
         ) : <StepGuide step={3} className="mb-6" />}
 
         <div className="ks-panel p-5 mb-4 text-center" style={{ borderLeft: `10px solid ${game.color}` }}>
+          <span data-game-emoji style={{ fontSize: 44 }} aria-hidden="true">{game.emoji}</span>
           <h1 className="ks-display text-2xl font-bold" style={{ color: game.color }}>{game.label}</h1>
           <p className="text-[#4A4E69] mt-1 text-[15px]">{game.scenario}</p>
         </div>

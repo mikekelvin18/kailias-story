@@ -231,7 +231,7 @@ export default function ActivityLibraryPage() {
 
         {/* ── Today's quests ── */}
         <div className="flex items-center gap-2 mb-2 px-1 flex-wrap">
-          <h2 className={`text-xl font-extrabold whitespace-nowrap ${theme.title}`}>Today&apos;s Quests</h2>
+          <h2 className={`text-xl font-extrabold whitespace-nowrap ${theme.title}`}>☀️ Today&apos;s Quests</h2>
           <span className="px-2.5 py-0.5 text-sm font-extrabold whitespace-nowrap" 
             style={{ borderRadius: 'var(--ks-leaf-sm)', border: '1.5px solid var(--ks-ink)', background: allDone ? '#059669' : theme.badgeBg, color: allDone ? 'white' : (bright ? '#78350F' : 'white') }}>
             {doneToday} / {daily.length} done
