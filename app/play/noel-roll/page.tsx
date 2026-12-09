@@ -108,6 +108,7 @@ export default function NoelRollPage() {
   const sim = useRef({
     t: 0, s: 0, v: 0, phaseT: 0,
     hopAt: -1, queued: -1, landAt: -9, bumpAt: -9,
+    pace: 1, // 1 for every player; only the timing robot slows it (testHook)
     status: new Map<number, Status>(), crossT: new Map<number, number>(),
     stopFrom: 0, stopDist: 0, stopV: 0, stopAt: 0,
     cue: false, bumpsInRow: 0, lastLine: -9,
@@ -168,9 +169,9 @@ export default function NoelRollPage() {
     let last = performance.now();
     const T = rollTimes({ curl: true });
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
       const m = sim.current;
+      const dt = Math.min(0.05, (now - last) / 1000) * m.pace;
+      last = now;
       m.t += dt;
       m.phaseT += dt;
       const ph = phaseRef.current;
@@ -294,6 +295,9 @@ export default function NoelRollPage() {
         return { phase: phaseRef.current, airborne: m.hopAt >= 0, kind: it?.kind ?? null, y: it?.y ?? 0, ttc: it ? (it.at - m.s) / Math.max(1, m.v) : null, v: m.v, speed: plan.speed, hop: plan.hop };
       },
       result: () => ({ ...metrics.current, status: [...sim.current.status.values()] }),
+      // a robot's tap arrives 0.2-0.5 s late on a busy check machine (a finger's
+      // is instant), so the timing check plays the hill in slow motion
+      pace: (f: number) => { sim.current.pace = f; },
     });
   }, [course, plan]);
 

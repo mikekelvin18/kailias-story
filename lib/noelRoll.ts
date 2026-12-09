@@ -70,8 +70,12 @@ export interface RollPose {
   sy: number;
 }
 
-const BOUNCES = [1.0, 0.5, 0.2]; // bounce heights in radii, shrinking
-const SQUASH = 0.15;              // most a landing squashes
+// bounce heights in radii, shrinking. Kelvin 2026-12-08: "not too much, but
+// nice with a lil bounce": two small hops, never higher than half a ball.
+const TADA_HOP = 0.4; // the ta-da pop, a small hop too
+export const BOUNCES = [0.45, 0.15];
+const BOUNCE_SHARE = 0.24; // the first hop's share of the roll (about 0.4 s)
+const SQUASH = 0.1;               // most a landing squashes
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const easeOut = (p: number) => 1 - Math.pow(1 - p, 2.2);
@@ -99,17 +103,22 @@ export function rollPose(t: number, o: RollOptions = {}): RollPose {
   if (t < T.rock) {
     const p = (t - T.roll) / ROLL;
     const d = rolled(t - T.roll, o);
-    // bounces: each an arc over an equal share of the roll's first 80 %
-    const share = 0.8 / BOUNCES.length;
+    // bounces: each an arc as long as a real hop that high (time grows with
+    // the square root of the height), at the start of the roll
     let lift = 0;
     let sq = 0;
-    const i = Math.floor(p / share);
-    if (i < BOUNCES.length) {
-      const q = (p - i * share) / share;
-      lift = BOUNCES[i] * 4 * q * (1 - q);
-      const edge = Math.min(q, 1 - q);
-      if (edge < 0.12) sq = SQUASH * (BOUNCES[i] / BOUNCES[0]) * (1 - edge / 0.12);
-      else if (q < 0.5) sq = -0.05 * (BOUNCES[i] / BOUNCES[0]);
+    let from = 0;
+    for (const h of BOUNCES) {
+      const share = BOUNCE_SHARE * Math.sqrt(h / BOUNCES[0]);
+      if (p < from + share) {
+        const q = (p - from) / share;
+        lift = h * 4 * q * (1 - q);
+        const edge = Math.min(q, 1 - q);
+        if (edge < 0.12) sq = SQUASH * (h / BOUNCES[0]) * (1 - edge / 0.12);
+        else if (q < 0.5) sq = -0.05 * (h / BOUNCES[0]);
+        break;
+      }
+      from += share;
     }
     return { frame: 'ball', x: d - D, lift, angle: d, ...squash(sq) };
   }
@@ -130,7 +139,7 @@ export function rollPose(t: number, o: RollOptions = {}): RollPose {
     const q = (t - T.tada) / TADA;
     let lift = 0;
     let sq = 0;
-    if (q < 0.8) { const h = q / 0.8; lift = 0.8 * 4 * h * (1 - h); sq = h < 0.25 ? -0.05 : 0; }
+    if (q < 0.8) { const h = q / 0.8; lift = TADA_HOP * 4 * h * (1 - h); sq = h < 0.25 ? -0.05 : 0; }
     else sq = 0.08 * (1 - (q - 0.8) / 0.2);
     return { frame: 'tada', x: 0, lift, angle: 0, ...squash(sq) };
   }

@@ -28,10 +28,12 @@ for (const [way, o] of WAYS) {
     for (const t of times) {
       const p = rollPose(t, o);
       expect(p.lift).toBeGreaterThanOrEqual(0);
-      if (p.lift > 0.15) up = true;
-      else if (up && p.lift < 0.08) { landings += 1; up = false; }
+      if (p.lift > 0.08) up = true;
+      else if (up && p.lift < 0.03) { landings += 1; up = false; }
+      // Kelvin 2026-12-08: a little bounce, never a big one (half a ball at most)
+      expect(p.lift).toBeLessThanOrEqual(0.5);
     }
-    expect(landings).toBe(4); // three shrinking bounces, then the ta-da hop
+    expect(landings).toBe(3); // two small shrinking bounces, then the ta-da hop
     for (let t = T.rock; t < T.tada; t += STEP) expect(rollPose(t, o).lift).toBe(0);
     // the last ball moment is face-forward, like the sitting picture that follows
     const last = rollPose(T.sit - 1e-6, o);
@@ -50,9 +52,8 @@ for (const [way, o] of WAYS) {
       else if (rising && l < prev) { peaks.push(prev); rising = false; }
       prev = l;
     }
-    expect(peaks.length).toBe(3);
+    expect(peaks.length).toBe(2);
     expect(peaks[1]).toBeLessThan(peaks[0]);
-    expect(peaks[2]).toBeLessThan(peaks[1]);
     const v = (a: number) => (rolled(a + STEP, o) - rolled(a, o)) / STEP;
     const dur = T.rock - T.roll;
     expect(v(dur * 0.95)).toBeLessThan(v(0) * 0.25);

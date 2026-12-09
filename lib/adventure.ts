@@ -61,8 +61,8 @@ export const LANDS: Land[] = [
     quests: [
       { href: '/play/fine-motor', icon: 'tree', emoji: '✨', title: 'Maze Runner', desc: 'Guide Kailia through 5 magical mazes without touching the walls!' },
       { href: '/play/firefly-catch', icon: 'bulb', emoji: '🏮', title: 'Firefly Catch', desc: "Catch the glowing fireflies and light Kailia's lantern!" },
-      { href: '/play/noel-roll', icon: 'sparkle', emoji: '🐼', title: "Noel's Roll", desc: 'Noel curls into a panda ball! Tap to bounce him over logs and catch fireflies all the way down the hill.', extra: true },
       { href: '/play/firefly-trails', icon: 'sparkle', emoji: '🪰', title: 'Firefly Trails', desc: 'Trace the firefly\'s glowing sky pictures — on tricky nights the trail fades and you draw from memory!' },
+      { href: '/play/noel-roll', icon: 'sparkle', emoji: '🐼', title: "Noel's Roll", desc: 'Noel curls into a panda ball! Tap to bounce him over logs and catch fireflies all the way down the hill.', extra: true },
     ],
   },
   {

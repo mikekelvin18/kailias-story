@@ -16,20 +16,30 @@ const result = (page: Page) => page.evaluate(() => (window as unknown as { __kai
 async function rollDown(page: Page, tapper: ((x: number, y: number) => Promise<void>) | null) {
   const field = page.locator('[data-noel-roll-field]');
   await expect(field).toBeVisible();
+  // a robot's tap lags (a finger's doesn't): play the timing runs at half speed
+  if (tapper) await page.evaluate(() => (window as unknown as { __kailia: Record<string, { pace: (f: number) => void }> }).__kailia['noel-roll'].pace(0.5));
   const end = Date.now() + 120_000;
   let lastTapFor = -1;
+  // A robot's tap takes time to arrive (up to 0.4 s on a busy check machine,
+  // a finger's is instant): aim that much earlier, measured as it plays.
+  let tapLag = 0.12;
   while (Date.now() < end) {
+    const asked = Date.now();
     const st = await next(page);
+    const readLag = (Date.now() - asked) / 1000;
     if (!st) { await page.waitForTimeout(40); continue; }
     if (st.phase === 'party') break;
     if (tapper && st.phase === 'rolling' && st.kind && st.ttc !== null && !st.airborne) {
       // logs: bounce so the top of the bounce is right over it; fireflies: early in the bounce
       const best = st.kind === 'bug' ? st.hop * (st.y > 100 ? 0.5 : 0.25) : st.hop / 2;
-      if (st.ttc - best < 0.05 && st.ttc > 0 && lastTapFor !== Math.round(st.ttc * 1000 + Date.now())) {
+      const lands = st.ttc - (readLag / 2 + tapLag) * 0.5; // where the tap will really land
+      if (lands - best < 0.05 && st.ttc > 0 && lastTapFor !== Math.round(st.ttc * 1000 + Date.now())) {
+        const sent = Date.now();
         const box = (await field.boundingBox())!;
         await tapper(box.x + box.width * (0.3 + Math.random() * 0.5), box.y + box.height * (0.3 + Math.random() * 0.5));
+        tapLag = Math.min(0.4, tapLag * 0.5 + ((Date.now() - sent) / 1000) * 0.6 * 0.5);
         lastTapFor = Math.round(st.ttc * 1000 + Date.now());
-        await page.waitForTimeout(st.hop * 1000 * 0.6);
+        await page.waitForTimeout(st.hop * 1000 * 0.6 / 0.5);
       }
     }
     await page.waitForTimeout(12);
