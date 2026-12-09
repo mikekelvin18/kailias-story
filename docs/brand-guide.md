@@ -67,5 +67,7 @@ Kelvin 2026-12-08: "it's a kids app, how can you have cursive looking prints? Th
 - Front page: Kailia and Noel stand ON the painted path (never floating; `tests/look/grounded.spec.ts`). The painting fills the whole page behind floating boxes: night forest 6 pm to 6 am, Kelvin's morning forest by day. Everything centered. Title bubbly and on one line.
 - Parent Zone: too serious on plain paper. Keep the new ink-edged boxes, but keep the soft sky with cloud silhouettes behind them, and a bubbly title. Grown-up pages stay friendly, not formal.
 
-## 9. Still owed (to do after Kelvin's OK)
-Every remaining screen gets the same treatment: sign-up, plan page, results, progress, quests, printables, map pop-ups, each game's on-screen pieces, then the approved screenshots are retaken.
+## 9. Where it stands (2026-12-09)
+Done and approved by Kelvin ("Good", then "Yes" to going live): front page, Parent Zone, results, progress report, plan page and grown-up check, story, adventure check, Quests, printables, the map pop-ups (land box, Today's Quests, Starlight, feelings, break, "Your turn", Tap to start), the level-complete party and the game screens. Approved pictures retaken on the check machine. `tests/logic/look-identity.spec.ts` keeps the old violet/rainbow look off these screens.
+
+Still to bring over: the daily pet pop-up's purple "Let's play!" buttons, Sky Mail's purple "Sort!" buttons, and the Try page's green-blue sky.
