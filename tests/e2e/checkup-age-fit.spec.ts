@@ -89,3 +89,29 @@ for (const { months, label } of AGES) {
     else await expect(link).toBeVisible();
   });
 }
+
+// Most 5-year-olds can't read yet: Noel reads each question aloud in his
+// recorded voice (never the phone's robot voice), and "Hear it again" replays it.
+test('A 5-year-old hears Noel read the question, and can hear it again', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __clips: string[]; __robot: string[] };
+    w.__clips = []; w.__robot = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) { w.__clips.push(this.src || this.currentSrc); return play.call(this); };
+    const speak = speechSynthesis.speak.bind(speechSynthesis);
+    speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { if (u.text.trim()) w.__robot.push(u.text); speak(u); };
+  });
+  await seedFamily(page, { ageMonths: 62, noAssessment: true });
+  await page.goto('/setup');
+  await page.getByRole('button', { name: /Start Kailia/ }).tap();
+  await expect(page).toHaveURL(/\/assessment\/games/);
+  await expect(page.locator('button[data-correct]').first()).toBeVisible();
+  const voiceClips = () => page.evaluate(() => (window as unknown as { __clips: string[] }).__clips.filter(s => /\/voice\//.test(s)).length);
+  await expect.poll(voiceClips, { message: "Noel's recorded voice never read the question", timeout: 10_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(4000);
+  const before = await voiceClips();
+  await page.getByRole('button', { name: 'Hear it again' }).tap();
+  await expect.poll(voiceClips, { message: 'Hear it again played nothing', timeout: 5_000 }).toBeGreaterThan(before);
+  const robot = await page.evaluate(() => (window as unknown as { __robot: string[] }).__robot);
+  expect(robot, "lines read by the phone's robot voice instead of Noel's recording").toEqual([]);
+});

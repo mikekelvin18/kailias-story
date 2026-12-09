@@ -37,7 +37,8 @@ interface RunningState {
 import { testing } from '@/lib/testHooks';
 import { activeChild, childAgeYears } from '@/lib/family';
 import { ageInMonths } from '@/lib/milestones';
-import { GAMES, BANK, QUESTIONS_PER_GAME, CHALLENGE_QS, CHALLENGE_STEPS, firstQuestion, nextChallenge, maxChallengeLen, nextPlacementQuestion, placementGamesFit } from '@/lib/placementBank';
+import { GAMES, BANK, QUESTIONS_PER_GAME, CHALLENGE_QS, CHALLENGE_STEPS, firstQuestion, nextChallenge, maxChallengeLen, nextPlacementQuestion, placementGamesFit, spokenQuestion } from '@/lib/placementBank';
+import { say, hushOwn } from '@/lib/voice';
 
 // Noel's one-line "why" after a miss (Muse round 4), matched by how the
 // question starts. Plain words a child can follow.
@@ -700,6 +701,8 @@ function gripEvidence(grip: string | null): Evidence[] {
   return ev;
 }
 
+const VOICE_OWNER = 'placement';
+
 export default function GamesPage() {
   const { state, loaded, chronoMonths, setChildInfo, setAssessmentType, setDomainScore, setDomainEvidence, setChallengeRound, setPlacementRun, setFineMotorInputMethod, setGraspPattern, setFineMotorSubScores, completeAssessment } = useAssessment();
   const router = useRouter();
@@ -740,6 +743,20 @@ export default function GamesPage() {
   const cur      = asked[asked.length - 1];
   const question = game ? bank[cur] : null;
   const questionIdx = asked.length - 1;
+
+  // Noel reads each question aloud (Kelvin 2026-12-09: every question fits
+  // the child's age, and most 5-year-olds can't read yet). A reading
+  // question reads only its instruction, never the words it tests.
+  const spoken = game && question ? spokenQuestion(game.key, question) : '';
+  const readQuestion = () => { if (spoken) say(spoken, { owner: VOICE_OWNER }); };
+  const waitingToResume = resumeAt != null || challengeResume != null;
+  useEffect(() => {
+    if (mode === 'unknown' || submitted || waitingToResume || !spoken) return;
+    const t = setTimeout(readQuestion, 450); // after the card's swap-in
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, gameStep, cur, waitingToResume]);
+  useEffect(() => () => hushOwn(VOICE_OWNER), []);
   const isLastQ  = challenge
     ? asked.length >= CHALLENGE_QS || (!!game && submitted
       && nextChallenge(bank, age, placedIdx(game.key), asked, cur, evidence[evidence.length - 1]?.r === 1) == null)
@@ -1082,7 +1099,17 @@ export default function GamesPage() {
               style={{ background: game.color }}>
               {!challenge && bonusIdx > 0 ? '★' : questionIdx + 1}
             </span>
-            <p className="text-gray-800 font-semibold text-lg leading-relaxed">{question.text}</p>
+            <p className="flex-1 text-gray-800 font-semibold text-lg leading-relaxed">{question.text}</p>
+            {spoken && (
+              <button type="button" aria-label="Hear it again" data-hear-question onClick={() => { hushOwn(VOICE_OWNER); readQuestion(); }}
+                className="flex-shrink-0 w-12 h-12 -mt-1 inline-flex items-center justify-center"
+                style={{ background: '#FFF7E6', border: '2px solid #1F2340', borderRadius: 'var(--ks-leaf-sm)' }}>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path d="M4 9 H8 L13 5 V19 L8 15 H4z" fill="#F4AE3F" stroke="#1F2340" strokeWidth="1.6" strokeLinejoin="round" />
+                  <path d="M16 9 Q18.5 12 16 15 M18.5 6.5 Q23 12 18.5 17.5" fill="none" stroke="#1F2340" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
           </div>
 
           {question.type === 'choice' && question.options && (
