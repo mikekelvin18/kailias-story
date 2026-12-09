@@ -304,14 +304,20 @@ for (const still of [false, true]) {
     // Noel's picture beside his speech bubble
     const noel = page.locator('div:has(> [data-guide]) > :first-child');
     const kailia = page.locator('[data-actor="Kailia"]');
-    // A blink lasts about 0.2 s, every 2½–5½ s (meshRig.ts). Looking at both
-    // characters in turn with a pause missed every blink on a slow CI machine
-    // now and then, so each is watched on its own, back to back, for up to
-    // 20 s, stopping at the first change.
+    // A blink lasts about 0.2 s, every 2½–5½ s (meshRig.ts). Each character is watched on its own, back to
+    // back, for up to 20 s, stopping at the first change. Pictures are of the spot each one stands in: an
+    // element screenshot waits for a moving character to hold still before scrolling to it, which never
+    // happens on a slow check machine with motion on.
+    const shot = async (l: typeof noel) => {
+      const b = await l.boundingBox();
+      if (!b) throw new Error('character not on screen');
+      return (await page.screenshot({ animations: 'allow', clip: b })).toString('base64');
+    };
+    await noel.scrollIntoViewIfNeeded(); await kailia.scrollIntoViewIfNeeded();
     const changes = async (who: typeof noel) => {
       const seen = new Set<string>();
       const until = Date.now() + 20_000;
-      while (Date.now() < until && seen.size < 2) seen.add((await who.screenshot({ animations: 'allow' })).toString('base64'));
+      while (Date.now() < until && seen.size < 2) seen.add(await shot(who));
       return seen.size;
     };
     expect(await changes(noel), 'Noel never moved or blinked in 20 s').toBeGreaterThan(1);

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import LivingSky from '@/components/scenery/LivingSky';
 import { FRONT_SCENES, sceneY, type SkyPhase } from '@/lib/frontScene';
 import NoelHello from '@/components/NoelHello';
+import { IntroOnFirstOpen, WatchStoryButton } from '@/components/IntroVideo';
 import { useAssessment } from '@/context/AssessmentContext';
 import { SETUP_STEPS } from '@/components/ui/StepGuide';
 
@@ -87,6 +88,8 @@ export default function LandingPage() {
         )}
         <div className="absolute inset-0" style={{ background: scene.veil }} />
       </div>
+      {/* Kailia & Noel's cartoon intro: opens once on a device's first visit. */}
+      <IntroOnFirstOpen />
       {/* clouds only in the painted sky, never drifting over the grass */}
       {phase && <div aria-hidden="true" className="fixed inset-0 pointer-events-none"
         style={{ zIndex: 0, WebkitMaskImage: 'linear-gradient(180deg, #000 0%, #000 22%, transparent 38%)', maskImage: 'linear-gradient(180deg, #000 0%, #000 22%, transparent 38%)' }}>
@@ -138,6 +141,8 @@ export default function LandingPage() {
         {!returning && (
           <Link href="/try" className="ks-stamp ks-stamp-paper mt-4 w-full">Try one game first, no sign-up</Link>
         )}
+        {/* Replays Kailia & Noel's intro cartoon any time. */}
+        <WatchStoryButton className="mt-4" />
 
         {/* three short chapters, each a floating box: numeral, title, a line */}
         <h2 className="ks-bubbly mt-14 text-[38px]" style={{ letterSpacing: '0.01em', WebkitTextStroke: '6px var(--ks-ink)', textShadow: '0 4px 0 var(--ks-ink)' }}>How it works</h2>
