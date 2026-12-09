@@ -70,6 +70,11 @@ export const SKILL_INFO: Record<string, SkillNote> = {
     builds: 'Sorting by category under time pressure, quick color/rule matching, and impulse control (waiting for the right bin).',
     notices: 'Sorting accuracy, average decision speed, and how many colors your child can juggle at once.',
   },
+  'noel-roll': {
+    skills: ['🤲 Hand–eye timing', '🧠 Focus'],
+    builds: 'Timing a tap to something moving toward you (anticipation timing), watching ahead while acting, and staying with a task as it speeds up.',
+    notices: 'Logs cleared on the first try, how early or late each bounce starts, and fireflies caught as the hill gets faster.',
+  },
   'firefly-catch': {
     skills: ['🤲 Hand skills', '⚡ Reaction speed'],
     builds: 'Finger accuracy on moving targets, controlled dragging, and hand–eye coordination.',
