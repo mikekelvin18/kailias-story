@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import RollingNoel from '@/components/characters/RollingNoel';
-import { rollDistance } from '@/lib/noelRoll';
+import { rollDistance, POSE_PX, SHEET_BALL } from '@/lib/noelRoll';
 
 // the Trail's three painted strips (app/play/trail-walk), in a 300-high scene
 const BANDS = [
@@ -52,7 +52,7 @@ export default function NoelRollStage() {
   const ball = Math.min(84 * k, vw * 0.22);
   // curling up where he stands: the whole short roll is centred in the scene
   const shift = curl ? (rollDistance({ curl }) * ball / 4) * (from === 'left' ? 1 : -1) : 0;
-  const box = ball * 396 / 259;
+  const box = ball * POSE_PX.ready[1] / SHEET_BALL;
 
   return (
     <main className={`${film ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col items-center justify-center gap-4`}

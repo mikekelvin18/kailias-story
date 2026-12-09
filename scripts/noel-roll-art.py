@@ -32,6 +32,13 @@ def ball_square(im: Image.Image) -> Image.Image:
     cx = (rows[y0][0] + rows[y0][-1]) / 2
     bottom = max(y for y, r in enumerate(rows) if len(r))
     cy = bottom + 1 - d / 2                       # middle of the round body
+    # the sheet's grey ground shadow would turn with the ball: keep only the
+    # round body below its middle (the ears above stay)
+    arr = np.array(im)
+    yy, xx = np.mgrid[0:arr.shape[0], 0:arr.shape[1]]
+    outside = ((xx - cx) ** 2 + (yy - cy) ** 2 > (d / 2 + 1.5) ** 2) & (yy > cy)
+    arr[outside, 3] = 0
+    im = Image.fromarray(arr)
     side = round(d / BALL_FILL)
     out = Image.new('RGBA', (side, side), (0, 0, 0, 0))
     out.alpha_composite(im, (round(side / 2 - cx - 0.5), round(side / 2 - cy)))
