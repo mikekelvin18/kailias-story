@@ -17,8 +17,8 @@ export default function ResultsDisclaimer({ tone = 'dark' }: { tone?: 'dark' | '
     <div className="rounded-2xl p-5 mb-8 text-sm"
       style={dark
         ? { background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }
-        : { background: '#EFF6FF', border: '1.5px solid #BFDBFE' }}>
-      <p className={dark ? 'text-purple-100 leading-relaxed' : 'text-blue-950 text-xs leading-relaxed'}>
+        : { background: 'var(--ks-cream)', border: '1.5px solid var(--ks-ink)', borderRadius: '16px 5px 16px 5px' }}>
+      <p className={dark ? 'text-amber-50 leading-relaxed' : 'text-[#1F2340] text-xs leading-relaxed'}>
         <strong className={dark ? 'text-white' : ''}>About these results.</strong> {RESULTS_DISCLAIMER}
       </p>
     </div>

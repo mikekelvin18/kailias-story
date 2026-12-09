@@ -1,0 +1,120 @@
+/* ── Kailia's Story look: "Lantern & Paper" (2026-12-08) ──
+   The app's own visual identity, taken from its story: Kailia's lantern
+   in a night forest, told in a storybook. Three ideas, used everywhere:
+     1. Paper and ink, not white cards and gray boxes. Pages sit on warm
+        paper; things are separated by ink rules, not by floating cards.
+     2. Lantern light is the one bright color: it marks the ONE thing to
+        tap. Everything else is ink, paper, moss or night.
+     3. Cut-paper shapes: buttons and panels have "leaf" corners (two
+        round, two nearly square) and a solid ink shadow like a printed
+        sticker; never pill buttons or soft blurry drop shadows.
+   Type: Grandstander (rounded, bubbly print made for kids) for headings,
+   titles and big buttons; Andika (made for children learning to read) for
+   everything else. Never serif, script or italic "cursive-looking" type
+   (Kelvin 2026-12-08). No all-caps labels, no tiny eyebrows above headings. */
+
+:root {
+  --ks-paper: #F6EEDF;
+  --ks-paper-2: #EBDFC8;
+  --ks-ink: #1F2340;
+  --ks-ink-2: #4A4E69;
+  --ks-rule: rgba(31, 35, 64, 0.18);
+  --ks-lantern: #F4AE3F;
+  --ks-lantern-2: #E38B1E;
+  --ks-moss: #2E5B45;
+  --ks-berry: #A63D62;
+  --ks-night: #151A33;
+  --ks-cream: #FFF7E6;
+  --ks-leaf: 22px 6px 22px 6px;
+  --ks-leaf-sm: 16px 5px 16px 5px;
+  --ks-display: var(--font-display), 'Trebuchet MS', sans-serif;
+  --ks-text: var(--font-text), system-ui, sans-serif;
+}
+
+.ks-display {
+  font-family: var(--ks-display);
+  letter-spacing: 0;
+  line-height: 1.05;
+}
+.ks-text { font-family: var(--ks-text); }
+
+/* The one main action: a lantern-lit stamp. */
+.ks-stamp {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  min-height: 60px; padding: 14px 28px; border-radius: var(--ks-leaf);
+  font-family: var(--ks-display);
+  font-size: 23px; font-weight: 700; letter-spacing: -0.01em; color: var(--ks-ink);
+  background: var(--ks-lantern); border: 2.5px solid var(--ks-ink);
+  box-shadow: 0 6px 0 var(--ks-ink);
+  transition: transform 0.08s, box-shadow 0.08s; -webkit-tap-highlight-color: transparent;
+}
+.ks-stamp:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ks-ink); }
+/* A quieter companion: paper with an ink edge. */
+.ks-stamp-paper { background: var(--ks-cream); font-size: 19px; min-height: 54px; box-shadow: 0 5px 0 var(--ks-ink); }
+
+/* A plain ink link with a thick, offset underline (the second choice). */
+.ks-link {
+  font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px;
+  text-underline-offset: 5px; text-decoration-color: var(--ks-lantern-2);
+}
+
+/* The torn bottom edge of a painting, where it meets the paper. */
+.ks-tear { display: block; width: 100%; height: 26px; color: var(--ks-paper); }
+
+/* Ink rule between items (instead of separate cards). */
+.ks-rule { border-top: 1.5px solid var(--ks-rule); }
+
+/* Big storybook numeral that leads a short "chapter". */
+.ks-numeral {
+  font-family: var(--ks-display);
+  font-weight: 900; font-size: 48px; line-height: 0.9; color: var(--ks-lantern-2);
+}
+
+/* A paper panel, only where something really must be grouped. */
+.ks-panel {
+  background: var(--ks-cream); border: 2px solid var(--ks-ink); border-radius: var(--ks-leaf);
+  box-shadow: 0 5px 0 var(--ks-ink);
+}
+
+/* Bubbly sticker title (Kelvin 2026-12-08: the logo should feel bubbly, on
+   one line, not like an essay). Chunky round kid letters, cream with a fat
+   ink outline and a printed shadow; each letter bounces in (.gf-letter). */
+.ks-bubbly {
+  font-family: var(--ks-display);
+  font-weight: 900; letter-spacing: -0.01em; line-height: 1; white-space: nowrap;
+  color: var(--ks-cream);
+  -webkit-text-stroke: 7px var(--ks-ink); paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--ks-ink), 0 0 28px rgba(244, 174, 63, 0.55);
+}
+/* a page heading in the sticker style may wrap onto two lines */
+.ks-bubbly.ks-wrap { white-space: normal; line-height: 1.12; }
+/* the same on a light background: ink letters lifted by a lantern shadow */
+.ks-bubbly-ink {
+  font-family: var(--ks-display);
+  font-weight: 900; letter-spacing: -0.01em; line-height: 1;
+  color: var(--ks-ink); text-shadow: 0 4px 0 var(--ks-lantern);
+}
+
+/* Boxes that float gently over the sky (front page). Slow, small, calm. */
+@keyframes ks-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.ks-float { animation: ks-float 5s ease-in-out infinite; }
+:root[data-reduced-motion="true"] .ks-float, :root[data-calm="true"] .ks-float { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ks-float { animation: none; } }
+
+/* ── Grown-up pages ("hub": Parent Zone, results, progress, quests,
+   printables, plans). Each page's <main> carries .ks-hub. Kelvin
+   2026-12-08: keep the boxes (ink edge, leaf corners), the friendly sky
+   behind them, and kid-fun type; not formal, not generic white cards. ── */
+.ks-hub h1, .ks-hub h2, .ks-hub h3 { font-family: var(--ks-display); letter-spacing: 0; }
+/* the big boxes: leaf corners, printed ink edge */
+.ks-hub .rounded-3xl {
+  border-radius: var(--ks-leaf) !important;
+  border: 2px solid var(--ks-ink);
+  box-shadow: 0 4px 0 var(--ks-ink) !important;
+}
+/* boxes inside boxes: leaf corners only, no extra edge */
+.ks-hub .rounded-3xl .rounded-3xl, .ks-hub .rounded-2xl { border-radius: var(--ks-leaf-sm) !important; }
+.ks-hub .rounded-3xl .rounded-3xl { box-shadow: none !important; border-width: 1.5px; }
+/* buttons and links that were pills become small leaf stamps */
+.ks-hub :is(a, button).rounded-full { border-radius: var(--ks-leaf-sm) !important; }
+.ks-hub :is(a, button).rounded-full:is(.font-extrabold, .font-bold) { font-family: var(--ks-display); }

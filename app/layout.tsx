@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { Baloo_2 } from 'next/font/google';
+import { Baloo_2, Grandstander, Andika } from 'next/font/google';
 import './globals.css';
+import './identity.css';
 import { AssessmentProvider } from '@/context/AssessmentContext';
 import AccessibilityProvider from '@/components/AccessibilityProvider';
 import PaintKit from '@/components/art/PaintKit';
@@ -19,6 +20,22 @@ const baloo = Baloo_2({
   variable: '--font-baloo',
 });
 
+// The app's own look ("Lantern & Paper", app/identity.css). Kelvin
+// 2026-12-08: letters must be kid-friendly print, never cursive-looking.
+// Grandstander: a rounded, bubbly print face made for children, for titles
+// and big buttons. Andika: made for children learning to read (simple a, g,
+// clear shapes), for everything else.
+const grandstander = Grandstander({
+  subsets: ['latin'],
+  weight: ['600', '700', '800', '900'],
+  variable: '--font-display',
+});
+const andika = Andika({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-text',
+});
+
 export const metadata: Metadata = {
   title: "Kailia's Story — A Learning Adventure",
   description: "A fun, evidence-inspired learning journey for children ages 2–12.",
@@ -26,7 +43,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${baloo.variable}`}>
+    <html lang="en" className={`h-full ${baloo.variable} ${grandstander.variable} ${andika.variable}`}>
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider />
         <ImageRetry />

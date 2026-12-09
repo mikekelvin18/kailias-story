@@ -92,8 +92,9 @@ export interface RigPlayer {
 
 /**
  * Starts the rig on a canvas. Returns null when WebGL is unavailable, so
- * the caller keeps showing the plain picture. With `still` it draws one
- * resting frame and never animates (Reduce motion).
+ * the caller keeps showing the plain picture. With `still` (Reduce motion)
+ * nothing sways or bends, but the eyes still blink now and then: a frame is
+ * drawn only while a blink is happening (round 16: characters looked frozen).
  */
 export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement | HTMLCanvasElement | (HTMLImageElement | HTMLCanvasElement)[], rig: PetRig, still: boolean, seed = 0): RigPlayer | null {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
@@ -215,7 +216,7 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
 
   const draw = (t: number) => {
     resize();
-    const blink = still ? 0 : blinkAmount(t);
+    const blink = blinkAmount(t);
     const sincePoke = t - pokeAt;
     const excite = still ? 0 : Math.max(0, 1 - sincePoke / POKE_SECONDS);
     const angles = rig.bones.map(bn => {
@@ -255,8 +256,20 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
 
   let raf = 0;
   let t0 = performance.now() - (rig.once ? 0 : (seed % 7) * 1000);
-  const loop = (now: number) => { draw((now - t0) / 1000); raf = requestAnimationFrame(loop); };
-  if (still) draw(0); else raf = requestAnimationFrame(loop);
+  let lastBlink = 0;
+  const loop = (now: number) => {
+    const t = (now - t0) / 1000;
+    if (!still) draw(t);
+    else {
+      // still: redraw only while the eyelids move (cheap when nothing does)
+      const b = rig.eyes.length && !rig.once ? blinkAmount(t) : 0;
+      if (b > 0 || lastBlink > 0) draw(t);
+      lastBlink = b;
+    }
+    raf = requestAnimationFrame(loop);
+  };
+  const begin = () => { if (still) draw(0); raf = requestAnimationFrame(loop); };
+  begin();
   let playing = true;
   // a still frame is redrawn when the canvas changes size
   const ro = new ResizeObserver(() => { if (still) draw(0); });
@@ -270,7 +283,7 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
       cancelAnimationFrame(raf); raf = 0;
       if (!on) return;
       if (rig.once) t0 = performance.now();
-      if (still) draw(0); else raf = requestAnimationFrame(loop);
+      begin();
     },
     destroy() {
       cancelAnimationFrame(raf);

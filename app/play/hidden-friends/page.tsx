@@ -343,7 +343,7 @@ export default function WheresNoelPage() {
               title="Where's Noel?"
               theme={{ bg: 'radial-gradient(130% 85% at 50% 0%, #475569 0%, #1e293b 55%, #0f172a 100%)', accent: '#FB923C', accent2: '#EA580C' }}
               pet={pet}
-              story={<><p data-no-read className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
+              story={<><p data-no-read className="flex items-center gap-2 text-xs font-bold text-slate-500 mb-2">
                 <PieceIcon kind={scene.treasure.piece} size={22} /> <span data-level-place>Level {level} · {place.label}: {place.name}</span>
               </p>
               <p data-no-read className="text-sm font-extrabold text-slate-700 -mt-1 mb-1">Today&apos;s hiding place: {scene.name}</p>

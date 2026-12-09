@@ -114,7 +114,7 @@ export default function PlaySettings() {
       </summary>
       <div className="px-4 pb-5 pt-1">
         {/* ── Sounds ── */}
-        <p className="text-xs font-extrabold uppercase tracking-wide text-gray-500 mt-1 mb-2 px-1">Sounds</p>
+        <p className="text-xs font-extrabold text-gray-500 mt-1 mb-2 px-1">Sounds</p>
         {soundOff && (
           <p className="text-xs font-semibold text-amber-800 rounded-xl p-2.5 mb-2" style={{ background: '#FEF3C7' }}>
             Paused while &ldquo;Sound off&rdquo; is on (in Display &amp; accessibility).
@@ -131,7 +131,7 @@ export default function PlaySettings() {
           checked={a.gentleSounds} onChange={v => { set({ gentleSounds: v }); setTimeout(testChime, 60); }} />
 
         {/* ── Seeing & feeling ── */}
-        <p className="text-xs font-extrabold uppercase tracking-wide text-gray-500 mt-4 mb-2 px-1">Seeing &amp; feeling</p>
+        <p className="text-xs font-extrabold text-gray-500 mt-4 mb-2 px-1">Seeing &amp; feeling</p>
         <Switch label="Low visual"
           note="Everything Calm mode does, plus no confetti (one still star instead), fewer moving things, and calmer, less busy scenes in Where's Noel? and Reef Explorer."
           checked={a.lowVisual} onChange={v => set({ lowVisual: v })} />
@@ -143,7 +143,7 @@ export default function PlaySettings() {
         </p>
 
         {/* ── Talking ── */}
-        <p className="text-xs font-extrabold uppercase tracking-wide text-gray-500 mt-4 mb-2 px-1">Talking</p>
+        <p className="text-xs font-extrabold text-gray-500 mt-4 mb-2 px-1">Talking</p>
         <Switch label="Pause for my child to talk"
           note="Now and then Kailia stops and says &quot;Your turn!&quot; (a sound, a word, or the story in their own words, by age). Nothing is recorded: the app never uses the microphone. Tap the small Grown-up button to note how it went."
           checked={a.talkPauses !== false} onChange={v => set({ talkPauses: v })} />
@@ -153,7 +153,7 @@ export default function PlaySettings() {
         )}
 
         {/* ── Breaks ── */}
-        <p className="text-xs font-extrabold uppercase tracking-wide text-gray-500 mt-4 mb-2 px-1">Breaks &amp; play time</p>
+        <p className="text-xs font-extrabold text-gray-500 mt-4 mb-2 px-1">Breaks &amp; play time</p>
         <Choices name="Break reminder" label="Break reminder"
           note={`Kailia suggests resting our eyes and a movement quest with a grown-up. Recommended: ${autoBreak || 15} minutes${a.breakMinutes === 'auto' ? ' (chosen for your child’s age)' : ''}.`}
           value={a.breakMinutes === 'auto' ? 'auto' : String(a.breakMinutes)}

@@ -6,7 +6,7 @@ import PandaSprite from '@/components/characters/PandaSprite';
 export default function NotFound() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-4 py-12 text-center"
-      style={{ background: 'linear-gradient(135deg, #667EEA 0%, #764BA2 50%, #F093FB 100%)' }}>
+      style={{ background: 'linear-gradient(180deg, #1B2142 0%, #151A33 100%)' }}>
       <PandaSprite size={130} expression="thinking" />
       <h1 className="text-3xl font-extrabold text-white mt-4 drop-shadow-lg">Hmm, this path is hidden!</h1>
       <p className="text-lg text-white mt-2 max-w-sm" style={{ opacity: 0.92 }}>

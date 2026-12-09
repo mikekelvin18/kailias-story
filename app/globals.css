@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 body {
-  background: #FFF9F0;
-  font-family: var(--font-baloo), 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+  background: #F6EEDF;
+  font-family: var(--font-text), system-ui, sans-serif;
 }
 
 /* min-h-screen defaults to 100vh, which on mobile browsers is measured
@@ -27,6 +27,13 @@ body {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001s !important;
   scroll-behavior: auto !important;
+}
+/* …except a blink. Kailia's and Noel's eyelids keep blinking now and then
+   (a tiny, slow change, not movement across the screen), so the characters
+   never look frozen (round 16). */
+:root[data-reduced-motion="true"] .live-lid {
+  animation-duration: 4.2s !important;
+  animation-iteration-count: infinite !important;
 }
 
 /* Text size — Tailwind's text-* utilities are rem-based, so scaling the
@@ -617,7 +624,7 @@ button:active {
 }
 .live-poke-shadow { animation: live-poke-shadow 0.7s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .live-turn, .live-breathe, .live-hop, .live-lid, .live-breathe-shadow, .live-hop-shadow { animation: none; }
+  .live-turn, .live-breathe, .live-hop, .live-breathe-shadow, .live-hop-shadow { animation: none; }
 }
 
 /* ── Live art (components/characters/LiveArt.tsx) ──
@@ -899,13 +906,15 @@ button:active {
 /* Calm mode (grown-ups' Display settings): no painted scenery behind games */
 :root[data-calm="true"] .gf-backdrop { display: none; }
 .gf-back {
-  display: inline-flex; align-items: center; min-height: 48px; padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 16px;
-  color: #fff; background: rgba(255,255,255,0.16); border: 1.5px solid rgba(255,255,255,0.35);
+  display: inline-flex; align-items: center; min-height: 48px; padding: 8px 18px; border-radius: var(--ks-leaf-sm); font-weight: 600; font-size: 16px;
+  color: var(--ks-ink); background: var(--ks-cream); border: 2px solid var(--ks-ink); box-shadow: 0 4px 0 var(--ks-ink);
 }
+/* Game titles: the storybook serif in cream with a printed ink shadow
+   (Lantern & Paper, app/identity.css), no glow or outlined bubble letters. */
 .gf-title {
-  margin: 6px 0 4px; font-size: 40px; line-height: 1.05; font-weight: 900; letter-spacing: 0.5px; color: #fff;
-  -webkit-text-stroke: 1.5px #3b2416; paint-order: stroke fill;
-  text-shadow: 0 4px 0 #3b2416, 0 0 26px var(--gf-accent, #A855F7), 0 0 4px var(--gf-accent, #A855F7);
+  margin: 6px 0 4px; font-family: var(--ks-display);
+  font-size: 44px; line-height: 1.02; font-weight: 700; letter-spacing: -0.02em; color: var(--ks-cream);
+  text-shadow: 0 3px 0 var(--ks-ink), 0 0 18px rgba(21,26,51,0.65);
 }
 @keyframes gf-letter {
   0%   { transform: translateY(-18px) scale(0.85, 1.15) rotate(-6deg); opacity: 1; }
@@ -956,13 +965,13 @@ button:active {
   100% { transform: scale(1); opacity: 1; }
 }
 .gf-bubble {
-  position: relative; padding: 14px 16px; border-radius: 22px; background: #FFFDF6;
-  border: 3px solid #3b2416; box-shadow: 0 6px 0 rgba(59,36,22,0.35);
+  position: relative; padding: 14px 16px; border-radius: var(--ks-leaf); background: var(--ks-cream); color: var(--ks-ink);
+  border: 2.5px solid var(--ks-ink); box-shadow: 0 5px 0 var(--ks-ink);
   opacity: 1; transform-origin: 18% 0%; animation: gf-bubble 0.4s cubic-bezier(.3,.7,.4,1) both;
 }
 .gf-bubble-tail {
-  position: absolute; top: -14px; left: 22%; width: 22px; height: 22px; background: #FFFDF6;
-  border-left: 3px solid #3b2416; border-top: 3px solid #3b2416; transform: rotate(45deg) skew(8deg, 8deg); border-radius: 4px 0 0 0;
+  position: absolute; top: -14px; left: 22%; width: 22px; height: 22px; background: var(--ks-cream);
+  border-left: 2.5px solid var(--ks-ink); border-top: 2.5px solid var(--ks-ink); transform: rotate(45deg) skew(8deg, 8deg); border-radius: 4px 0 0 0;
 }
 @keyframes gf-rise-in {
   0%   { transform: translateY(10px); opacity: 1; }
@@ -972,29 +981,31 @@ button:active {
 .gf-rise-in { opacity: 1; animation: gf-rise-in 0.4s ease-out both; }
 /* the Play button */
 @keyframes gf-breathe {
-  0%, 100% { transform: scale(1); box-shadow: 0 7px 0 #3b2416, 0 0 0 0 var(--gf-accent, #A855F7); }
-  50%      { transform: scale(1.06); box-shadow: 0 7px 0 #3b2416, 0 0 0 12px rgba(255,255,255,0); }
+  0%, 100% { transform: scale(1); box-shadow: 0 7px 0 var(--ks-ink); }
+  50%      { transform: scale(1.03); box-shadow: 0 7px 0 var(--ks-ink); }
 }
 @keyframes gf-shine { 0%, 55% { transform: translateX(-130%) skewX(-20deg); } 100% { transform: translateX(260%) skewX(-20deg); } }
 .gf-cta {
   position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
-  min-width: 220px; padding: 18px 40px; border-radius: 999px; font-size: 22px; font-weight: 900;
-  border: 3px solid #3b2416; box-shadow: 0 7px 0 #3b2416;
+  min-width: 220px; padding: 16px 36px; border-radius: var(--ks-leaf); font-size: 23px; font-weight: 700;
+  font-family: var(--ks-display); letter-spacing: -0.01em;
+  border: 2.5px solid var(--ks-ink); box-shadow: 0 7px 0 var(--ks-ink);
   animation: gf-breathe 1.8s ease-in-out infinite; transition: transform 0.1s;
   -webkit-tap-highlight-color: transparent;
 }
-.gf-cta:active { animation: none; transform: translateY(5px) scale(0.95, 0.9); box-shadow: 0 2px 0 #3b2416; }
-.gf-shine {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
-  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.65), rgba(255,255,255,0));
-  animation: gf-shine 2.8s ease-in-out infinite;
-}
+.gf-cta:active { animation: none; transform: translateY(5px); box-shadow: 0 2px 0 var(--ks-ink); }
+.gf-shine { display: none; }
 .gf-soft {
-  display: inline-flex; align-items: center; justify-content: center; padding: 14px 26px; border-radius: 999px;
-  font-size: 18px; font-weight: 800; color: #3b2416; background: #FFFDF6; border: 3px solid #3b2416;
-  box-shadow: 0 5px 0 #3b2416; transition: transform 0.1s;
+  display: inline-flex; align-items: center; justify-content: center; padding: 13px 26px; border-radius: var(--ks-leaf-sm);
+  font-size: 18px; font-weight: 600; color: var(--ks-ink); background: var(--ks-cream); border: 2.5px solid var(--ks-ink);
+  box-shadow: 0 5px 0 var(--ks-ink); transition: transform 0.1s;
 }
-.gf-soft:active { transform: translateY(4px) scale(0.96, 0.92); box-shadow: 0 1px 0 #3b2416; }
+.gf-soft:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ks-ink); }
+/* the happy line on the finish screen: a slip of paper, ink words */
+.gf-note {
+  padding: 12px 18px; font-size: 18px; font-weight: 500; line-height: 1.4; color: var(--ks-ink);
+  background: var(--ks-cream); border: 2px solid var(--ks-ink); border-radius: var(--ks-leaf-sm); box-shadow: 0 4px 0 var(--ks-ink);
+}
 /* the party */
 @keyframes gf-confetti {
   0%   { transform: translate(0, 0) rotate(0deg); }
@@ -1007,23 +1018,20 @@ button:active {
 @keyframes gf-flutter { 0%, 100% { transform: rotateX(0deg) rotateY(0deg); } 50% { transform: rotateX(70deg) rotateY(50deg); } }
 .gf-flutter { animation: gf-flutter 0.7s ease-in-out infinite; }
 @keyframes gf-rays { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
-.gf-rays {
-  width: 560px; height: 560px; border-radius: 50%; pointer-events: none;
-  background: repeating-conic-gradient(rgba(255,255,255,0.16) 0deg 10deg, rgba(255,255,255,0) 10deg 24deg);
-  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%);
-  animation: gf-rays 22s linear infinite;
-}
+.gf-rays { display: none; }
 @keyframes gf-ribbon {
   0%   { transform: scale(0.2) rotate(-14deg); opacity: 0; }
   55%  { transform: scale(1.12) rotate(3deg); opacity: 1; }
   75%  { transform: scale(0.96) rotate(-1deg); }
   100% { transform: scale(1) rotate(0deg); opacity: 1; }
 }
+/* "Level N complete!": a cut-paper banner with notched ends, storybook serif */
 .gf-ribbon {
-  display: inline-block; padding: 12px 30px; font-size: 28px; font-weight: 900; color: #fff; line-height: 1.1;
-  background: linear-gradient(180deg, var(--gf-accent, #A855F7), color-mix(in srgb, var(--gf-accent, #A855F7) 70%, #3b2416));
-  border: 3px solid #3b2416; border-radius: 18px; box-shadow: 0 6px 0 #3b2416;
-  -webkit-text-stroke: 1px #3b2416; paint-order: stroke fill; text-shadow: 0 3px 0 #3b2416;
+  display: inline-block; padding: 14px 40px 16px; font-family: var(--ks-display);
+  font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--ks-ink); line-height: 1.05;
+  background: var(--ks-lantern);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+  filter: drop-shadow(0 5px 0 var(--ks-ink));
   opacity: 0; animation: gf-ribbon 0.7s cubic-bezier(.3,.7,.4,1) forwards;
 }
 @keyframes gf-party-hop {
@@ -1050,9 +1058,9 @@ button:active {
 .gf-fly-star { opacity: 0; animation: gf-fly-star 0.85s cubic-bezier(.5,0,.7,.4) forwards; }
 @keyframes gf-counter { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
 .gf-counter {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 20px; border-radius: 999px;
-  font-size: 24px; font-weight: 900; color: #3b2416; background: #FFF6C8; border: 3px solid #3b2416;
-  box-shadow: 0 5px 0 #3b2416, 0 0 24px #FDE04788; animation: gf-counter 0.18s ease-out;
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 20px; border-radius: var(--ks-leaf-sm);
+  font-size: 24px; font-weight: 700; color: var(--ks-ink); background: var(--ks-cream); border: 2px solid var(--ks-ink);
+  box-shadow: 0 4px 0 var(--ks-ink); animation: gf-counter 0.18s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
   .gf-letter, .gf-enter-right, .gf-drop-in, .gf-bubble, .gf-rise-in, .gf-ribbon, .gf-fly-star { animation: none; opacity: 1; }
@@ -1433,18 +1441,16 @@ html:has([data-play-field]), html:has([data-play-field]) body { overscroll-behav
 :root[data-contrast="more"] .gf-backdrop { opacity: 0.35; }
 :root[data-contrast="more"] [data-noel-bubble] { border: 2px solid #1F2937; color: #111827 !important; }
 
-/* ── "Your turn!" talking moment (components/TalkMoment.tsx) ──
-   The mouth opens and closes while Kailia asks; while she waits for the
-   child, the sound waves ripple out slowly instead. */
+/* ── "Say it out loud!" talking moment (components/TalkMoment.tsx) ──
+   The mouth opens and closes while Kailia asks, then gently rests while the
+   child talks to their grown-up. No sound waves: they looked like the app
+   was listening, and it never listens (round 16). */
 .tm-mouth { transform-origin: 60px 34px; animation: tm-talk 0.42s ease-in-out infinite; }
-.tm-waves { opacity: 0; }
-.tm-listening .tm-mouth { animation: tm-rest 2.4s ease-in-out infinite; }
-.tm-listening .tm-waves { animation: tm-waves 1.6s ease-in-out infinite; }
+.tm-waves { display: none; }
+.tm-talking .tm-mouth { animation: tm-rest 2.4s ease-in-out infinite; }
 @keyframes tm-talk { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.55) scaleX(1.06); } }
 @keyframes tm-rest { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-@keyframes tm-waves { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
-:root[data-reduced-motion="true"] :is(.tm-mouth, .tm-waves) { animation: none !important; }
-:root[data-reduced-motion="true"] .tm-listening .tm-waves { opacity: 0.8; }
+:root[data-reduced-motion="true"] .tm-mouth { animation: none !important; }
 
 /* "Done for today": Noel's sleepy z's drift up slowly */
 .dt-zzz { animation: dt-zzz 3s ease-in-out infinite; }

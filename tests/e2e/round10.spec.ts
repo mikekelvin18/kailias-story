@@ -169,7 +169,7 @@ test('Kailia\'s Trail: every join message names the animal that asked', async ({
   const errors = watchErrors(page);
   await page.setViewportSize(MUSE);
   await seedFamily(page, { motion: true });
-  const talk = page.getByRole('dialog', { name: 'Your turn to talk' });
+  const talk = page.getByRole('dialog', { name: 'Say it out loud' });
   await page.goto('/play/trail-walk');
   let checked = 0;
   for (let walk = 0; walk < 5; walk++) {
