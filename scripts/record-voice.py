@@ -72,7 +72,7 @@ LANG = 'en-gb' if VOICE.startswith('b') else 'en-us'
 KAILIA_SOUND = 'kˌaɪlˈiːjɐ'
 NOEL_SOUND = 'noʊˈɛl'
 NAME_SOUNDS = [
-    (re.compile(r'k[ˈˌ]?aɪl[ˈˌ]?i[ː]?ə'), KAILIA_SOUND),   # how the voice guesses Kailia
+    (re.compile(r'k[ˈˌ]?aɪl[ˈˌ]?i[ː]?[əɚ]'), KAILIA_SOUND),   # how the voice guesses Kailia
     (re.compile(r'n[ˈˌ]?oʊl'), NOEL_SOUND),                  # how the voice guesses Noel
 ]
 # Part of every name line's file name, so a line recorded with other name
