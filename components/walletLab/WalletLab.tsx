@@ -129,7 +129,7 @@ export default function WalletLab({ config }: { config: WalletLabPublicConfig })
       <div className="max-w-lg mx-auto space-y-5">
         <BackButton href="/family" label="Parent Zone" />
         <header>
-          <p className="text-xs font-extrabold tracking-widest text-violet-700">EXPERIMENT</p>
+          <p className="text-xs font-extrabold text-violet-700">EXPERIMENT</p>
           <h1 className="text-2xl font-extrabold">Pet card for your phone&apos;s wallet</h1>
           <p className="mt-1 font-semibold text-gray-700">Your child&apos;s care pet as an Apple Wallet or Google Wallet card. It grows when the pet grows and never gets sick or goes away.</p>
         </header>

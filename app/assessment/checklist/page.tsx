@@ -286,7 +286,7 @@ export default function ChecklistPage() {
         </div>
 
         {/* Evidence note */}
-        <p className="text-center text-gray-400 text-xs mt-4 italic">
+        <p className="text-center text-gray-400 text-xs mt-4">
           📚 {BASIS_NOTE}
         </p>
 

@@ -42,7 +42,7 @@ export default function PrintablesPage() {
   const doneCount = Object.keys(progress).length;
 
   return (
-    <main className="min-h-screen kp-nav-pad" style={{ background: theme.background, isolation: 'isolate' }}>
+    <main className="ks-hub min-h-screen kp-nav-pad" style={{ background: theme.background, isolation: 'isolate' }}>
       <LivingSky mood={bright ? 'day' : 'night'} />
       <div className="max-w-md sm:max-w-xl lg:max-w-3xl mx-auto px-4 pt-5">
         <div className="flex items-center justify-between mb-3">
@@ -77,7 +77,7 @@ export default function PrintablesPage() {
           const info = CATEGORY_INFO[cat];
           return (
             <section key={cat} className="mb-5">
-              <h2 className={`text-sm font-extrabold uppercase tracking-wide mb-2 px-1 ${theme.subtitle}`}>
+              <h2 className={`text-sm font-extrabold mb-2 px-1 ${theme.subtitle}`}>
                 {info.emoji} {info.label}
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">

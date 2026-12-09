@@ -660,7 +660,7 @@ export default function AdventureMap() {
             so they come before the map, with a why note */}
         {band !== null && (
           <Link href="/activities" className="block min-h-[48px] mb-1.5 sm:mb-3 rounded-xl sm:rounded-2xl p-1.5 sm:p-4 transition-transform hover:scale-[1.02] active:scale-[0.98] flex-shrink-0"
-            style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)', boxShadow: '0 4px 18px rgba(251,191,36,0.35)' }}>
+            style={{ background: '#F4AE3F', border: '2px solid #1F2340', borderRadius: 'var(--ks-leaf-sm)', boxShadow: '0 4px 0 #1F2340' }}>
             <div className="flex items-center gap-2 sm:gap-3">
               <span className="text-xl sm:text-4xl">{BAND_INFO[band].emoji}</span>
               <div className="flex-1 min-w-0">
@@ -782,17 +782,17 @@ export default function AdventureMap() {
       {/* ── Starlight guide — explains the whole reward system ── */}
       {showGuide && (
         <OnTop>
-        <div className="fixed inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Starlight"
+        <div className="fixed inset-0 z-[65] flex overflow-y-auto p-4" role="dialog" aria-modal="true" aria-label="Starlight"
           style={{ background: 'rgba(10,8,40,0.84)' }} onClick={() => setShowGuide(false)}>
-          <div className="relative w-full max-w-md rounded-3xl p-5 bounce-in shadow-2xl"
-            style={{ background: 'linear-gradient(180deg, #1e1b4b, #312e81)', border: '2px solid rgba(253,224,71,0.35)' }}
+          <div className="relative m-auto w-full max-w-md p-5 bounce-in"
+            style={{ background: 'linear-gradient(180deg, #1F2340, #151A33)', borderRadius: 'var(--ks-leaf)', border: '3px solid var(--ks-lantern)', boxShadow: '0 7px 0 #0c0f22, 0 28px 80px rgba(0,0,0,0.5)' }}
             onClick={e => e.stopPropagation()}>
             <PopupClose onClose={() => setShowGuide(false)} color="#FBBF24" />
             <div className="text-center mb-3">
               <PandaSprite size={70} expression="excited" className="mx-auto float" />
-              <h2 className="text-2xl font-extrabold text-yellow-300 inline-flex items-center gap-2"><StarIcon size={26} /> Starlight!</h2>
+              <h2 className="ks-bubbly text-3xl inline-flex items-center gap-2"><StarIcon size={26} /> Starlight!</h2>
             </div>
-            <div className="space-y-2.5 text-sm font-semibold text-indigo-100">
+            <div className="space-y-2.5 text-base font-semibold text-amber-50">
               <p className="rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.08)' }}>
                 Every quest you play sprinkles <strong className="text-yellow-300">starlight</strong> —
                 you earn it for <strong>trying</strong>, not just for being right!
@@ -810,7 +810,7 @@ export default function AdventureMap() {
                     <p key={c.name} className="flex items-center gap-2 py-0.5">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={c.art} alt="" width={32} height={32} style={{ width: 32, height: 32, objectFit: 'contain', filter: unlocked ? 'none' : 'grayscale(1) brightness(0.6)' }} />
-                      <span className={unlocked ? 'text-emerald-300' : 'text-indigo-300'}>
+                      <span className={unlocked ? 'text-emerald-300' : 'text-slate-300'}>
                         {c.name} — {unlocked ? 'awake! ✓' : <>sleeps until <StarIcon size={12} />{c.at}</>}
                       </span>
                     </p>
@@ -827,8 +827,7 @@ export default function AdventureMap() {
               </div>
             </div>
             <button onClick={() => setShowGuide(false)}
-              className="mt-4 w-full py-3 rounded-full text-lg font-extrabold text-indigo-950 shadow-xl"
-              style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)' }}>
+              className="ks-stamp mt-5 w-full" style={{ boxShadow: '0 6px 0 #0c0f22' }}>
               Got it!
             </button>
           </div>
@@ -839,40 +838,39 @@ export default function AdventureMap() {
       {/* ── Today's quests popup — the main event for little ones ── */}
       {dailyPrompt && band && !waitForStart && (
         <OnTop>
-        <div className="fixed inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Today's quests"
+        <div className="fixed inset-0 z-[65] flex overflow-y-auto p-4" role="dialog" aria-modal="true" aria-label="Today's quests"
           style={{ background: 'rgba(10,8,40,0.84)' }} onClick={dismissDaily}>
-          <div className="relative w-full max-w-md rounded-3xl p-5 bounce-in text-center"
-            style={{ background: 'linear-gradient(180deg, #FFFBEB, #FEF3C7)', border: '4px solid #FFFFFF', boxShadow: '0 28px 80px rgba(20,10,50,0.55)' }}
+          <div className="relative m-auto w-full max-w-md p-5 bounce-in text-center"
+            style={{ background: 'var(--ks-cream)', borderRadius: 'var(--ks-leaf)', border: '3px solid var(--ks-ink)', boxShadow: '0 7px 0 var(--ks-ink), 0 28px 80px rgba(10,12,30,0.5)' }}
             onClick={e => e.stopPropagation()}>
             <PopupClose onClose={dismissDaily} color="#F59E0B" />
             <PandaSprite size={84} expression="excited" className="mx-auto float" />
-            <h2 className="text-2xl font-extrabold text-amber-900 mt-1">Today&apos;s Quests!</h2>
-            <p className="text-sm font-semibold text-amber-800 mb-1">
+            <h2 className="ks-display text-3xl font-bold text-[#1F2340] mt-1">Today&apos;s Quests!</h2>
+            <p className="text-base font-semibold text-[#1F2340] mb-2">
               Noel picked {dailyPrompt.length === 1 ? 'a tiny adventure' : `${dailyPrompt.length} little adventures`} for {state.childName ? `${state.childName} the` : 'your'} {BAND_INFO[band].name} {BAND_INFO[band].emoji}
             </p>
-            <p className="text-xs text-amber-800 mb-4 px-2 leading-snug rounded-xl py-2"
-              style={{ background: 'rgba(255,255,255,0.55)' }}>
+            <p className="text-sm text-[#4A4E69] mb-4 px-2 leading-snug py-2"
+              style={{ borderTop: '1.5px dashed var(--ks-rule)', borderBottom: '1.5px dashed var(--ks-rule)' }}>
               At the {BAND_INFO[band].name} stage, children grow fastest by playing{' '}
               <strong>together with you</strong>. That&apos;s why Noel suggests these quests first!
               Only ~{dailyPrompt.reduce((s, q) => s + q.minutes, 0)} minutes all together.
             </p>
             <div className="space-y-2 mb-5 text-left">
               {dailyPrompt.map((q, i) => (
-                <div key={q.id} className="flex items-center gap-3 rounded-2xl p-3 bg-white shadow-sm">
+                <div key={q.id} className="flex items-center gap-3 p-3" style={{ background: '#FDEBC8', border: '1.5px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
                   <span className="text-3xl">{q.emoji}</span>
                   <span className="flex-1">
-                    <span className="block font-extrabold text-sm text-gray-800">{i + 1}. {q.title}</span>
-                    <span className="block text-xs text-gray-500">~{q.minutes} minutes together</span>
+                    <span className="block ks-display font-bold text-base text-[#1F2340]">{i + 1}. {q.title}</span>
+                    <span className="block text-sm text-[#4A4E69]">~{q.minutes} minutes together</span>
                   </span>
                 </div>
               ))}
             </div>
             <Link href="/activities" onClick={dismissDaily}
-              className="block w-full py-4 rounded-full text-lg font-extrabold text-amber-950 shadow-xl transition-transform hover:scale-[1.03]"
-              style={{ background: 'linear-gradient(135deg, #FDE047, #FBBF24)' }}>
+              className="ks-stamp w-full">
               Let&apos;s play together! →
             </Link>
-            <button onClick={dismissDaily} className="mt-2 min-h-[48px] px-4 text-base font-semibold text-amber-800">
+            <button onClick={dismissDaily} className="mt-2 min-h-[48px] px-4 text-base font-semibold text-[#1F2340] ks-link">
               Maybe later
             </button>
           </div>
@@ -883,9 +881,9 @@ export default function AdventureMap() {
       {/* ── Land panel ── */}
       {openLand && (
         <OnTop>
-        <div className="fixed inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={openLand.name}
+        <div className="fixed inset-0 z-[65] flex overflow-y-auto p-4" role="dialog" aria-modal="true" aria-label={openLand.name}
           style={{ background: 'rgba(10,8,40,0.7)' }} onClick={() => setOpenLand(null)}>
-          <div className="relative w-full max-w-md rounded-3xl p-5 bounce-in" style={{ background: openLand.sky, border: '4px solid #FFFFFF', boxShadow: '0 28px 80px rgba(20,10,50,0.5)' }}
+          <div className="relative m-auto w-full max-w-md p-5 bounce-in" style={{ background: openLand.sky, borderRadius: 'var(--ks-leaf)', border: '3px solid var(--ks-ink)', boxShadow: '0 7px 0 var(--ks-ink), 0 28px 80px rgba(10,12,30,0.5)' }}
             onClick={e => e.stopPropagation()}>
             <PopupClose onClose={() => setOpenLand(null)} color={openLand.color} />
             <div className="flex items-center gap-3 mb-1 pr-9">
@@ -894,20 +892,20 @@ export default function AdventureMap() {
                 ? <img src={openLand.art} alt="" width={72} height={72} style={{ width: 72, height: 72, objectFit: 'contain', flexShrink: 0 }} />
                 : openLand.icon ? <Thing id={openLand.icon} size={64} /> : <span className="text-5xl">{openLand.emoji}</span>}
               <div>
-                <h2 className="text-xl font-extrabold leading-tight" style={{ color: openLand.color }}>{openLand.name}</h2>
+                <h2 className="ks-display text-2xl font-bold leading-tight" style={{ color: openLand.color }}>{openLand.name}</h2>
                 <p className="text-sm font-semibold text-gray-600">{openLand.tagline}</p>
                 {/* The same skill name the Parent Zone and Quest Library use,
                     so grown-ups can match each land to a skill. */}
                 {DOMAIN_META[openLand.domain as ActivityDomain] && (
-                  <p className="inline-block mt-1 rounded-full px-2 py-0.5 text-sm font-extrabold"
-                    style={{ background: 'rgba(255,255,255,0.8)', color: '#334155' }}>
+                  <p className="inline-block mt-1 px-2 py-0.5 text-sm font-extrabold"
+                    style={{ background: 'var(--ks-cream)', color: 'var(--ks-ink)', border: '1.5px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
                     Skill: {DOMAIN_META[openLand.domain as ActivityDomain].label}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex items-start gap-2 my-3 rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.7)' }}>
+            <div className="flex items-start gap-2 my-3 p-3" style={{ background: 'rgba(255,247,230,0.9)', border: '1.5px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
               <PandaSprite size={42} expression="excited" style={{ flexShrink: 0 }} />
               <p className="text-base text-gray-700 font-medium pt-1">{openLand.noelIntro}</p>
             </div>
@@ -922,16 +920,16 @@ export default function AdventureMap() {
               const left = unfinished.quests.length - landStars(progress, unfinished);
               return (
                 <button onClick={() => { sfx.open(); setOpenLand(unfinished); setNoelLine(unfinished.noelIntro); }}
-                  className="w-full flex items-center gap-2 mb-3 rounded-2xl p-3 text-left transition-transform hover:scale-[1.02]"
-                  style={{ background: '#FEF3C7', border: '2px solid #F59E0B' }}>
+                  className="w-full flex items-center gap-2 mb-3 p-3 text-left transition-transform hover:scale-[1.02]"
+                  style={{ background: '#FDEBC8', border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
                   {unfinished.art
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={unfinished.art} alt="" width={44} height={44} style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} />
                     : <span className="text-3xl">{unfinished.emoji}</span>}
-                  <span className="flex-1 text-base font-bold text-amber-900">
+                  <span className="flex-1 text-[15px] leading-snug font-bold text-[#1F2340]">
                     {unfinished.name} isn&apos;t finished yet! {left} {left === 1 ? 'quest is' : 'quests are'} still waiting there.
                   </span>
-                  <span className="px-3 py-1.5 rounded-full font-extrabold text-white text-sm whitespace-nowrap" style={{ background: '#D97706' }}>
+                  <span className="ks-display px-3 py-1.5 font-bold text-[#1F2340] text-sm whitespace-nowrap" style={{ background: 'var(--ks-lantern)', border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
                     Finish it →
                   </span>
                 </button>
@@ -947,19 +945,19 @@ export default function AdventureMap() {
                 return (
                   <Link key={q.href} href={locked ? '/upgrade' : q.href}
                     onClick={() => !locked && startQuest(openLand)}
-                    className="flex items-center gap-3 rounded-2xl p-3 bg-white shadow transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                    style={locked ? { opacity: 0.75 } : undefined}>
+                    className="flex items-center gap-3 p-3 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                    style={{ background: 'var(--ks-cream)', border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)', boxShadow: '0 4px 0 var(--ks-ink)', ...(locked ? { opacity: 0.75 } : {}) }}>
                     <span className="flex items-center justify-center w-12 h-12 flex-shrink-0" style={locked ? { filter: 'grayscale(0.6)' } : undefined}>
                       {q.icon ? <Thing id={q.icon} size={44} /> : <span className="text-4xl">{q.emoji}</span>}
                     </span>
                     <span className="flex-1">
-                      <span data-quest-title={q.title} className="block font-extrabold text-base" style={{ color: openLand.color }}>
+                      <span data-quest-title={q.title} className="block ks-display font-bold text-lg text-[#1F2340]">
                         {q.title} {done && <StarIcon size={15} />}
                       </span>
                       <span className="block text-sm text-gray-600">{q.desc}</span>
                     </span>
-                    <span className="px-4 py-2 rounded-full font-extrabold text-white text-base shadow whitespace-nowrap"
-                      style={{ background: locked ? '#9CA3AF' : openLand.color }}>
+                    <span className="ks-display px-4 py-2 font-bold text-white text-base whitespace-nowrap"
+                      style={{ background: locked ? '#8A8676' : openLand.color, border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
                       {locked ? <><LockIcon size={15} className="inline-block align-[-2px] mr-1" />Premium</> : done ? 'Again!' : 'Play!'}
                     </span>
                   </Link>
@@ -968,8 +966,7 @@ export default function AdventureMap() {
             </div>
 
             <button onClick={() => setOpenLand(null)}
-              className="mt-4 w-full min-h-[48px] rounded-full font-extrabold text-base text-slate-700 bg-white/80"
-              style={{ border: '2px solid rgba(0,0,0,0.12)' }}>
+              className="ks-stamp ks-stamp-paper mt-5 w-full">
               ← Back to the map
             </button>
           </div>
@@ -980,7 +977,7 @@ export default function AdventureMap() {
       {/* ── Land complete celebration ── */}
       {celebrating && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6"
-          style={{ background: 'linear-gradient(135deg, #667EEAee, #764BA2ee)' }}>
+          style={{ background: 'linear-gradient(180deg, #1B2142ee, #151A33ee)' }}>
           <div className="text-center bounce-in">
             <div className="flex items-end justify-center gap-2 mb-4">
               <PandaSprite size={145} expression="celebrating" className="float" />
@@ -1010,7 +1007,7 @@ export default function AdventureMap() {
           permanent row, so unlocking one actually feels like something. ── */}
       {newCompanion && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6"
-          style={{ background: 'linear-gradient(135deg, #667EEAee, #764BA2ee)' }}>
+          style={{ background: 'linear-gradient(180deg, #1B2142ee, #151A33ee)' }}>
           <div className="text-center bounce-in">
             <div className="mb-3 star-burst">
               <LiveArt src={newCompanion.art} alt={newCompanion.name} size={170} kind="pet" />

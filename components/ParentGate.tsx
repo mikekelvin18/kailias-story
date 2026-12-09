@@ -77,25 +77,25 @@ export function GrownUpCheck({ onPass, title = 'Grown-ups only', note }: { onPas
 
   return (
     <div className="text-center" data-testid="grown-up-check">
-      <p className="text-xl font-extrabold text-indigo-950">{title}</p>
-      {note && <p className="text-base text-indigo-900/80 mt-1">{note}</p>}
+      <p className="ks-display text-2xl font-bold text-[#1F2340]">{title}</p>
+      {note && <p className="text-base text-[#4A4E69] mt-1">{note}</p>}
 
       {step === 'hold' ? (
         <>
-          <p className="text-base font-semibold text-indigo-900 mt-3">Step 1 of 2: press and hold the button until the ring fills.</p>
+          <p className="text-base font-semibold text-[#1F2340] mt-3">Step 1 of 2: press and hold the button until the ring fills.</p>
           <button
             onPointerDown={startHold} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}
             onContextMenu={e => e.preventDefault()}
             aria-label="Press and hold for 3 seconds"
             className="relative mx-auto mt-4 flex items-center justify-center rounded-full select-none touch-none"
-            style={{ width: 128, height: 128, background: '#EEF2FF', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}>
+            style={{ width: 128, height: 128, background: '#FFF7E6', border: '2.5px solid #1F2340', boxShadow: '0 5px 0 #1F2340', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}>
             <svg viewBox="0 0 128 128" className="absolute inset-0" aria-hidden>
-              <circle cx="64" cy="64" r="56" fill="none" stroke="#C7D2FE" strokeWidth="10" />
-              <circle cx="64" cy="64" r="56" fill="none" stroke="#6D28D9" strokeWidth="10" strokeLinecap="round"
+              <circle cx="64" cy="64" r="56" fill="none" stroke="#EBDFC8" strokeWidth="10" />
+              <circle cx="64" cy="64" r="56" fill="none" stroke="#F4AE3F" strokeWidth="10" strokeLinecap="round"
                 strokeDasharray={2 * Math.PI * 56} strokeDashoffset={(1 - progress) * 2 * Math.PI * 56}
                 transform="rotate(-90 64 64)" />
             </svg>
-            <span className="relative text-lg font-extrabold text-indigo-950 leading-tight">
+            <span className="relative text-lg font-extrabold text-[#1F2340] leading-tight">
               {progress > 0 ? `${secondsLeft}…` : <>Hold<br />me</>}
             </span>
           </button>
@@ -106,13 +106,13 @@ export function GrownUpCheck({ onPass, title = 'Grown-ups only', note }: { onPas
           if (Number(answer) === q.a * q.b) { rememberPass(); onPass(); }
           else { setWrong(true); setAnswer(''); setQ(newQuestion()); }
         }}>
-          <label className="block text-base font-semibold text-indigo-900">Step 2 of 2: what is {q.a} × {q.b}?
+          <label className="block text-base font-semibold text-[#1F2340]">Step 2 of 2: what is {q.a} × {q.b}?
             <input inputMode="numeric" autoComplete="off" value={answer}
               onChange={e => { setAnswer(e.target.value.replace(/\D/g, '').slice(0, 3)); setWrong(false); }}
-              className="mt-2 mx-auto block w-32 min-h-[48px] rounded-xl border-2 border-violet-300 px-3 text-xl font-bold text-center text-gray-900 bg-white" />
+              className="mt-2 mx-auto block w-32 min-h-[48px] border-2 border-[#1F2340] px-3 text-xl font-bold text-center text-gray-900 bg-[#FFFDF7]" style={{ borderRadius: "12px 4px 12px 4px" }} />
           </label>
-          {wrong && <p className="text-base font-semibold text-violet-800 mt-2">Not quite, here is a new one.</p>}
-          <button type="submit" className="mt-3 min-h-[48px] px-6 rounded-full bg-violet-700 text-white text-base font-extrabold">Continue</button>
+          {wrong && <p className="text-base font-semibold text-[#A63D62] mt-2">Not quite, here is a new one.</p>}
+          <button type="submit" className="ks-stamp mt-3" style={{ fontSize: 19, minHeight: 52 }}>Continue</button>
         </form>
       )}
     </div>
@@ -143,7 +143,7 @@ export function ParentGateModal({ href, onPass, onClose, note }: { href?: string
   return createPortal(
     <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4" role="dialog" aria-modal="true"
       style={{ background: 'rgba(15,23,42,0.6)' }} onClick={onClose}>
-      <div className="relative w-full max-w-sm rounded-3xl bg-white p-5 pt-7 shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="relative w-full max-w-sm bg-[#FFF7E6] p-5 pt-7" style={{ borderRadius: 'var(--ks-leaf)', border: '2.5px solid #1F2340', boxShadow: '0 6px 0 #1F2340' }} onClick={e => e.stopPropagation()}>
         <PopupClose onClose={onClose} />
         <GrownUpCheck onPass={pass} note={note} />
       </div>
@@ -159,11 +159,11 @@ export function ParentGatePage({ children, note }: { children: React.ReactNode; 
   useEffect(() => { if (grownUpPassed()) setOk(true); }, []);
   if (ok) return <>{children}</>;
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(180deg, #1e1b4b 0%, #312e81 55%, #4c1d95 100%)' }}>
-      <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl">
+    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(180deg, #1F2340 0%, #151A33 100%)' }}>
+      <div className="w-full max-w-sm bg-[#FFF7E6] p-5" style={{ borderRadius: 'var(--ks-leaf)', border: '2.5px solid #1F2340', boxShadow: '0 6px 0 #F4AE3F' }}>
         <GrownUpCheck onPass={() => setOk(true)} note={note} />
         <p className="text-center mt-4">
-          <a href="/play" className="inline-block min-h-[48px] leading-[48px] px-4 text-base font-bold text-indigo-700 underline underline-offset-2">Back to the map</a>
+          <a href="/play" className="inline-block min-h-[48px] leading-[48px] px-4 text-base font-bold ks-link text-[#1F2340]">Back to the map</a>
         </p>
       </div>
     </main>

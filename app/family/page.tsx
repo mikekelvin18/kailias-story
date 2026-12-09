@@ -166,16 +166,17 @@ function ParentZone() {
   const onboarding = assessmentLoaded && !assessment.assessmentCompleted;
 
   return (
-    <main className="min-h-screen kp-nav-pad" style={{ background: theme.background, isolation: 'isolate' }}>
+    <main className="ks-hub min-h-screen kp-nav-pad" style={{ background: theme.background, isolation: 'isolate' }}>
       <LivingSky mood={bright ? 'day' : 'night'} />
       <div className="max-w-md sm:max-w-xl lg:max-w-3xl mx-auto px-4">
 
-        <div className="flex items-center justify-between gap-2 pt-5 pb-1">
+        <div className="flex items-center justify-between gap-2 pt-5">
           {onboarding ? <BackButton href="/story" label="Story" /> : <BackButton href="/play" label="Map" />}
-          <h1 className={`text-xl sm:text-2xl font-extrabold text-center ${theme.title}`}>👨‍👩‍👧 Parent Zone</h1>
           <ThemeToggle />
         </div>
-        <p className={`text-sm text-center mb-4 ${theme.subtitle}`}>
+        {/* a storybook title, left-aligned, no emoji (Lantern & Paper look) */}
+        <h1 className={`mt-7 text-[44px] ${bright ? 'ks-bubbly-ink' : 'ks-bubbly'}`}>Parent Zone</h1>
+        <p className={`ks-text mt-2 mb-6 text-[16px] ${theme.subtitle}`}>
           For grown-ups: progress, settings and privacy.
         </p>
 
@@ -194,7 +195,7 @@ function ParentZone() {
         {/* ── STEP 1: Consent ── */}
         {!consented && (
           <div className="rounded-3xl p-5" style={{ background: theme.surface }}>
-            <p className="text-xs font-extrabold uppercase tracking-wide text-violet-700 mb-1">Part 1 of 2 · Privacy</p>
+            <p className="text-xs font-extrabold text-[#A63D62] mb-1">Part 1 of 2 · Privacy</p>
             <h2 className="text-lg font-extrabold text-gray-800 mb-1">Before we begin</h2>
             <p className="text-sm text-gray-600 mb-3">
               Kailia&apos;s Story is made for children, so <strong>you</strong> — the parent or
@@ -202,7 +203,7 @@ function ParentZone() {
               your child and agree before anything is saved.
             </p>
 
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">What we collect &amp; why</p>
+            <p className="text-xs font-bold text-gray-500 mb-1.5">What we collect &amp; why</p>
             <div className="space-y-2 mb-3">
               {COLLECTED.map(([e, t]) => (
                 <div key={t} className="flex items-start gap-2 rounded-xl p-2.5" style={{ background: '#F8FAFC' }}>
@@ -250,33 +251,32 @@ function ParentZone() {
 
         {/* ── Who we're looking at: the active child, with switch/add ── */}
         {consented && family && child && (
-          <div className="rounded-3xl p-4 mb-4" style={{ background: theme.surface }}>
-            <div className="flex items-center gap-3">
-              <ChildAvatar avatar={child.avatar} size={56} />
+          <div className="mb-2 pt-5 ks-rule">
+            <div className="flex items-center gap-4">
+              <ChildAvatar avatar={child.avatar} size={64} />
               <div className="flex-1 min-w-0">
-                <p className="text-xl font-extrabold text-gray-800 truncate">{child.nickname}</p>
-                <p className="text-sm text-gray-500">{ageLabel(child)} · born {MONTHS[child.birthMonth - 1]} {child.birthYear}</p>
+                <p className={`ks-display text-[30px] font-semibold truncate ${theme.title}`}>{child.nickname}</p>
+                <p className={`ks-text text-[15px] mt-1 ${theme.subtitle}`}>{ageLabel(child)}, born {MONTHS[child.birthMonth - 1]} {child.birthYear}</p>
               </div>
             </div>
             {/* Families can have more than one child: tap to switch, or add a sibling */}
-            <div className="flex items-center gap-2 flex-wrap mt-3 pt-3" style={{ borderTop: '1px solid rgba(15,23,42,0.08)' }}>
+            <div className="flex items-center gap-2 flex-wrap mt-4">
               {family.children.length > 1 && family.children.map(c => (
                 <button key={c.id} onClick={() => handleSwitchChild(c.id)} aria-pressed={c.id === family.activeChildId}
                   className="flex items-center gap-1.5 min-h-[40px] px-3 rounded-full text-sm font-extrabold transition-transform active:scale-95"
-                  style={{ background: c.id === family.activeChildId ? '#7C3AED' : '#F1F5F9', color: c.id === family.activeChildId ? 'white' : '#334155' }}>
+                  style={{ background: c.id === family.activeChildId ? '#1F2340' : '#F1F5F9', color: c.id === family.activeChildId ? 'white' : '#334155' }}>
                   <ChildAvatar avatar={c.avatar} size={26} /> {c.nickname}
                 </button>
               ))}
               {canAddChild(family.children.length) ? (
                 <button onClick={() => setShowAddChild(true)}
-                  className="flex items-center gap-1 min-h-[40px] px-3 rounded-full text-sm font-bold text-slate-600"
-                  style={{ border: '1.5px dashed #CBD5E1' }}>
+                  className={`ks-link min-h-[40px] px-1 text-[15px] ${theme.title}`}>
                   + Add a child
                 </button>
               ) : (
                 <Link href="/upgrade"
-                  className="flex items-center gap-1 min-h-[40px] px-3 rounded-full text-sm font-bold text-violet-700"
-                  style={{ border: '1.5px dashed #C4B5FD' }}>
+                  className="flex items-center gap-1 min-h-[40px] px-3 rounded-full text-sm font-bold text-[#A63D62]"
+                  style={{ border: '1.5px dashed #1F2340' }}>
                   More children with Family Premium
                 </Link>
               )}
@@ -288,17 +288,17 @@ function ParentZone() {
         {consented && child && <WeeklySummary childName={child.nickname} />}
 
         {/* trust pages, always easy to find (Grok 2026-11-27) */}
-        <nav aria-label="About the app" data-trust-links className="flex flex-wrap gap-2 mb-4">
-          <Link href="/about" className="inline-flex items-center min-h-[44px] px-4 rounded-full text-sm font-bold bg-white text-violet-800" style={{ border: '1.5px solid #DDD6FE' }}>About Kailia&apos;s Story</Link>
-          <Link href="/terms" className="inline-flex items-center min-h-[44px] px-4 rounded-full text-sm font-bold bg-white text-violet-800" style={{ border: '1.5px solid #DDD6FE' }}>Terms of Use (draft)</Link>
-          <Link href="/privacy" className="inline-flex items-center min-h-[44px] px-4 rounded-full text-sm font-bold bg-white text-violet-800" style={{ border: '1.5px solid #DDD6FE' }}>Privacy</Link>
+        <nav aria-label="About the app" data-trust-links className={`ks-text flex flex-wrap gap-x-5 mb-6 text-[15px] ${theme.title}`}>
+          <Link href="/about" className="ks-link inline-flex items-center min-h-[44px]">About Kailia&apos;s Story</Link>
+          <Link href="/terms" className="ks-link inline-flex items-center min-h-[44px]">Terms of Use (draft)</Link>
+          <Link href="/privacy" className="ks-link inline-flex items-center min-h-[44px]">Privacy</Link>
         </nav>
 
         {/* ── STEP 2: Add child profile (always for the first child; a
             toggled form for adding a sibling afterward) ── */}
         {consented && (!child || showAddChild) && (
           <div className="rounded-3xl p-5 mb-4" style={{ background: theme.surface }}>
-            {!child && <p className="text-xs font-extrabold uppercase tracking-wide text-violet-700 mb-1">Part 2 of 2 · Your child</p>}
+            {!child && <p className="text-xs font-extrabold text-[#A63D62] mb-1">Part 2 of 2 · Your child</p>}
             <div className="flex items-center justify-between mb-1">
               <h2 className="text-lg font-extrabold text-gray-800">{child ? 'Add another child' : 'Add your child'}</h2>
               {child && (
@@ -316,12 +316,12 @@ function ParentZone() {
             <label className="block text-sm font-bold text-gray-700 mb-1">Birth month &amp; year</label>
             <div className="flex gap-2 mb-3">
               <select value={birthMonth} onChange={e => { setBirthMonth(+e.target.value); setFormError(''); }}
-                className="flex-1 border-2 border-slate-200 rounded-2xl px-3 py-2.5 text-gray-800 bg-white">
+                className="flex-1 border-2 border-slate-200 rounded-2xl px-3 py-2.5 text-gray-800 bg-[#FFFDF7]">
                 <option value={0}>Month…</option>
                 {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
               </select>
               <select value={birthYear} onChange={e => { setBirthYear(+e.target.value); setFormError(''); }}
-                className="flex-1 border-2 border-slate-200 rounded-2xl px-3 py-2.5 text-gray-800 bg-white">
+                className="flex-1 border-2 border-slate-200 rounded-2xl px-3 py-2.5 text-gray-800 bg-[#FFFDF7]">
                 <option value={0}>Year…</option>
                 {years.map(y => <option key={y} value={y}>{y}</option>)}
               </select>
@@ -342,11 +342,11 @@ function ParentZone() {
             {/* The one obvious way forward during first-time setup */}
             {onboarding && !showAddChild && (
               <Link href="/setup"
-                className="block rounded-3xl p-5 mb-4 text-center shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99]"
-                style={{ background: 'linear-gradient(135deg, #7C3AED, #6366F1)' }}>
-                <p className="text-xs font-extrabold uppercase tracking-wide text-violet-100">All set! Next step</p>
-                <p className="text-xl font-extrabold text-white mt-0.5">🧭 Start {child.nickname}&apos;s adventure check →</p>
-                <p className="text-sm text-violet-100 mt-1">A few minutes of play so Kailia can pick the right path.</p>
+                className="block rounded-3xl p-5 mb-4 text-center transition-transform active:translate-y-1"
+                style={{ background: 'var(--ks-lantern)' }}>
+                <p className="text-sm font-bold text-[#1F2340]">All set! Next step</p>
+                <p className="ks-display text-2xl font-bold text-[#1F2340] mt-0.5">🧭 Start {child.nickname}&apos;s adventure check →</p>
+                <p className="text-sm text-[#1F2340] mt-1">A few minutes of play so Kailia can pick the right path.</p>
               </Link>
             )}
 
@@ -367,17 +367,19 @@ function ParentZone() {
 
             {/* The two things parents come here for most, as big tiles */}
             {!onboarding && (
-              <div className="grid grid-cols-2 gap-3 mb-5">
-                <Link href="/results" className="rounded-3xl p-4 transition-transform hover:scale-[1.02] active:scale-[0.98]" style={{ background: theme.surface }}>
-                  <span className="text-3xl" aria-hidden="true">🌟</span>
-                  <p className="font-extrabold text-gray-800 mt-1 leading-tight">Results</p>
-                  <p className="text-sm text-gray-500 leading-snug">How {child.nickname} is doing</p>
-                </Link>
-                <Link href="/progress" className="rounded-3xl p-4 transition-transform hover:scale-[1.02] active:scale-[0.98]" style={{ background: theme.surface }}>
-                  <span className="text-3xl" aria-hidden="true">📋</span>
-                  <p className="font-extrabold text-gray-800 mt-1 leading-tight">Progress report</p>
-                  <p className="text-sm text-gray-500 leading-snug">Print or share with a therapist or teacher</p>
-                </Link>
+              <div className="mb-8 ks-panel overflow-hidden">
+                {[
+                  { href: '/results', title: 'Results', text: `How ${child.nickname} is doing` },
+                  { href: '/progress', title: 'Progress report', text: 'Print or share with a therapist or teacher' },
+                ].map((r, i) => (
+                  <Link key={r.href} href={r.href} className={`flex items-center gap-4 px-5 py-4 active:bg-[#EBDFC8] ${i ? 'ks-rule' : ''}`}>
+                    <span className="flex-1">
+                      <span className="ks-display block text-[24px] font-semibold" style={{ color: 'var(--ks-ink)' }}>{r.title}</span>
+                      <span className="ks-text block text-[15px] mt-1" style={{ color: 'var(--ks-ink-2)' }}>{r.text}</span>
+                    </span>
+                    <svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 4.5 16 10l-5.5 5.5" fill="none" stroke="var(--ks-ink)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </Link>
+                ))}
               </div>
             )}
 
@@ -408,7 +410,7 @@ function ParentZone() {
               <label htmlFor="goal-text" className="block text-sm font-bold text-gray-700 mb-1">1. What should {child.nickname} practice?</label>
               <input id="goal-text" type="text" value={newTaskText} onChange={e => setNewTaskText(e.target.value)}
                 placeholder={`e.g. "Say thank you at dinner"`} maxLength={80}
-                className="w-full border-2 border-slate-200 rounded-2xl px-4 py-2.5 text-gray-800 bg-white mb-3 focus:outline-none focus:border-violet-400" />
+                className="w-full border-2 border-slate-200 rounded-2xl px-4 py-2.5 text-gray-800 bg-[#FFFDF7] mb-3 focus:outline-none focus:border-[#F4AE3F]" />
               <p id="goal-area" className="text-sm font-bold text-gray-700 mb-1.5">2. Which skill is it?</p>
               {/* Tap buttons instead of a dropdown: every choice is visible at once */}
               <div role="radiogroup" aria-labelledby="goal-area" className="grid grid-cols-2 gap-2 mb-4">
@@ -418,13 +420,13 @@ function ParentZone() {
                     <button key={d} role="radio" aria-checked={on} onClick={() => setNewTaskDomain(d)}
                       className="flex items-center gap-1.5 min-h-[44px] px-3 rounded-2xl text-sm font-bold text-left transition-colors"
                       style={{ background: on ? '#EDE9FE' : '#F1F5F9', color: on ? '#5B21B6' : '#334155',
-                        border: on ? '2px solid #7C3AED' : '2px solid transparent' }}>
+                        border: on ? '2px solid #1F2340' : '2px solid transparent' }}>
                       <span>{DOMAIN_META[d].emoji}</span>
                       <span className="leading-tight">
                         {DOMAIN_META[d].label}
                         {/* the map land that practices this skill, so the two names connect */}
                         {LANDS.find(l => l.domain === d) && (
-                          <span className="block text-[11px] font-semibold" style={{ color: on ? '#6D28D9' : '#64748B' }}>
+                          <span className="block text-[11px] font-semibold" style={{ color: on ? '#1F2340' : '#64748B' }}>
                             {LANDS.find(l => l.domain === d)!.mapLabel ?? LANDS.find(l => l.domain === d)!.name}
                           </span>
                         )}
@@ -435,7 +437,7 @@ function ParentZone() {
               </div>
               <button onClick={handleAddTask} disabled={!newTaskText.trim()}
                 className="w-full min-h-[48px] rounded-full font-extrabold transition-colors"
-                style={newTaskText.trim() ? { background: '#7C3AED', color: '#FFFFFF' } : { background: '#E2E8F0', color: '#475569' }}>
+                style={newTaskText.trim() ? { background: '#1F2340', color: '#FFFFFF' } : { background: '#E2E8F0', color: '#475569' }}>
                 Add goal
               </button>
             </div>
@@ -454,7 +456,7 @@ function ParentZone() {
               </div>
             )}
 
-            <p className={`text-xs font-extrabold uppercase tracking-wide mb-2 px-1 ${theme.subtitle}`}>{onboarding ? 'Optional · you can skip these' : 'More options'}</p>
+            <p className={`text-xs font-extrabold mb-2 px-1 ${theme.subtitle}`}>{onboarding ? 'Optional · you can skip these' : 'More options'}</p>
           </>
         )}
 
@@ -465,7 +467,7 @@ function ParentZone() {
               {(['normal', 'large', 'xlarge'] as const).map(size => (
                 <button key={size} onClick={() => updateA11y({ textSize: size })}
                   className="flex-1 min-h-[44px] rounded-xl text-sm font-extrabold transition-transform hover:scale-105"
-                  style={{ background: a11y.textSize === size ? '#7C3AED' : '#F1F5F9', color: a11y.textSize === size ? 'white' : '#1E293B' }}>
+                  style={{ background: a11y.textSize === size ? '#1F2340' : '#F1F5F9', color: a11y.textSize === size ? 'white' : '#1E293B' }}>
                   {size === 'normal' ? 'A' : size === 'large' ? 'A+' : 'A++'}
                 </button>
               ))}
@@ -522,7 +524,7 @@ function ParentZone() {
                 <button key={sp} type="button" onClick={() => updateA11y({ narrationSpeed: sp })}
                   aria-pressed={(a11y.narrationSpeed ?? 1) === sp}
                   className="flex-1 min-h-[48px] rounded-xl font-extrabold text-base"
-                  style={(a11y.narrationSpeed ?? 1) === sp ? { background: '#7C3AED', color: '#fff' } : { background: '#fff', color: '#4C1D95', border: '2px solid #DDD6FE' }}>
+                  style={(a11y.narrationSpeed ?? 1) === sp ? { background: '#1F2340', color: '#fff' } : { background: '#fff', color: '#1F2340', border: '2px solid rgba(31,35,64,0.35)' }}>
                   {sp === 0.8 ? 'Slower' : sp === 1 ? 'Normal' : 'Quicker'}
                 </button>
               ))}

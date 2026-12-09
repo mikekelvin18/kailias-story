@@ -1029,7 +1029,7 @@ export default function GamesPage() {
     <main className="min-h-screen flex flex-col items-center justify-start px-4 py-10" style={{ background: '#FFF9F0' }}>
       <div className="max-w-2xl w-full">
         {challenge ? (
-          <p className="text-center text-sm font-extrabold tracking-wide uppercase mb-4" style={{ color: game.color }}>
+          <p className="text-center text-sm font-extrabold mb-4" style={{ color: game.color }}>
             Challenge round · harder questions
           </p>
         ) : <StepGuide step={3} className="mb-6" />}
@@ -1085,7 +1085,7 @@ export default function GamesPage() {
                     className="w-full text-left px-5 py-4 rounded-2xl font-semibold text-base transition-all hover:scale-[1.02]"
                     style={{ background: bg, border: `2px solid ${border}`, color: textCol }}>
                     {opt.label}
-                    {showRight && <span className="ml-2 text-xs font-extrabold uppercase tracking-wide">· the answer</span>}
+                    {showRight && <span className="ml-2 text-xs font-extrabold">· the answer</span>}
                   </button>
                 );
               })}
