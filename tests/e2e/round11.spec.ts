@@ -309,7 +309,7 @@ test('Trail: the feelings riddle tells a little story and the answers say Happy 
   test.setTimeout(180_000);
   await page.setViewportSize(MUSE);
   await toFirstMemoryTrail(page);
-  const talk = page.getByRole('dialog', { name: 'Your turn to talk' });
+  const talk = page.getByRole('dialog', { name: 'Say it out loud' });
   let seen = false;
   for (let stop = 0; stop < 4 && !seen; stop++) {
     if (stop > 0) {

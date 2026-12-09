@@ -136,6 +136,16 @@ const DOMAIN_LAND: Record<string, string> = {
   communication: 'story-keepers',
 };
 
+// The greeting counts the lands really on the map (round 16: it said "six"
+// while all eight islands were open). Names and count both come from
+// LANDS/BONUS_LANDS in lib/adventure.ts, the one list of lands.
+const NUMBER_WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function landsWaiting(name: string | undefined, realmsOpen: boolean): string {
+  const n = LANDS.length + (realmsOpen ? BONUS_LANDS.length : 0);
+  const words = `${NUMBER_WORD[n] ?? n} magical lands are waiting!`;
+  return name ? `${name}, ${words}` : words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export default function AdventureMap() {
   const { state, totalScore, devMonths, chronoMonths } = useAssessment();
   const band = developmentalBand(state.ageGroup, totalScore, devMonths);
@@ -647,7 +657,7 @@ export default function AdventureMap() {
           <p data-map-sub className={`flex-1 min-w-0 text-base leading-tight font-semibold ${theme.subtitle}`}>
             {/* two minutes before a break reminder, a small sign takes the greeting's place (round 14) */}
             {restSoon ? <RestSoonSign />
-              : state.childName ? `${state.childName}, six magical lands are waiting!` : 'Six magical lands are waiting!'}
+              : landsWaiting(state.childName, hydrated && areRealmsOpen(progress))}
           </p>
           <div className="flex items-center gap-2 ml-auto flex-shrink-0">
             <ThemeToggle />
@@ -927,10 +937,12 @@ export default function AdventureMap() {
                     ? <img src={unfinished.art} alt="" width={44} height={44} style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} />
                     : <span className="text-3xl">{unfinished.emoji}</span>}
                   <span className="flex-1 text-[15px] leading-snug font-bold text-[#1F2340]">
-                    {unfinished.name} isn&apos;t finished yet! {left} {left === 1 ? 'quest is' : 'quests are'} still waiting there.
+                    {/* round 16: say plainly that this land's games ARE open, so the nudge
+                        never reads as "locked" next to games marked Play! */}
+                    All the games here are open! {unfinished.name} also has {left} more {left === 1 ? 'quest' : 'quests'} whenever you like.
                   </span>
                   <span className="ks-display px-3 py-1.5 font-bold text-[#1F2340] text-sm whitespace-nowrap" style={{ background: 'var(--ks-lantern)', border: '2px solid var(--ks-ink)', borderRadius: 'var(--ks-leaf-sm)' }}>
-                    Finish it →
+                    Go there →
                   </span>
                 </button>
               );

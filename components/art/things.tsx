@@ -682,6 +682,18 @@ export const DRAW: Record<string, ReactNode> = {
       <path d="M4 17 L12 17 L10 22 L6 22z M20 17 L28 17 L26 22 L22 22z" fill="#EF4444" />
     </>
   ),
+  // a honey pot: amber jar, cloth lid tied with string, a drip of honey
+  honey: (
+    <>
+      <path d="M9 14 Q6 22 8 30 Q10 36 20 36 Q30 36 32 30 Q34 22 31 14z" fill="#F59E0B" />
+      <path d="M12 17 Q10 24 12 30" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity="0.55" />
+      <path d="M17 22 H27 V29 H17z" fill="#FEF3C7" strokeWidth="1.2" />
+      <path d="M19 25.5 H25" fill="none" strokeWidth="1.2" />
+      <path d="M7 9 Q20 4 33 9 L31 15 Q20 12 9 15z" fill="#EF4444" />
+      <path d="M9 15 Q20 12 31 15" fill="none" strokeWidth="2.2" />
+      <path d="M26 16 Q27 20 25.5 21.5 Q24 20 25 16z" fill="#FBBF24" strokeWidth="1" />
+    </>
+  ),
   sandwich: (
     <>
       <path d="M4 26 L20 8 L36 26z" fill="#FDE68A" />

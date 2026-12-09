@@ -170,7 +170,7 @@ test('Trail at 1919×950: the "Your turn to talk" pop-up has exactly one Kailia 
     }, 100);
   });
   const looks = () => page.evaluate(() => (window as unknown as { __talkLooks: { n: number; loaded: boolean[] }[] }).__talkLooks);
-  const talk = page.getByRole('dialog', { name: 'Your turn to talk' });
+  const talk = page.getByRole('dialog', { name: 'Say it out loud' });
   for (let g = 0; g < 300 && (await looks()).length < 3; g++) {
     if (await talk.isVisible()) { await page.waitForTimeout(300); continue; }
     const ready = page.locator('[data-remember-ready]');
