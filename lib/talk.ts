@@ -137,7 +137,9 @@ export function allTalkLines(): string[] {
 }
 
 /** What Kailia says when the wait is over: thanks for any try, never "wrong". */
-export const TALK_THANKS = ['Thank you! I love hearing you.', 'Great talking! Let\'s keep going.', 'Ooh, I liked that! On we go.'];
+// Never "I heard you" / "I love hearing you": the app does not listen
+// (round 16). Each sentence has Kailia's own recording.
+export const TALK_THANKS = ['Great talking! Let\'s keep going.', 'Thank you! On we go.', 'Great talking! On we go.'];
 
 // ── Settings ──
 export function talkPausesOn(): boolean { return loadA11y().talkPauses !== false; }

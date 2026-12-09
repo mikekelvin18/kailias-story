@@ -130,12 +130,12 @@ export const JUMP_LINKS: { group: string; items: { href: string; label: string }
     { href: '/go/done-today', label: '"Done for today" cozy ending' },
   ]},
   { group: 'Talking', items: [
-    { href: '/go/talk?place=story-sparks&age=4', label: '"Your turn!" in Story Sparks (age 4: one word)' },
-    { href: '/go/talk?place=story-sparks&age=2', label: '"Your turn!" (age 2: animal sounds)' },
-    { href: '/go/talk?place=trail-walk&age=6', label: "\"Your turn!\" in Kailia's Trail (age 6: phrases, what happens next)" },
-    { href: '/go/talk?place=echo-song&age=8', label: '"Your turn!" in Echo Song (age 8: tell it in your own words)' },
-    { href: '/go/talk?place=tea-party&age=5', label: '"Your turn!" in Kailia\'s Tea Party (age 5: please and thank you)' },
-    { href: '/go/talk?place=story', label: '"Your turn!" in the story opening' },
+    { href: '/go/talk?place=story-sparks&age=4', label: '"Say it out loud!" in Story Sparks (age 4: one word)' },
+    { href: '/go/talk?place=story-sparks&age=2', label: '"Say it out loud!" (age 2: animal sounds)' },
+    { href: '/go/talk?place=trail-walk&age=6', label: "\"Say it out loud!\" in Kailia's Trail (age 6: phrases, what happens next)" },
+    { href: '/go/talk?place=echo-song&age=8', label: '"Say it out loud!" in Echo Song (age 8: tell it in your own words)' },
+    { href: '/go/talk?place=tea-party&age=5', label: '"Say it out loud!" in Kailia\'s Tea Party (age 5: please and thank you)' },
+    { href: '/go/talk?place=story', label: '"Say it out loud!" in the story opening' },
     { href: '/go/talk-cards', label: 'Printable Talking practice cards' },
     { href: '/go/senses', label: 'Parent Zone: senses, talking and break settings' },
   ]},
@@ -538,7 +538,8 @@ function seedHomeDemo(key: (b: string) => string) {
 
 function setSessionHints(plan: JumpPlan) {
   try {
-    [JUMP_TALK_KEY, JUMP_FEELINGS_KEY, JUMP_BREAK_KEY].forEach(k => sessionStorage.removeItem(k));
+    // a jump starts a fresh visit: the daily pet may pop up on its first map (round 16)
+    [JUMP_TALK_KEY, JUMP_FEELINGS_KEY, JUMP_BREAK_KEY, 'kailia_played_game_v1'].forEach(k => sessionStorage.removeItem(k));
     for (const [k, v] of Object.entries(plan.session)) sessionStorage.setItem(k, v);
     // a jump link (previews only) counts as having passed the grown-up check
     // for this visit, so Kelvin, reviewers and the look checks land on the
