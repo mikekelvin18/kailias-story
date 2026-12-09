@@ -304,13 +304,17 @@ for (const still of [false, true]) {
     // Noel's picture beside his speech bubble
     const noel = page.locator('div:has(> [data-guide]) > :first-child');
     const kailia = page.locator('[data-actor="Kailia"]');
-    const seen = { noel: new Set<string>(), kailia: new Set<string>() };
-    for (let i = 0; i < 70; i++) {
-      seen.noel.add((await noel.screenshot({ animations: 'allow' })).toString('base64'));
-      seen.kailia.add((await kailia.screenshot({ animations: 'allow' })).toString('base64'));
-      await page.waitForTimeout(90);
-    }
-    expect(seen.noel.size, 'Noel never moved or blinked in ~10 s').toBeGreaterThan(1);
-    expect(seen.kailia.size, 'Kailia never moved or blinked in ~10 s').toBeGreaterThan(1);
+    // A blink lasts about 0.2 s, every 2½–5½ s (meshRig.ts). Looking at both
+    // characters in turn with a pause missed every blink on a slow CI machine
+    // now and then, so each is watched on its own, back to back, for up to
+    // 20 s, stopping at the first change.
+    const changes = async (who: typeof noel) => {
+      const seen = new Set<string>();
+      const until = Date.now() + 20_000;
+      while (Date.now() < until && seen.size < 2) seen.add((await who.screenshot({ animations: 'allow' })).toString('base64'));
+      return seen.size;
+    };
+    expect(await changes(noel), 'Noel never moved or blinked in 20 s').toBeGreaterThan(1);
+    expect(await changes(kailia), 'Kailia never moved or blinked in 20 s').toBeGreaterThan(1);
   });
 }
