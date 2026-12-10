@@ -44,6 +44,15 @@ const CREAM = '#FFF7E6';
 const LANTERN = '#F4AE3F';
 const LEAF_S = '16px 5px 16px 5px';
 const GOLDEN = '#FFD45A';
+// open sky above the garden (drawn only): room for the moon, the stars and
+// the score popups, which always stack above the tree
+// (a sideways phone shows less sky, so the garden keeps its room)
+const SKY = 90, SKY_SIDEWAYS = 40;
+// Kailia and Noel, 1.5x their first size, standing on the grass at the sides
+const KAILIA_W = 126, NOEL_W = 141, FEET_Y = 502;
+// where each picture's box ends (their drawn feet sit at different heights in the art)
+const KAILIA_BOTTOM = 518, NOEL_BOTTOM = 503;
+const KAILIA_X = -6, NOEL_X = FIELD_W - NOEL_W + 6;
 
 type Phase = 'intro' | 'play' | 'tidy' | 'cleared';
 type Mood = 'idle' | 'clap' | 'cheer';
@@ -113,6 +122,7 @@ interface Leaf { id: number; x: number; y: number; vx: number; vy: number; rot: 
 interface Popup { id: number; x: number; y: number; text: string; kind: 'plus' | 'close' | 'crit' | 'streak' | 'jackpot' | 'soft'; born: number }
 interface Fruit { id: number; x: number; y0: number; vx: number; golden: boolean; born: number }
 interface Sparkle { id: number; pts: Pt[]; born: number }
+const POPUP_H: Record<Popup['kind'], number> = { plus: 27, close: 27, soft: 27, streak: 46, crit: 36, jackpot: 36 };
 interface Flower { x: number; y: number; at: number; hue: string }
 type GameEvent = { kind: string; t: number; [k: string]: unknown };
 
@@ -149,6 +159,16 @@ export default function GentleGardenPage() {
 
   const fieldRef = useRef<HTMLDivElement>(null);
   const [k, setK] = useState(1);
+  const [sky, setSky] = useState(SKY);
+  const skyRef = useRef(SKY);
+  useEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+    const set = () => { const v = mq.matches ? SKY_SIDEWAYS : SKY; skyRef.current = v; setSky(v); };
+    set();
+    mq.addEventListener('change', set);
+    return () => mq.removeEventListener('change', set);
+  }, []);
+  const viewH = FIELD_H + sky;
   useEffect(() => {
     const el = fieldRef.current;
     if (!el) return;
@@ -176,7 +196,7 @@ export default function GentleGardenPage() {
     Object.assign(m, {
       t: 0, real: 0, slowUntil: -1, phaseAt: 0, pending: [], pieces: [], leaves: [], popups: [], fruits: [], sparkles: [], trail: [],
       stroke: null, forceGold: false, pace: 1, wobbleAt: -9, tally: 0, streak: 0, insideRow: 0, assist: 0, lastClean: 0, hint: -1,
-      nextFruit: 2.5, goldenDone: false, goldenNext: 0, kailiaAt: -9, noelCheerUntil: -9, clearedAt: 0, flowers: [], tidyNext: 0,
+      nextFruit: 2.5, goldenDone: false, goldenNext: 0, kailiaAt: -9, noelCheerUntil: -9, clearedAt: 0, flowers: [], tidyNext: 0, anchor: null,
       events: [], maxStep: 0,
       m: { clean: 0, close: 0, inside: 0, strokes: 0, fruits: 0, golden: 0, crits: 0, offsets: [], startedAt: Date.now() },
     });
@@ -259,7 +279,7 @@ export default function GentleGardenPage() {
   const sliceFruit = useCallback((f: Fruit, at: Pt) => {
     const m = sim.current;
     m.fruits = m.fruits.filter(x => x.id !== f.id);
-    const px = (at.x / FIELD_W) * 100, py = (at.y / FIELD_H) * 100;
+    const px = (at.x / FIELD_W) * 100, py = ((at.y + skyRef.current) / (FIELD_H + skyRef.current)) * 100;
     if (f.golden) {
       m.tally += STARS.jackpot;
       m.m.golden += 1;
@@ -286,7 +306,7 @@ export default function GentleGardenPage() {
   // ── the finger ──
   const toField = (e: { clientX: number; clientY: number }): Pt => {
     const r = fieldRef.current!.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * FIELD_W, y: ((e.clientY - r.top) / r.height) * FIELD_H };
+    return { x: ((e.clientX - r.left) / r.width) * FIELD_W, y: ((e.clientY - r.top) / r.height) * (FIELD_H + skyRef.current) - skyRef.current };
   };
   const addPoint = useCallback((q: Pt) => {
     const m = sim.current;
@@ -392,6 +412,13 @@ export default function GentleGardenPage() {
       const dt = realDt * (slow ? 0.5 : 1) * m.pace;
       m.t += dt;
       const ph = phaseRef.current;
+      // where popups stack: just above the tree's highest leaf (rises at once, settles down slowly)
+      {
+        let top = Math.min(...shape.pads.map(pd => pd.cy - pd.ry - LINE_OUT));
+        for (const sp of m.sprigs) if (Math.abs(sp.b.x + sp.n.x * sp.len - 200) < 120) top = Math.min(top, sp.b.y + sp.n.y * sp.len - TUFT_R - 4);
+        const target = top - 10;
+        m.anchor = m.anchor == null || target < m.anchor ? target : m.anchor + (target - m.anchor) * Math.min(1, realDt * 1.5);
+      }
 
       // new sprouts grow where a sprig was trimmed (while playing)
       if (ph === 'play') {
@@ -536,7 +563,7 @@ export default function GentleGardenPage() {
     <main className="min-h-screen pb-6 relative overflow-hidden" style={{ background: '#151A33', isolation: 'isolate' }}>
       <style>{GG_CSS}</style>
       <GameBackdrop mode="play" />
-      <div data-play-col className="mx-auto px-3 relative" style={{ width: 'min(100%, calc((100dvh - 230px) * 0.769), 34rem)', minWidth: 'min(100%, 300px)' }}>
+      <div data-play-col className="mx-auto px-3 relative" style={{ width: `min(100%, calc((100dvh - 230px) * ${(FIELD_W / viewH).toFixed(3)}), 34rem)`, minWidth: 'min(100%, 300px)' }}>
         <div className="flex items-center justify-between pt-4 pb-2 px-1 relative z-10">
           <Link href="/play" className="kp-back h-11 px-3 inline-flex items-center text-sm font-bold"
             style={{ background: CREAM, color: INK, border: `2px solid ${INK}`, borderRadius: LEAF_S, boxShadow: `0 3px 0 ${INK}`, fontFamily: 'var(--ks-display, inherit)' }}>← Map</Link>
@@ -601,10 +628,10 @@ export default function GentleGardenPage() {
             <div ref={fieldRef} data-play-field data-gg-field data-phase={phase} data-scene={scene.id} data-shape-id={shape.id}
               onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onLostPointerCapture={onUp}
               className="relative w-full overflow-hidden select-none"
-              style={{ aspectRatio: `${FIELD_W} / ${FIELD_H}`, touchAction: 'none', cursor: 'crosshair', borderRadius: '26px 8px 26px 8px',
+              style={{ aspectRatio: `${FIELD_W} / ${viewH}`, touchAction: 'none', cursor: 'crosshair', borderRadius: '26px 8px 26px 8px',
                 border: `3px solid ${INK}`, boxShadow: `0 6px 0 ${INK}` } as CSSProperties}>
-              <svg viewBox={`0 0 ${FIELD_W} ${FIELD_H}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
-                <SceneBack scene={scene.id} />
+              <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
+                <SceneBack scene={scene.id} sky={sky} />
                 {/* the tree sways gently around its root */}
                 <g transform={`rotate(${deg.toFixed(3)} ${ROOT.x} ${ROOT.y})`}>
                   <Tree shape={shape} />
@@ -624,7 +651,7 @@ export default function GentleGardenPage() {
                     return <FlowerArt key={i} x={f.x} y={f.y} s={easeOutBack(a / 0.35)} hue={f.hue} />;
                   })}
                 </g>
-                <Pot scene={scene.id} />
+                <Pot />
                 {/* cut pieces fall with a little bounce */}
                 {m.pieces.map(pc => (
                   <g key={pc.id} transform={`translate(${pc.x.toFixed(1)} ${pc.y.toFixed(1)}) rotate(${(pc.ang + pc.rot).toFixed(1)})`}
@@ -658,32 +685,48 @@ export default function GentleGardenPage() {
                 </div>
               )}
 
-              {/* popups: +1, Close cut, Critical, Streak, Jackpot */}
-              {m.popups.map(pp => {
-                const a = popupAt((m.real - pp.born) * 1000 * (pp.kind === 'jackpot' || pp.kind === 'crit' ? 0.65 : 1));
-                const big = pp.kind === 'jackpot' || pp.kind === 'crit';
-                const color = big ? GOLDEN : pp.kind === 'streak' ? '#FFE9A8' : pp.kind === 'close' || pp.kind === 'soft' ? '#D7F5C8' : CREAM;
-                return (
-                  <div key={pp.id} data-gg-popup={pp.kind} className="absolute pointer-events-none text-center" style={{
-                    left: `${(Math.max(big ? 105 : 50, Math.min(FIELD_W - (big ? 105 : 50), pp.x)) / FIELD_W) * 100}%`, top: `${(pp.y / FIELD_H) * 100}%`,
-                    transform: `translate(-50%, calc(-50% - ${a.rise}px))`, opacity: a.opacity, zIndex: 20,
-                    fontFamily: 'var(--ks-display, inherit)', whiteSpace: 'nowrap',
-                  }}>
-                    <div style={{ fontSize: big ? 30 : 22, fontWeight: 800, color, textShadow: `0 2px 0 ${INK}, 0 0 3px ${INK}, 0 0 12px ${big ? GOLDEN : 'rgba(0,0,0,0.5)'}` }}>{pp.text}</div>
-                    {pp.kind === 'streak' && <div className="flex justify-center gap-1 mt-0.5">{[0, 1, 2].map(i => <StarIcon key={i} size={14} />)}</div>}
-                  </div>
-                );
-              })}
+              {/* popups: +1, Close cut, Critical, Streak, Jackpot. They stack above the
+                  tree's highest leaf, newest at the bottom, 10 px apart: never on each
+                  other, never on the tree (no room left at the top: the oldest goes) */}
+              {(() => {
+                const base = ((m.anchor ?? 60) + sky) * k;
+                let ceiling = base + 10;
+                return [...m.popups].sort((x, y) => y.born - x.born || y.id - x.id).map(pp => {
+                  const a = popupAt((m.real - pp.born) * 1000 * (pp.kind === 'jackpot' || pp.kind === 'crit' ? 0.65 : 1));
+                  const big = pp.kind === 'jackpot' || pp.kind === 'crit';
+                  const h = POPUP_H[pp.kind];
+                  const bottom = Math.min(base - a.rise, ceiling - 10);
+                  ceiling = bottom - h;
+                  const room = ceiling >= 2;
+                  const color = big ? GOLDEN : pp.kind === 'streak' ? '#FFE9A8' : pp.kind === 'close' || pp.kind === 'soft' ? '#D7F5C8' : CREAM;
+                  return (
+                    <div key={pp.id} data-gg-popup={pp.kind} className="absolute pointer-events-none text-center" style={{
+                      left: '50%', top: bottom, height: h, transform: 'translate(-50%, -100%)', opacity: room ? a.opacity : 0, zIndex: 20,
+                      fontFamily: 'var(--ks-display, inherit)', whiteSpace: 'nowrap', lineHeight: 1.15,
+                    }}>
+                      <div style={{ fontSize: big ? 30 : 22, fontWeight: 800, color, textShadow: `0 2px 0 ${INK}, 0 0 3px ${INK}, 0 0 12px ${big ? GOLDEN : 'rgba(0,0,0,0.5)'}` }}>{pp.text}</div>
+                      {pp.kind === 'streak' && <div className="flex justify-center gap-1 mt-0.5">{[0, 1, 2].map(i => <StarIcon key={i} size={14} />)}</div>}
+                    </div>
+                  );
+                });
+              })()}
 
               {/* Kailia and Noel watch from the side of the garden */}
-              <div data-actor="Kailia" data-mood={kailiaMood} className="absolute pointer-events-none" style={{ left: '1%', bottom: `${((FIELD_H - 492) / FIELD_H) * 100}%`, width: 84 * k, zIndex: 8 }}>
+              {/* soft shadows on the grass, so they sit in the garden */}
+              {[[KAILIA_X + KAILIA_W / 2, KAILIA_W * 0.62], [NOEL_X + NOEL_W / 2, NOEL_W * 0.66]].map(([cx, w], i) => (
+                <div key={i} aria-hidden="true" data-gg-shadow className="absolute pointer-events-none" style={{
+                  left: (cx - w / 2) * k, top: (FEET_Y - 8 + sky) * k, width: w * k, height: 16 * k, borderRadius: '50%',
+                  background: 'rgba(0,0,0,0.2)', filter: `blur(${3 * k}px)`, zIndex: 7,
+                }} />
+              ))}
+              <div data-actor="Kailia" data-mood={kailiaMood} className="absolute pointer-events-none" style={{ left: KAILIA_X * k, bottom: `${((FIELD_H - KAILIA_BOTTOM) / viewH) * 100}%`, width: KAILIA_W * k, zIndex: 8 }}>
                 <div className={`gg-bob ${kailiaMood === 'clap' ? (kailiaClaps % 2 ? 'gg-clap' : 'gg-clap2') : ''}`}>
-                  <LiveCharacter character="kailia" src={CHARACTER_IMAGES.kailia.happy!} size={84 * k} mood="calm" rig={KAILIA_CLAP} pokeKey={kailiaClaps} />
+                  <LiveCharacter character="kailia" src={CHARACTER_IMAGES.kailia.happy!} size={KAILIA_W * k} mood="calm" rig={KAILIA_CLAP} pokeKey={kailiaClaps} />
                 </div>
               </div>
-              <div data-actor="noel" data-mood={noelCheer ? 'thumbs-up' : 'idle'} className="absolute pointer-events-none" style={{ right: '1%', bottom: `${((FIELD_H - 494) / FIELD_H) * 100}%`, width: 94 * k, height: 94 * 1.2 * k, zIndex: 8 }}>
+              <div data-actor="noel" data-mood={noelCheer ? 'thumbs-up' : 'idle'} className="absolute pointer-events-none" style={{ left: NOEL_X * k, bottom: `${((FIELD_H - NOEL_BOTTOM) / viewH) * 100}%`, width: NOEL_W * k, height: NOEL_W * 1.2 * k, zIndex: 8 }}>
                 <div className="gg-bob2 absolute inset-0" style={{ opacity: noelCheer ? 0 : 1 }}>
-                  <LiveCharacter character="noel" src={CHARACTER_IMAGES.noel.happy!} size={94 * k} mood="calm" rig={NOEL_SCARF} />
+                  <LiveCharacter character="noel" src={CHARACTER_IMAGES.noel.happy!} size={NOEL_W * k} mood="calm" rig={NOEL_SCARF} />
                 </div>
                 {/* his big cheer (his own drawn cheer picture) on a streak */}
                 <div aria-hidden={!noelCheer} className={noelCheer ? 'gg-cheer absolute inset-0' : 'absolute inset-0'} style={{
@@ -746,7 +789,7 @@ function makeSim() {
     pace: 1, // 1 for every player; only the robot slows the garden (its swipes arrive late)
     shown: 0, from: 0, to: 0, tweenAt: 0,
     kailiaAt: -9, noelCheerUntil: -9, clearedAt: 0, flowers: [] as Flower[], tidyNext: 0,
-    events: [] as GameEvent[], maxStep: 0,
+    events: [] as GameEvent[], maxStep: 0, anchor: null as null | number,
     m: { clean: 0, close: 0, inside: 0, strokes: 0, fruits: 0, golden: 0, crits: 0, offsets: [] as number[], startedAt: 0 },
   };
 }
@@ -773,19 +816,23 @@ function regrowShare(m: { t: number; regrow: Map<number, { born: number }> }, id
   return r ? easeOut((m.t - r.born) / 0.6) : 1;
 }
 
-// where the flowers open on the finished tree
+// where the flowers open on the finished tree: 10–14 blossoms per pad, along its edge
 function bloomSpots(shape: TreeShape, level: number): Omit<Flower, 'at'>[] {
   const rand = gardenRandom(level + 100);
-  const hues = ['#F9A8C9', '#FFF7E6', '#FBCFE8', '#FFD58A'];
   const out: Omit<Flower, 'at'>[] = [];
   shape.pads.forEach(p => {
-    const n = Math.max(3, Math.round((p.rx * p.ry) / 900));
+    const per = 2 * Math.PI * Math.sqrt((p.rx * p.rx + p.ry * p.ry) / 2);
+    const n = Math.max(10, Math.min(14, Math.round(per / 28)));
+    const a0 = rand() * Math.PI * 2;
     for (let i = 0; i < n; i++) {
-      const a = rand() * Math.PI * 2, r = 0.25 + rand() * 0.6;
-      out.push({ x: p.cx + Math.cos(a) * p.rx * r, y: p.cy + Math.sin(a) * p.ry * r, hue: hues[out.length % hues.length] });
+      const a = a0 + (i / n) * Math.PI * 2 + (rand() - 0.5) * 0.2, r = 0.8 + rand() * 0.1;
+      const x = p.cx + Math.cos(a) * p.rx * r, y = p.cy + Math.sin(a) * p.ry * r;
+      // only where it shows (not hidden under a neighbouring pad's middle)
+      if (shape.pads.some(o => o !== p && ((x - o.cx) / (o.rx * 0.8)) ** 2 + ((y - o.cy) / (o.ry * 0.8)) ** 2 < 1)) continue;
+      out.push({ x, y, hue: i % 4 === 3 ? '#FBC4D8' : '#F7A8C4' });
     }
   });
-  return out.slice(0, 12);
+  return out;
 }
 
 const GG_CSS = `
@@ -814,96 +861,206 @@ const GG_CSS = `
 .gg-petal-bob { animation: gg-petal-bob 2.6s ease-in-out infinite; }
 @keyframes gg-fruit-glow { from { opacity: 0.45 } to { opacity: 0.85 } }
 .gg-fruit-glow { animation: gg-fruit-glow 1s ease-in-out infinite alternate; }
-@media (prefers-reduced-motion: reduce) { .gg-rain, .gg-petal, .gg-petal-bob, .gg-splash, .gg-flicker { animation-duration: 0s; animation: none } }
+@keyframes gg-drip { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: 0.9 } 100% { transform: translateY(60px); opacity: 0 } }
+.gg-drip { animation: gg-drip 1.4s ease-in infinite; }
+@keyframes gg-twinkle { 0%, 100% { opacity: var(--o, 0.6) } 50% { opacity: 0.12 } }
+.gg-twinkle { animation: gg-twinkle 3.2s ease-in-out infinite; }
+@keyframes gg-cloud { from { transform: translateX(-30px) } to { transform: translateX(40px) } }
+.gg-cloud { animation: gg-cloud 14s ease-in-out infinite alternate; }
+.gg-cloud2 { animation: gg-cloud 18s ease-in-out infinite alternate-reverse; }
+@keyframes gg-fly { 0% { transform: translate(0, 0); opacity: 0.4 } 25% { transform: translate(14px, -10px); opacity: 1 } 50% { transform: translate(26px, 2px); opacity: 0.6 } 75% { transform: translate(10px, 10px); opacity: 1 } 100% { transform: translate(0, 0); opacity: 0.4 } }
+.gg-fly { animation: gg-fly 6s ease-in-out infinite; }
+.gg-fly2 { animation: gg-fly 7.5s ease-in-out infinite reverse; }
+@media (prefers-reduced-motion: reduce) { .gg-rain, .gg-petal, .gg-petal-bob, .gg-splash, .gg-flicker, .gg-twinkle, .gg-drip, .gg-cloud, .gg-cloud2, .gg-fly, .gg-fly2 { animation-duration: 0s; animation: none } }
 `;
 
-// ── the drawings (original Lantern & Paper art, warm brown outline) ──
+// ── the drawings: hand-painted storybook garden (Kelvin's repaint spec, 2026-12-10) ──
+// Sky, stars and moon sit outside the brush filter (it smokes big dark fills);
+// wall, grass, tree and pot are painted through kp-brush with soft edges.
 
-const SceneBack = memo(function SceneBack({ scene }: { scene: string }) {
-  if (scene === 'moon') return (
-    <g>
-      <defs>
-        <linearGradient id="gg-moon-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#151A33" /><stop offset="0.7" stopColor="#222850" /><stop offset="1" stopColor="#2A2F55" /></linearGradient>
-        <radialGradient id="gg-lamp" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#FFD58A" stopOpacity="0.75" /><stop offset="1" stopColor="#FFD58A" stopOpacity="0" /></radialGradient>
-      </defs>
-      <rect width={FIELD_W} height={FIELD_H} fill="url(#gg-moon-sky)" />
-      <circle cx="62" cy="62" r="40" fill="#FFF7E6" opacity="0.08" />
-      <circle cx="62" cy="62" r="24" fill="#F6EEDF" opacity="0.85" />
-      <circle cx="54" cy="56" r="5" fill="#E6DCC8" opacity="0.7" /><circle cx="70" cy="70" r="3.5" fill="#E6DCC8" opacity="0.7" />
-      {[[150, 40], [320, 70], [260, 30], [372, 130], [110, 120]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.4" fill="#FFF7E6" opacity="0.5" />)}
-      {/* the courtyard wall */}
-      <path d="M0 300 H400 V470 H0Z" fill="#1B2044" />
-      {Array.from({ length: 6 }, (_, r) => Array.from({ length: 7 }, (_, c) => (
-        <rect key={`${r}-${c}`} x={(c * 62 + (r % 2) * 31) - 20} y={304 + r * 28} width="58" height="24" rx="5" fill="#232A52" opacity="0.8" />
-      )))}
-      <path d="M-4 296 H404 V306 H-4Z" fill="#2E3566" />
-      {/* the stone lantern, glowing */}
-      <g transform="translate(352 300)">
-        <circle cx="0" cy="-48" r="44" fill="url(#gg-lamp)" className="gg-flicker" />
-        <path d="M-20 -78 L0 -92 L20 -78Z" fill="#4A5078" stroke="#3b2416" strokeWidth="2" strokeLinejoin="round" />
-        <rect x="-14" y="-78" width="28" height="26" rx="3" fill="#59608A" stroke="#3b2416" strokeWidth="2" />
-        <rect x="-8" y="-73" width="16" height="16" rx="2" fill="#FFD58A" className="gg-flicker" />
-        <rect x="-5" y="-52" width="10" height="40" fill="#4A5078" stroke="#3b2416" strokeWidth="2" />
-        <rect x="-16" y="-14" width="32" height="10" rx="3" fill="#4A5078" stroke="#3b2416" strokeWidth="2" />
-      </g>
-      <Floor color="#262B4E" line="#30366080" />
-    </g>
-  );
-  if (scene === 'rain') return (
-    <g>
-      <defs>
-        <linearGradient id="gg-rain-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A2335" /><stop offset="1" stopColor="#2C3A50" /></linearGradient>
-        <radialGradient id="gg-paper-lamp" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#FFC56E" stopOpacity="0.6" /><stop offset="1" stopColor="#FFC56E" stopOpacity="0" /></radialGradient>
-      </defs>
-      <rect width={FIELD_W} height={FIELD_H} fill="url(#gg-rain-sky)" />
-      {/* misty garden beyond */}
-      <path d="M0 330 Q60 300 120 320 T240 310 T400 318 V470 H0Z" fill="#26344A" />
-      <path d="M0 370 Q80 350 160 366 T320 360 T400 366 V470 H0Z" fill="#22303F" />
-      <Weather scene="rain" />
-      {/* the veranda: roof beam, posts, paper lanterns */}
-      <rect x="0" y="0" width={FIELD_W} height="20" fill="#3A2A22" />
-      <rect x="0" y="18" width={FIELD_W} height="6" fill="#2A1E18" />
-      <rect x="0" y="0" width="16" height="480" fill="#3A2A22" /><rect x={FIELD_W - 16} y="0" width="16" height="480" fill="#3A2A22" />
-      {[70, 330].map(x => (
-        <g key={x} transform={`translate(${x} 24)`}>
-          <line x1="0" y1="0" x2="0" y2="14" stroke="#2A1E18" strokeWidth="2" />
-          <circle cx="0" cy="36" r="30" fill="url(#gg-paper-lamp)" className="gg-flicker" />
-          <ellipse cx="0" cy="34" rx="15" ry="19" fill="#F6C87A" stroke="#3b2416" strokeWidth="2" />
-          <path d="M-14 28 H14 M-15 36 H15 M-13 44 H13" stroke="#D99A4A" strokeWidth="1.2" />
-          <rect x="-6" y="13" width="12" height="4" fill="#3b2416" /><rect x="-6" y="52" width="12" height="4" fill="#3b2416" />
-        </g>
-      ))}
-      <Floor color="#3A2C26" line="#4A3A3280" />
-    </g>
-  );
+const SKY_TOP = '#23255A';
+const SKY_LOW = '#7B6FBF';
+const MOON = '#FFF3C4';
+const LAMP = '#FFD98A';
+const BARK = '#6B4A2F';
+const BARK_DARK = '#4A3220';
+const BARK_LIGHT = '#8A6742';
+const MINT = '#7BC8A4';
+const DEEP = '#2F7A52';
+const POT = '#C96F4A';
+const WALL_TOP = 352;   // top of the low garden wall
+const GRASS_Y = 436;    // where the grass band starts
+
+// a steady little random (art never uses the browser's random: pictures stay the same)
+function artRand(seed: number) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+const STARS_AT = (() => {
+  const r = artRand(7);
+  return Array.from({ length: 34 }, () => ({ x: 8 + r() * 384, y: -SKY + 6 + r() * (WALL_TOP + SKY - 60), s: 0.8 + r() * 1.4, o: 0.35 + r() * 0.6, d: r() * 4, p: 2.6 + r() * 2.4 }));
+})();
+
+const SceneBack = memo(function SceneBack({ scene, sky }: { scene: string; sky: number }) {
+  const moonY = -sky + 56;
+  const rain = scene === 'rain', spring = scene === 'spring';
   return (
     <g>
       <defs>
-        <linearGradient id="gg-spring-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2A2550" /><stop offset="0.6" stopColor="#4A3766" /><stop offset="1" stopColor="#6A4670" /></linearGradient>
+        <linearGradient id="gg-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={SKY_TOP} />
+          <stop offset="0.72" stopColor={rain ? '#5E5FA6' : SKY_LOW} />
+          <stop offset="1" stopColor={spring ? '#B58BC9' : rain ? '#6E6AB0' : '#8E7FC8'} />
+        </linearGradient>
+        <radialGradient id="gg-moon-glow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor={MOON} stopOpacity="0.55" /><stop offset="0.45" stopColor={MOON} stopOpacity="0.18" /><stop offset="1" stopColor={MOON} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="gg-moon-face" cx="0.38" cy="0.35" r="0.7">
+          <stop offset="0" stopColor="#FFFBE6" /><stop offset="0.7" stopColor={MOON} /><stop offset="1" stopColor="#F2DFA0" />
+        </radialGradient>
+        <radialGradient id="gg-lamp-glow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor={LAMP} stopOpacity="0.7" /><stop offset="0.5" stopColor={LAMP} stopOpacity="0.22" /><stop offset="1" stopColor={LAMP} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="gg-stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7C78AC" /><stop offset="1" stopColor="#5E5A8E" /></linearGradient>
+        <linearGradient id="gg-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2E6B4F" /><stop offset="1" stopColor="#4E9A6A" /></linearGradient>
+        <filter id="gg-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
       </defs>
-      <rect width={FIELD_W} height={FIELD_H} fill="url(#gg-spring-sky)" />
-      {/* soft blossom trees far away */}
-      {[[40, 330, 46], [110, 350, 36], [300, 340, 42], [370, 326, 50]].map(([x, y, r], i) => (
-        <g key={i} opacity="0.55">
-          <rect x={x - 3} y={y} width="6" height="60" fill="#3E2C3A" />
-          <circle cx={x} cy={y} r={r} fill="#8E5C86" /><circle cx={x - r * 0.4} cy={y + 8} r={r * 0.6} fill="#9C6890" />
-        </g>
+      {/* the sky: deep indigo down to soft lavender at the horizon */}
+      <rect x="0" y={-SKY} width={FIELD_W} height={FIELD_H + SKY} fill="url(#gg-sky)" />
+      {/* twinkling stars */}
+      {STARS_AT.filter((_, i) => !rain || i % 3 === 0).map((s, i) => (
+        <circle key={i} className="gg-twinkle" cx={s.x} cy={s.y} r={s.s} fill="#FFFFFF"
+          style={{ opacity: s.o, animationDelay: `${-s.d}s`, animationDuration: `${s.p}s`, ['--o' as string]: s.o } as CSSProperties} />
       ))}
-      <path d="M0 392 Q100 372 200 386 T400 380 V470 H0Z" fill="#3A4A3C" />
-      <Floor color="#2F4433" line="#3C553F80" />
+      {/* the moon: a warm cream disc with a soft glow, top left */}
+      <circle cx="70" cy={moonY} r="74" fill="url(#gg-moon-glow)" opacity={rain ? 0.6 : 1} />
+      <circle cx="70" cy={moonY} r="27" fill="url(#gg-moon-face)" opacity={rain ? 0.75 : 1} />
+      <circle cx="62" cy={moonY - 6} r="4.5" fill="#EAD9A0" opacity="0.45" /><circle cx="79" cy={moonY + 8} r="3" fill="#EAD9A0" opacity="0.4" />
+      {rain && (
+        <g opacity="0.85" filter="url(#kp-brush)">
+          {/* soft rain clouds drifting past the moon */}
+          <g className="gg-cloud">
+            <ellipse cx="96" cy={moonY + 4} rx="70" ry="18" fill="#8E8CC4" opacity="0.7" />
+            <ellipse cx="70" cy={moonY - 8} rx="40" ry="16" fill="#9A98CE" opacity="0.7" />
+          </g>
+          <g className="gg-cloud2">
+            <ellipse cx="300" cy={-sky + 32} rx="80" ry="20" fill="#8682BE" opacity="0.6" />
+            <ellipse cx="330" cy={-sky + 20} rx="44" ry="16" fill="#928FC8" opacity="0.6" />
+          </g>
+        </g>
+      )}
+      {spring && (
+        <g filter="url(#kp-edge)">
+          {/* blossom trees behind the wall, at the far edges */}
+          {[[22, 300, 58], [86, 326, 40], [318, 322, 42], [384, 296, 60]].map(([x, y, r], i) => (
+            <g key={i} opacity="0.9">
+              <path d={`M${x - 4} ${WALL_TOP + 10} Q${x - 2} ${y + 30} ${x} ${y}`} stroke="#5B3E4E" strokeWidth="7" fill="none" strokeLinecap="round" />
+              <circle cx={x} cy={y} r={r} fill="#E79BC0" />
+              <circle cx={x - r * 0.35} cy={y - r * 0.3} r={r * 0.55} fill="#F5BCD6" />
+              <circle cx={x + r * 0.4} cy={y + r * 0.2} r={r * 0.5} fill="#D886B0" />
+            </g>
+          ))}
+        </g>
+      )}
+      <Weather scene={scene} />
+      {rain && (
+        <g filter="url(#kp-edge)">
+          {/* the veranda's roof edge at the top, rain dripping off it */}
+          <rect x="-6" y={-sky - 6} width={FIELD_W + 12} height="22" fill="#5A3E2C" stroke="#3b2416" strokeWidth="2" />
+          <rect x="-6" y={-sky + 14} width={FIELD_W + 12} height="7" fill="#7A563C" stroke="#3b2416" strokeWidth="1.6" />
+          <path d={`M-4 ${-sky + 15} H${FIELD_W + 4}`} stroke="#A07A58" strokeWidth="1.6" opacity="0.8" />
+          {Array.from({ length: 9 }, (_, i) => (
+            <path key={i} className="gg-drip" style={{ animationDelay: `${-i * 0.37}s` }} d={`M${24 + i * 44} ${-sky + 22} q-2.5 4 0 6 q2.5 -2 0 -6Z`} fill="#DCE6FF" opacity="0.85" />
+          ))}
+        </g>
+      )}
+      <GardenWall rain={rain} />
+      <Grass />
     </g>
   );
 });
 
-function Floor({ color, line }: { color: string; line: string }) {
+// a low stone garden wall with climbing vines and two glowing paper lanterns
+const GardenWall = memo(function GardenWall({ rain }: { rain: boolean }) {
+  const r = artRand(21);
+  const stones: { x: number; y: number; w: number; h: number; c: string }[] = [];
+  for (let row = 0; row < 3; row++) {
+    let x = -18 + (row % 2) * 22;
+    const y = WALL_TOP + 8 + row * 26;
+    while (x < FIELD_W + 10) {
+      const w = 40 + r() * 26;
+      stones.push({ x, y, w: w - 4, h: 22, c: ['#6E6A9E', '#77739F', '#66629A', '#726EA4'][Math.floor(r() * 4)] });
+      x += w;
+    }
+  }
+  const vine = (x0: number, dir: number) => {
+    const pts = Array.from({ length: 7 }, (_, i) => ({ x: x0 + dir * i * 13 + Math.sin(i * 1.7) * 6, y: WALL_TOP + 4 + i * 12 + Math.cos(i * 1.3) * 5 }));
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    return (
+      <g key={x0}>
+        <path d={d} stroke="#3F6B3A" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        {pts.map((p, i) => (
+          <path key={i} transform={`translate(${p.x} ${p.y}) rotate(${(i % 2 ? 40 : -50) + dir * 10})`} d="M0 0 Q5 -6 11 0 Q5 5 0 0Z" fill={i % 2 ? '#6FB47A' : '#57A06A'} stroke="#2F5A34" strokeWidth="0.8" />
+        ))}
+      </g>
+    );
+  };
   return (
     <g>
-      <rect x="0" y={GROUND_Y} width={FIELD_W} height={FIELD_H - GROUND_Y} fill={color} />
-      <path d={`M0 ${GROUND_Y + 1} H${FIELD_W}`} stroke={line} strokeWidth="3" />
-      <path d={`M0 ${GROUND_Y + 22} H${FIELD_W}`} stroke={line} strokeWidth="1.5" />
+      <g filter="url(#kp-edge)">
+        <rect x="-6" y={WALL_TOP} width={FIELD_W + 12} height={GRASS_Y - WALL_TOP + 12} fill="#58548A" />
+        {stones.map((s, i) => <rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} rx="7" fill={s.c} stroke="#4F4B7E" strokeWidth="1.6" />)}
+        {/* the cap stones, with soft light along the top edge */}
+        <rect x="-6" y={WALL_TOP - 8} width={FIELD_W + 12} height="14" rx="6" fill="url(#gg-stone)" stroke="#4F4B7E" strokeWidth="1.6" />
+        <path d={`M-4 ${WALL_TOP - 6} H${FIELD_W + 4}`} stroke={rain ? '#C9C6EE' : '#A9A4D6'} strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+        {vine(6, 1)}{vine(150, 1)}{vine(268, -1)}{vine(392, -1)}
+      </g>
+      {[46, 354].map(x => (
+        <g key={x} transform={`translate(${x} ${WALL_TOP - 8})`}>
+          <circle cx="0" cy={-34} r="46" fill="url(#gg-lamp-glow)" className="gg-flicker" />
+          <g filter="url(#kp-brush)">
+            <path d="M0 0 V-14" stroke="#4A3A52" strokeWidth="3" />
+            <rect x="-7" y={-52} width="14" height="5" rx="2" fill="#4A3220" />
+            <ellipse cx="0" cy={-34} rx="15" ry="17" fill={LAMP} stroke="#B9783A" strokeWidth="1.6" />
+            <ellipse cx="-4" cy={-38} rx="6" ry="8" fill="#FFF1C8" opacity="0.8" />
+            <path d="M-14 -40 Q0 -36 14 -40 M-15 -32 Q0 -28 15 -32 M-13 -24 Q0 -21 13 -24" stroke="#E2A458" strokeWidth="1" fill="none" />
+            <rect x="-6" y={-18} width="12" height="4" rx="2" fill="#4A3220" />
+          </g>
+        </g>
+      ))}
     </g>
   );
-}
+});
+
+// the soft grass band with little flowers and drifting fireflies
+const FLOWERS_AT = (() => {
+  const r = artRand(33);
+  return Array.from({ length: 16 }, () => ({ x: 6 + r() * 388, y: GRASS_Y + 16 + r() * 70, c: r() < 0.5 ? '#FFFFFF' : '#F7A8C4', s: 0.6 + r() * 0.5 }));
+})();
+const Grass = memo(function Grass() {
+  const blades = Array.from({ length: 40 }, (_, i) => ({ x: i * 10.4 + (i % 3) * 2, h: 6 + ((i * 7) % 5) * 2 }));
+  return (
+    <g>
+      <g filter="url(#kp-edge)">
+        <path d={`M-6 ${GRASS_Y + 6} Q60 ${GRASS_Y - 4} 120 ${GRASS_Y + 4} T240 ${GRASS_Y + 2} T406 ${GRASS_Y + 4} V${FIELD_H + 6} H-6Z`} fill="url(#gg-grass)" />
+        {blades.map((b, i) => <path key={i} d={`M${b.x} ${GRASS_Y + 8} q2 ${-b.h} ${i % 2 ? 4 : -2} ${-b.h - 2}`} stroke="#4E9A6A" strokeWidth="2" fill="none" strokeLinecap="round" />)}
+        {FLOWERS_AT.map((f, i) => (
+          <g key={i} transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(${f.s.toFixed(2)})`}>
+            {[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx="0" cy="-3" rx="2.2" ry="3.2" transform={`rotate(${a})`} fill={f.c} />)}
+            <circle r="1.6" fill="#FFD94D" />
+          </g>
+        ))}
+      </g>
+      {[[60, GRASS_Y + 30, 0], [150, GRASS_Y + 60, 1.4], [262, GRASS_Y + 22, 2.6], [340, GRASS_Y + 52, 3.7]].map(([x, y, d], i) => (
+        <g key={i} className={i % 2 ? 'gg-fly2' : 'gg-fly'} style={{ animationDelay: `${-d}s` }}>
+          <circle cx={x} cy={y} r="7" fill="#FFF3A8" opacity="0.35" />
+          <circle cx={x} cy={y} r="2.4" fill="#FFF8C8" />
+        </g>
+      ))}
+    </g>
+  );
+});
 
 // rain behind the tree (and a few splashes on its leaves, drawn with the tree),
 // petals in front: small, sparse and see-through so the tree is always clear
@@ -911,14 +1068,14 @@ const RAIN = Array.from({ length: 34 }, (_, i) => ({ x: (i * 47) % 420, d: ((i *
 const PETALS = Array.from({ length: 9 }, (_, i) => ({ y: 40 + ((i * 53) % 300), d: (i * 1.23) % 11, s: 0.8 + (i % 3) * 0.25 }));
 function Weather({ scene, front = false }: { scene: string; front?: boolean }) {
   if (scene === 'rain' && !front) return (
-    <g opacity="0.45">
+    <g opacity="0.5">
       {RAIN.map((r, i) => (
-        <line key={i} className="gg-rain" style={{ animationDelay: `${-r.d * 1.1}s` }} x1={r.x} y1="0" x2={r.x - 3} y2={r.len} stroke="#B9D3EE" strokeWidth="1.4" strokeLinecap="round" />
+        <line key={i} className="gg-rain" style={{ animationDelay: `${-r.d * 1.1}s` }} x1={r.x} y1={-SKY} x2={r.x - 3} y2={-SKY + r.len} stroke="#DCE6FF" strokeWidth="1.4" strokeLinecap="round" />
       ))}
     </g>
   );
   if (scene === 'spring' && front) return (
-    <g opacity="0.75" style={{ pointerEvents: 'none' }}>
+    <g opacity="0.8" style={{ pointerEvents: 'none' }}>
       {PETALS.map((p, i) => (
         <g key={i} className="gg-petal" style={{ animationDelay: `${-p.d}s` }}>
           <g className="gg-petal-bob" style={{ animationDelay: `${-i * 0.4}s` }}>
@@ -931,42 +1088,119 @@ function Weather({ scene, front = false }: { scene: string; front?: boolean }) {
   return null;
 }
 
-// the tree: branches from the root to each leaf pad, then the pads
+/** a tapered limb along a cubic curve, as one closed shape (w0 at the start, w1 at the end) */
+function limb(p0: Pt, c1: Pt, c2: Pt, p3: Pt, w0: number, w1: number, wob = 0) {
+  const L: Pt[] = [], R: Pt[] = [];
+  const N = 18;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    const x = u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p3.x;
+    const y = u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p3.y;
+    const dx = 3 * u * u * (c1.x - p0.x) + 6 * u * t * (c2.x - c1.x) + 3 * t * t * (p3.x - c2.x);
+    const dy = 3 * u * u * (c1.y - p0.y) + 6 * u * t * (c2.y - c1.y) + 3 * t * t * (p3.y - c2.y);
+    const len = Math.hypot(dx, dy) || 1;
+    const w = (w0 + (w1 - w0) * t) / 2 * (1 + wob * Math.sin(t * 9.5));
+    L.push({ x: x - (dy / len) * w, y: y + (dx / len) * w });
+    R.push({ x: x + (dy / len) * w, y: y - (dx / len) * w });
+  }
+  const f = (p: Pt) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  return `M${L.map(f).join(' L')} L${R.reverse().map(f).join(' L')}Z`;
+}
+
+/** the tree's trunk and branches for a shape: a gnarled trunk to a fork, then one tapering branch per pad */
+function treeLimbs(shape: TreeShape) {
+  const lowest = Math.max(...shape.pads.map(p => p.cy + p.ry));
+  const forkY = Math.min(ROOT.y - 46, lowest + 34);
+  const avgX = shape.pads.reduce((s, p) => s + p.cx, 0) / shape.pads.length;
+  const fork = { x: 200 + (avgX - 200) * 0.35 - 6, y: forkY };
+  const trunk = limb(
+    { x: ROOT.x, y: ROOT.y + 4 }, { x: ROOT.x - 26, y: ROOT.y - 30 }, { x: fork.x + 24, y: fork.y + 30 }, fork, 34, 20, 0.08);
+  const branches = [...shape.pads].sort((a, b) => b.cy - a.cy).map((p, i) => {
+    const end = { x: p.cx + (fork.x - p.cx) * 0.15, y: p.cy + p.ry * 0.25 };
+    const out = p.cx < fork.x ? -1 : 1;
+    return limb(fork, { x: fork.x + out * 18, y: fork.y - 24 - i * 6 }, { x: end.x - out * 10, y: end.y + 40 }, end, i === 0 ? 18 : 14, 6, 0.05);
+  });
+  return { trunk, branches, fork };
+}
+
+// the tree: a gnarled trunk, branches, then the leaf pads (sprigs are drawn on top)
 const Tree = memo(function Tree({ shape }: { shape: TreeShape }) {
-  const order = [...shape.pads].sort((a, b) => b.cy - a.cy);
+  const { trunk, branches, fork } = treeLimbs(shape);
   return (
     <g>
-      <g filter="url(#kp-brush)">
-        {order.map((p, i) => {
-          const w = i === 0 ? 22 : 13;
-          const sx = ROOT.x + (p.cx - ROOT.x) * 0.06, sy = i === 0 ? ROOT.y + 2 : ROOT.y - 20 - i * 14;
-          const d = `M${sx} ${sy} C${sx} ${sy - (sy - p.cy) * 0.45} ${p.cx + (ROOT.x - p.cx) * 0.35} ${p.cy + 50} ${p.cx} ${p.cy}`;
-          return (
-            <g key={i}>
-              <path d={d} stroke="#3b2416" strokeWidth={w + 5} fill="none" strokeLinecap="round" />
-              <path d={d} stroke="#8A5A3B" strokeWidth={w} fill="none" strokeLinecap="round" />
-              <path d={d} stroke="#A9744C" strokeWidth={w * 0.3} fill="none" strokeLinecap="round" transform="translate(-2 0)" opacity="0.6" />
-            </g>
-          );
-        })}
+      <defs>
+        <linearGradient id="gg-bark" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={BARK_LIGHT} /><stop offset="0.45" stopColor={BARK} /><stop offset="1" stopColor={BARK_DARK} />
+        </linearGradient>
+      </defs>
+      <g filter="url(#kp-edge)">
+        {branches.map((d, i) => <path key={i} d={d} fill="url(#gg-bark)" stroke="#3b2416" strokeWidth="2.2" strokeLinejoin="round" />)}
+        <path d={trunk} fill="url(#gg-bark)" stroke="#3b2416" strokeWidth="2.6" strokeLinejoin="round" />
+        {/* bark lines and the warm moonlight rim on the left */}
+        {[-7, 0, 6].map((o, i) => (
+          <path key={i} d={`M${ROOT.x + o} ${ROOT.y - 4} C${ROOT.x - 22 + o} ${ROOT.y - 32} ${fork.x + 20 + o * 0.6} ${fork.y + 34} ${fork.x + o * 0.5} ${fork.y + 8}`}
+            stroke={BARK_DARK} strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.75" strokeDasharray={i === 1 ? '14 6' : '22 8'} />
+        ))}
+        <path d={`M${ROOT.x - 14} ${ROOT.y - 2} C${ROOT.x - 36} ${ROOT.y - 32} ${fork.x + 8} ${fork.y + 30} ${fork.x - 9} ${fork.y + 4}`}
+          stroke="#C9A06E" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.7" />
+        {/* a little knot */}
+        <ellipse cx={ROOT.x + 4} cy={(ROOT.y + fork.y) / 2 + 6} rx="4" ry="3" fill={BARK_DARK} />
       </g>
-      {shape.pads.map((p, i) => <PadArt key={i} p={p} />)}
+      {shape.pads.map((p, i) => <PadArt key={i} p={p} id={`${shape.id}-${i}`} />)}
     </g>
   );
 });
 
-function PadArt({ p }: { p: Pad }) {
-  const n = Math.max(8, Math.round((2 * Math.PI * Math.sqrt((p.rx * p.rx + p.ry * p.ry) / 2)) / 24));
-  const bumps = Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2;
-    return { x: p.cx + (p.rx - 6) * Math.cos(a), y: p.cy + (p.ry - 6) * Math.sin(a) };
-  });
+/** mix two #rrggbb colours (0 = a, 1 = b) */
+function mix(a: string, b: string, t: number) {
+  const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join('');
+}
+
+/** one foliage pad: a soft cloud of leaf clumps, mint where the moonlight hits
+ *  the top, deep green underneath, an uneven scalloped edge, three layers deep */
+function PadArt({ p, id }: { p: Pad; id: string }) {
+  const r = artRand(Math.round(p.cx * 7 + p.cy * 13 + p.rx));
+  const ring = (fx: number, fy: number, size: number, from: number, to: number) => {
+    const per = Math.PI * Math.sqrt(2 * ((p.rx * fx) ** 2 + (p.ry * fy) ** 2));
+    const n = Math.max(6, Math.round((per * (to - from)) / (2 * Math.PI) / (size * 1.25)));
+    return Array.from({ length: n }, (_, i) => {
+      const a = from + ((i + 0.5) / n) * (to - from) + (r() - 0.5) * 0.12;
+      const rr = size * (0.86 + r() * 0.28);
+      return { x: p.cx + Math.cos(a) * (p.rx * fx), y: p.cy + Math.sin(a) * (p.ry * fy), r: rr, sh: (Math.sin(a) + 1) / 2 };
+    });
+  };
+  const S = Math.max(9, Math.min(14, Math.min(p.rx, p.ry) * 0.3));
+  // outer clumps sit just inside the pad line, so the edge stays where the rules say
+  const outer = ring(1, 1, S, 0, Math.PI * 2).map(c => ({ ...c, x: p.cx + (c.x - p.cx) * (1 - (c.r - 2) / p.rx), y: p.cy + (c.y - p.cy) * (1 - (c.r - 2) / p.ry) }));
+  const mid = ring(0.52, 0.5, S * 0.95, Math.PI * 0.92, Math.PI * 2.08);
+  const top = ring(0.2, 0.18, S * 0.85, Math.PI, Math.PI * 2);
+  const clump = (c: { x: number; y: number; r: number; sh: number }, i: number, lift: number) => (
+    <g key={i}>
+      <circle cx={c.x} cy={c.y} r={c.r} fill={mix(MINT, DEEP, c.sh * 0.95 - lift)} />
+      <circle cx={c.x - c.r * 0.28} cy={c.y - c.r * 0.34} r={c.r * 0.5} fill={mix('#B8EBCF', MINT, c.sh)} opacity={0.55 - c.sh * 0.4} />
+    </g>
+  );
   return (
-    <g>
-      {bumps.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r="11" fill="#2D6A3E" stroke="#16331F" strokeWidth="2.2" />)}
-      <ellipse cx={p.cx} cy={p.cy} rx={p.rx - 4} ry={p.ry - 4} fill="#2D6A3E" />
-      <ellipse cx={p.cx - p.rx * 0.18} cy={p.cy - p.ry * 0.22} rx={p.rx * 0.6} ry={p.ry * 0.45} fill="#3C8550" opacity="0.8" />
-      <ellipse cx={p.cx - p.rx * 0.28} cy={p.cy - p.ry * 0.36} rx={p.rx * 0.28} ry={p.ry * 0.2} fill="#58A464" opacity="0.7" />
+    <g data-gg-pad={id}>
+      <defs>
+        <radialGradient id={`gg-pad-${id}`} cx="0.42" cy="0.05" r="1.05">
+          <stop offset="0" stopColor={MINT} /><stop offset="0.6" stopColor="#4E9F72" /><stop offset="1" stopColor={DEEP} />
+        </radialGradient>
+      </defs>
+      <g filter="url(#kp-edge)">
+        {/* the dark outline under everything, then the deep body */}
+        {outer.map((c, i) => <circle key={`o${i}`} cx={c.x} cy={c.y + 1} r={c.r + 2.2} fill="#1E4A33" />)}
+        <ellipse cx={p.cx} cy={p.cy} rx={p.rx - S * 0.7} ry={p.ry - S * 0.7} fill={`url(#gg-pad-${id})`} />
+        {outer.map((c, i) => clump(c, i, 0))}
+        <ellipse cx={p.cx} cy={p.cy + p.ry * 0.1} rx={p.rx - S * 1.2} ry={Math.max(4, p.ry - S * 1.3)} fill={`url(#gg-pad-${id})`} />
+        {/* the middle layer and the bright top layer */}
+        {mid.map((c, i) => clump(c, i, 0.12))}
+        {top.map((c, i) => clump(c, i, 0.25))}
+        {/* warm moonlight rim along the upper left */}
+        <path d={`M${p.cx - p.rx * 0.97} ${p.cy + p.ry * 0.05} A${p.rx - 1} ${p.ry - 1} 0 0 1 ${p.cx + p.rx * 0.15} ${p.cy - p.ry * 0.98}`}
+          stroke="#E4FFF0" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.65" />
+      </g>
     </g>
   );
 }
@@ -984,7 +1218,7 @@ const Shimmer = memo(function Shimmer({ shape, scene }: { shape: TreeShape; scen
     <g>
       {spots.map((s, i) => (
         <ellipse key={i} className="gg-shimmer" style={{ animationDelay: `${-s.d}s` }} cx={s.x} cy={s.y} rx={scene === 'rain' ? 2.4 : 1.8} ry={scene === 'rain' ? 1.6 : 1.2}
-          fill={scene === 'rain' ? '#E6F4FF' : '#C9F0A8'} />
+          fill={scene === 'rain' ? '#E6F4FF' : '#E2FFEC'} />
       ))}
       {scene === 'rain' && shape.pads.map((p, pi) => [0.3, 0.55, 0.75].map((f, j) => (
         <path key={`${pi}-${j}`} className="gg-splash" style={{ animationDelay: `${-(pi * 0.5 + j * 0.53)}s` }}
@@ -993,6 +1227,19 @@ const Shimmer = memo(function Shimmer({ shape, scene }: { shape: TreeShape; scen
     </g>
   );
 });
+
+/** one painted leaf tuft (three soft clumps), used by sprigs and falling pieces */
+function Tuft({ x, y, r, glow = false }: { x: number; y: number; r: number; glow?: boolean }) {
+  const parts: [number, number][] = [[0, -0.45], [-0.5, 0.3], [0.5, 0.3]];
+  return (
+    <g>
+      {parts.map(([dx, dy], j) => <circle key={`o${j}`} cx={x + dx * r} cy={y + dy * r} r={r * 0.72 + 1.5} fill="#22553A" />)}
+      {parts.map(([dx, dy], j) => <circle key={`f${j}`} cx={x + dx * r} cy={y + dy * r} r={r * 0.72} fill={glow ? '#B6F5C8' : j === 0 ? '#6DBE94' : '#4E9F72'} />)}
+      <circle cx={x - r * 0.28} cy={y - r * 0.6} r={r * 0.32} fill={MINT} opacity="0.95" />
+      <circle cx={x - r * 0.36} cy={y - r * 0.7} r={r * 0.14} fill="#D9FBE8" opacity="0.9" />
+    </g>
+  );
+}
 
 function SprigArt({ s, share, glow, hint }: { s: Sprig; share: number; glow: number; hint: boolean }) {
   const len = s.len * share;
@@ -1006,16 +1253,10 @@ function SprigArt({ s, share, glow, hint }: { s: Sprig; share: number; glow: num
   }));
   return (
     <g data-sprig={s.id}>
-      {glow > 0 && <circle cx={s.b.x + s.n.x * len * 0.6} cy={s.b.y + s.n.y * len * 0.6} r={TUFT_R + len * 0.6} fill="#9BF08A" opacity={0.35 * glow} />}
+      {glow > 0 && <circle cx={s.b.x + s.n.x * len * 0.6} cy={s.b.y + s.n.y * len * 0.6} r={TUFT_R + len * 0.6} fill="#9BF0B0" opacity={0.35 * glow} />}
       <path d={`M${base.x} ${base.y} L${tip.x} ${tip.y}`} stroke="#3b2416" strokeWidth="5.5" strokeLinecap="round" />
-      <path d={`M${base.x} ${base.y} L${tip.x} ${tip.y}`} stroke="#7A5234" strokeWidth="3" strokeLinecap="round" />
-      {len > 6 && tufts.map((t, i) => (
-        <g key={i}>
-          {[[0, -0.45], [-0.5, 0.3], [0.5, 0.3]].map(([dx, dy], j) => <circle key={`o${j}`} cx={t.x + dx * t.r} cy={t.y + dy * t.r} r={t.r * 0.72 + 1.6} fill="#1E3D22" />)}
-          {[[0, -0.45], [-0.5, 0.3], [0.5, 0.3]].map(([dx, dy], j) => <circle key={`f${j}`} cx={t.x + dx * t.r} cy={t.y + dy * t.r} r={t.r * 0.72} fill={glow > 0 ? '#A6F08F' : '#7CC46A'} />)}
-          <circle cx={t.x - t.r * 0.25} cy={t.y - t.r * 0.55} r={t.r * 0.3} fill="#B5E89A" opacity="0.85" />
-        </g>
-      ))}
+      <path d={`M${base.x} ${base.y} L${tip.x} ${tip.y}`} stroke={BARK_LIGHT} strokeWidth="3" strokeLinecap="round" />
+      {len > 6 && tufts.map((t, i) => <Tuft key={i} x={t.x} y={t.y} r={t.r} glow={glow > 0} />)}
       {hint && <circle cx={tip.x} cy={tip.y} r={TUFT_R + 8} fill="none" stroke="#FFF7E6" strokeWidth="2.5" strokeDasharray="5 4" className="gg-pulse" />}
     </g>
   );
@@ -1038,8 +1279,8 @@ const TargetLine = memo(function TargetLine({ shape, done }: { shape: TreeShape;
   return (
     <g data-gg-target className="gg-pulse" style={{ pointerEvents: 'none' }}>
       <defs>
-        <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width={FIELD_W} height={FIELD_H}>
-          <rect width={FIELD_W} height={FIELD_H} fill="white" />
+        <mask id={id} maskUnits="userSpaceOnUse" x="0" y={-SKY} width={FIELD_W} height={FIELD_H + SKY}>
+          <rect y={-SKY} width={FIELD_W} height={FIELD_H + SKY} fill="white" />
           {shape.pads.map((p, i) => <ellipse key={i} cx={p.cx} cy={p.cy} rx={p.rx + LINE_OUT - 0.6} ry={p.ry + LINE_OUT - 0.6} fill="black" />)}
         </mask>
         <filter id="gg-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5" /></filter>
@@ -1052,19 +1293,31 @@ const TargetLine = memo(function TargetLine({ shape, done }: { shape: TreeShape;
   );
 });
 
-const Pot = memo(function Pot({ scene }: { scene: string }) {
-  const glaze = scene === 'rain' ? '#7A4A3A' : scene === 'spring' ? '#C98A5C' : '#2F5D73';
-  const shine = scene === 'rain' ? '#9A6450' : scene === 'spring' ? '#E0A97A' : '#4A7F96';
+// a wide, shallow terracotta pot on the grass, with a soft shadow and little stones
+const Pot = memo(function Pot() {
   return (
-    <g filter="url(#kp-brush)">
-      <rect x="96" y="462" width="208" height="12" rx="4" fill="#5A3B26" stroke="#3b2416" strokeWidth="2.5" />
-      <rect x="112" y="472" width="12" height="16" fill="#5A3B26" stroke="#3b2416" strokeWidth="2" />
-      <rect x="276" y="472" width="12" height="16" fill="#5A3B26" stroke="#3b2416" strokeWidth="2" />
-      <path d="M128 424 H272 L256 462 H144Z" fill={glaze} stroke="#3b2416" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M140 432 H190 L186 456 H150Z" fill={shine} opacity="0.55" />
-      <rect x="118" y="412" width="164" height="15" rx="6" fill={glaze} stroke="#3b2416" strokeWidth="3" />
-      <ellipse cx="200" cy="414" rx="74" ry="6" fill="#3E5A2E" />
-      <ellipse cx="185" cy="412" rx="30" ry="3" fill="#5C8A42" />
+    <g>
+      <defs>
+        <linearGradient id="gg-pot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#E08A62" /><stop offset="0.35" stopColor={POT} /><stop offset="1" stopColor="#9E5034" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="202" cy="458" rx="86" ry="9" fill="#000000" opacity="0.28" filter="url(#gg-soft)" />
+      <g filter="url(#kp-edge)">
+        <path d="M140 422 H262 Q258 446 246 452 H156 Q144 446 140 422Z" fill="url(#gg-pot)" stroke="#3b2416" strokeWidth="2.6" strokeLinejoin="round" />
+        <rect x="160" y="450" width="14" height="7" rx="2" fill="#9E5034" stroke="#3b2416" strokeWidth="1.8" />
+        <rect x="228" y="450" width="14" height="7" rx="2" fill="#9E5034" stroke="#3b2416" strokeWidth="1.8" />
+        <rect x="132" y="410" width="138" height="14" rx="6" fill="url(#gg-pot)" stroke="#3b2416" strokeWidth="2.6" />
+        {/* the lighter rim along the top and moonlight on the left */}
+        <path d="M137 413 H265" stroke="#F2B08E" strokeWidth="2.6" strokeLinecap="round" opacity="0.9" />
+        <path d="M146 428 Q150 442 160 448" stroke="#F2B08E" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.7" />
+        <ellipse cx="201" cy="412" rx="62" ry="4.5" fill="#4A3220" />
+        <ellipse cx="190" cy="411" rx="26" ry="2.4" fill="#5E8F4E" />
+        {/* small stones at the base */}
+        {[[128, 456, 7, 4.5, '#9C98C4'], [140, 459, 5, 3.4, '#B5B1D8'], [262, 457, 6.5, 4, '#8E8AB8'], [274, 459, 4.5, 3, '#ABA7D0'], [252, 460, 4, 2.8, '#C1BDE0']].map(([x, y, rx, ry, c], i) => (
+          <ellipse key={i} cx={x as number} cy={y as number} rx={rx as number} ry={ry as number} fill={c as string} stroke="#4F4B7E" strokeWidth="1.2" />
+        ))}
+      </g>
     </g>
   );
 });
@@ -1073,13 +1326,9 @@ function PieceArt({ len }: { len: number }) {
   return (
     <g>
       <path d={`M0 0 L${len} 0`} stroke="#3b2416" strokeWidth="5" strokeLinecap="round" />
-      <path d={`M0 0 L${len} 0`} stroke="#7A5234" strokeWidth="2.6" strokeLinecap="round" />
-      {[0.55, 1].map((f, i) => (
-        <g key={i}>
-          <circle cx={len * f} cy={i ? 0 : -3} r={TUFT_R - 1.5 + i} fill="#1E3D22" />
-          <circle cx={len * f} cy={i ? 0 : -3} r={TUFT_R - 3 + i} fill="#7CC46A" />
-        </g>
-      ))}
+      <path d={`M0 0 L${len} 0`} stroke={BARK_LIGHT} strokeWidth="2.6" strokeLinecap="round" />
+      <Tuft x={len * 0.55} y={-3} r={TUFT_R - 2} />
+      <Tuft x={len} y={0} r={TUFT_R - 1} />
     </g>
   );
 }
@@ -1087,8 +1336,12 @@ function PieceArt({ len }: { len: number }) {
 function FlowerArt({ x, y, s, hue }: { x: number; y: number; s: number; hue: string }) {
   return (
     <g data-gg-flower transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${Math.max(0, s).toFixed(3)})`}>
-      {[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx="0" cy="-5" rx="3.6" ry="5.4" transform={`rotate(${a})`} fill={hue} stroke="#B0577C" strokeWidth="0.8" />)}
-      <circle r="2.6" fill={GOLDEN} stroke="#B7791F" strokeWidth="0.7" />
+      {[0, 72, 144, 216, 288].map(a => (
+        <path key={a} transform={`rotate(${a})`} d="M0 -1.2 C-3.6 -2.6 -3.4 -7.4 0 -7.6 C3.4 -7.4 3.6 -2.6 0 -1.2Z" fill={hue} stroke="#C46A8E" strokeWidth="0.7" />
+      ))}
+      {[36, 108, 180, 252, 324].map(a => <path key={a} transform={`rotate(${a})`} d="M0 -1 L0 -3.4" stroke="#E07FA4" strokeWidth="0.6" />)}
+      <circle r="2.3" fill="#FFD94D" stroke="#C9971F" strokeWidth="0.6" />
+      <circle cx="-0.6" cy="-0.7" r="0.7" fill="#FFF6C8" />
     </g>
   );
 }
@@ -1111,14 +1364,13 @@ function FruitArt({ r, golden, svg = false }: { r: number; golden: boolean; svg?
   return <svg width={r * 3.6} height={r * 3.6} viewBox={`${-r * 1.8} ${-r * 1.8} ${r * 3.6} ${r * 3.6}`} aria-hidden="true">{inner}</svg>;
 }
 
+const MINI_SHAPE: TreeShape = { id: 'mini', name: 'mini', pads: [{ cx: 200, cy: 300, rx: 70, ry: 46 }] };
 function MiniTree() {
   return (
-    <svg width="78" height="84" viewBox="120 60 160 180" aria-hidden="true">
-      <path d="M200 230 C200 190 190 170 200 140" stroke="#3b2416" strokeWidth="18" fill="none" strokeLinecap="round" />
-      <path d="M200 230 C200 190 190 170 200 140" stroke="#8A5A3B" strokeWidth="13" fill="none" strokeLinecap="round" />
-      <PadArt p={{ cx: 200, cy: 120, rx: 60, ry: 42 }} />
-      <ellipse cx="200" cy="120" rx="69" ry="51" fill="none" stroke="#FFF2C4" strokeWidth="3" />
-      <path d="M150 232 H250 L240 250 H160Z" fill="#2F5D73" stroke="#3b2416" strokeWidth="3" />
+    <svg width="84" height="84" viewBox="120 236 164 236" aria-hidden="true">
+      <Tree shape={MINI_SHAPE} />
+      <ellipse cx="200" cy="300" rx="79" ry="55" fill="none" stroke="#FFF2C4" strokeWidth="3" />
+      <Pot />
     </svg>
   );
 }

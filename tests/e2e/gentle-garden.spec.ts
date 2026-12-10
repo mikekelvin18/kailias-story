@@ -25,7 +25,8 @@ const SHOTS = process.env.GG_SHOTS; // a folder: save pictures of each moment to
 async function swipe(page: Page, cdp: CDPSession, pts: P[], steps = 4) {
   const box = (await page.locator('[data-gg-field]').boundingBox())!;
   const k = box.width / 400;
-  const at = (p: P) => ({ x: box.x + p.x * k, y: box.y + p.y * k });
+  // the field shows 90 units of open sky above the garden (drawn only)
+  const at = (p: P) => ({ x: box.x + p.x * k, y: box.y + (p.y + 90) * k });
   const first = at(pts[0]);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...first, id: 1 }] });
   for (let i = 1; i < pts.length; i++) {
@@ -117,7 +118,26 @@ async function sliceFruit(page: Page, cdp: CDPSession, golden: boolean) {
   throw new Error(`no ${kind}`);
 }
 
+/** Kelvin 2026-12-10: popups stack above the canopy, never on each other, never on the tree */
+async function popupsClear(page: Page, where: string) {
+  const bad = await page.evaluate(() => {
+    const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const pops = [...document.querySelectorAll<HTMLElement>('[data-gg-popup]')]
+      .filter(el => Number(getComputedStyle(el).opacity) > 0.05)
+      .map(el => ({ kind: el.dataset.ggPopup, r: el.firstElementChild!.getBoundingClientRect(), all: el.getBoundingClientRect() }));
+    const tree = [...document.querySelectorAll('[data-gg-target] ellipse, [data-sprig]')].map(el => el.getBoundingClientRect());
+    const out: string[] = [];
+    pops.forEach((p, i) => {
+      pops.slice(i + 1).forEach(q => { if (hit(p.all, q.all)) out.push(`${p.kind} on ${q.kind}`); });
+      if (tree.some(t => hit(p.r, t))) out.push(`${p.kind} on the tree`);
+    });
+    return out;
+  });
+  expect(bad, `popups at ${where}`).toEqual([]);
+}
+
 async function shot(page: Page, name: string) {
+  await popupsClear(page, name);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
@@ -188,12 +208,16 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
     await shot(page, `L${level}-jackpot`);
 
     // keep trimming cleanly until the level clears
+    let half = false;
     for (let i = 0; i < 120; i++) {
       const st = await state(page);
       if (st.phase !== 'play') break;
       const s = st.sprigs[0];
       if (s) await swipe(page, cdp, across(s, 3));
       await page.waitForTimeout(260);
+      await popupsClear(page, `L${level} trim ${i}`);
+      const pct = Number(await page.locator('[data-gg-shape]').getAttribute('data-gg-shape'));
+      if (!half && pct >= 50) { half = true; await shot(page, `L${level}-50`); }
     }
     await expect(page.locator('[data-gg-cleared]')).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(500);
