@@ -312,6 +312,12 @@ export default function NoelBowlingPage() {
           setConfetti(c => c + 1);
           m.kailia = 'dance'; m.kailiaAt = m.t; m.face = 'closed';
           sfx.strike();
+          // a golden pin in this strike: its Jackpot shows with the Strike, right above it, even when the
+          // last pin fell long after the golden one (slow phones run game time slower than real time)
+          if (m.rollPins.some(id => pins[id].gold)) {
+            m.pops = m.pops.filter(p => p.kind !== 'jackpot');
+            popup('jackpot', 'Jackpot! +10 ✨', BIG_X, BIG_Y);
+          }
           popup('strike', 'Strike! +10 ✨', BIG_X, BIG_Y);
           setNoelLine(LINES.strike);
           setPetMood('dance');

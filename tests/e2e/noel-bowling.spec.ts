@@ -199,6 +199,8 @@ test.describe('on a phone, with a finger', () => {
       expect(loading[0]).toBe("Noel's Bowling|Getting the lane ready...|true");
 
       const cdp = await page.context().newCDPSession(page);
+      // level 10 plays on a slow phone (the check machine is slow too): the Jackpot must still meet its Strike
+      if (L === 10) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
       const all = await pins(page);
       let s = await waitMode(page, ['stand']);
       expect(s.plan.golden).toBe(true);
@@ -255,6 +257,7 @@ test.describe('on a phone, with a finger', () => {
         await waitMode(page, ['roll', 'uncurl', 'wave', 'rest', 'curlback', 'return'], 8000);
       }
       await expect(page.locator('[data-bowl-clear]')).toBeVisible({ timeout: 30_000 });
+      if (L === 10) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
       const b = await B();
       const ev = await events(page);
 
@@ -274,7 +277,7 @@ test.describe('on a phone, with a finger', () => {
       expect(b.goal.length).toBeGreaterThan(50);
       for (let i = 1; i < b.goal.length; i++) {
         expect(b.goal[i] - b.goal[i - 1], 'the goal bar never jumps or goes back').toBeGreaterThanOrEqual(-0.5);
-        expect(b.goal[i] - b.goal[i - 1], 'the goal bar never jumps').toBeLessThan(12);
+        expect(b.goal[i] - b.goal[i - 1], 'the goal bar never jumps').toBeLessThan(L === 10 ? 30 : 12); // a slowed phone samples fewer frames of the same 0.7 s fill
       }
       expect(b.goal[b.goal.length - 1]).toBeGreaterThan(b.goal[0]);
       // 7. new pins dropped in one at a time
@@ -311,7 +314,14 @@ test.describe('on a phone, with a finger', () => {
       await page.removeLocatorHandler(page.getByRole('dialog', { name: 'Tap to start' }));
       await rawGoto('/play/noel-bowling');
       const card = page.locator('[data-tap-howto]');
-      await expect(card).toBeVisible({ timeout: 30_000 }); // the page wakes slower while other robots play alongside
+      try {
+        await expect(card).toBeVisible({ timeout: 30_000 }); // the page wakes slower while other robots play alongside
+      } catch (e) {
+        // what the screen showed instead (the check machine's pictures can't be downloaded from here)
+        console.log('[howto-debug]', page.url(), await page.getByRole('dialog', { name: 'Tap to start' }).count(),
+          (await page.locator('body').ariaSnapshot().catch(() => '?')).slice(0, 1500));
+        throw e;
+      }
       await expect(card).toContainText('I curl up into a ball and roll down the lane! Drag to aim, then let go to roll me at the pins. Find the golden pin for a Jackpot!');
       const c = (await card.boundingBox())!;
       const btn = (await page.getByRole('button', { name: /Tap to start/ }).boundingBox())!;
