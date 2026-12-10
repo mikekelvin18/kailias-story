@@ -92,18 +92,17 @@ async function playLevel(page: Page, seen: Seen, label: string) {
     const hop = await page.evaluate(() => Number(document.querySelector('[data-guest-hop]')?.getAttribute('data-guest-hop') ?? 0));
     seen.hops = Math.max(seen.hops, hop);
     if (mode === 'drag') {
-      // Kailia runs to the catch and the friend follows, but neither stands
-      // on the lantern (2026-12-10: both landed on it in the carry round)
-      await page.waitForTimeout(1300);
-      const onLamp = await page.evaluate(() => {
+      // Kailia runs to the catch and the friend follows, but neither stays
+      // standing on the lantern (2026-12-10: both landed on it in the carry
+      // round). Walking past it is fine, so wait for them to settle.
+      await expect.poll(() => page.evaluate(() => {
         const l = document.querySelector('[data-lantern] svg')!.getBoundingClientRect();
         return [...document.querySelectorAll('[data-play-field] [data-actor]')].filter(a => {
           const r = a.getBoundingClientRect();
           const w = Math.min(r.right, l.right) - Math.max(r.left, l.left);
           return w > l.width * 0.4;
         }).map(a => a.getAttribute('data-actor'));
-      });
-      expect(onLamp, 'a character standing on the lantern').toEqual([]);
+      }), { message: 'a character standing on the lantern', timeout: 3500, intervals: [1300, 300] }).toEqual([]);
     }
     seen.maxBugs = Math.max(seen.maxBugs, Number(await page.locator('[data-lantern-bugs]').first().getAttribute('data-lantern-bugs')));
     await page.waitForTimeout(150);

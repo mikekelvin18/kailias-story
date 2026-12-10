@@ -118,7 +118,7 @@ const besideLamp = (x: number) => (Math.abs(x - 50) >= 14 ? x : x < 50 ? 34 : 66
 // …and never onto the lantern either: then it waits on the lamp's other side
 const besideKailia = (petX: number, kailiaX: number) => {
   const x = Math.abs(petX - kailiaX) >= 14 ? petX : clampPct(kailiaX + (kailiaX > 50 ? -16 : 16));
-  return Math.abs(x - 50) >= 12 ? x : kailiaX < 50 ? 64 : 36;
+  return Math.abs(x - 50) >= 16 ? x : kailiaX < 50 ? 68 : 32;
 };
 
 // tap-moving-targets: the fastest a firefly ever drifts (px/s), and how far
