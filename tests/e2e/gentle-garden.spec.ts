@@ -101,8 +101,11 @@ async function sweepRow(page: Page, cdp: CDPSession) {
 
 async function sliceFruit(page: Page, cdp: CDPSession, golden: boolean) {
   const kind = golden ? 'jackpot' : 'fruit';
+  // the robot plays with the garden slowed down, so it calls the next fruit
+  // now instead of waiting (fruit come every few seconds for a child)
   if (golden) await page.evaluate(() => (window as unknown as { __kailia: Record<string, { golden: () => void }> }).__kailia['gentle-garden'].golden());
-  for (let i = 0; i < 80; i++) {
+  else await page.evaluate(() => (window as unknown as { __kailia: Record<string, { fruit: () => void }> }).__kailia['gentle-garden'].fruit());
+  for (let i = 0; i < 120; i++) {
     const st = await state(page);
     const f = st.fruits.find(x => x.golden === golden && x.x > 40 && x.x < 360);
     if (f) {
@@ -166,6 +169,8 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
   const errors = watchErrors(page);
   await seedFamily(page, { ageMonths: 96, motion: true });
   const cdp = await page.context().newCDPSession(page);
+  // GG_SLOW=4 plays it like a busy check machine (CPU 4x slower)
+  if (process.env.GG_SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.GG_SLOW) });
   await startGame(page, '/play/gentle-garden');
 
   for (const [level, scene] of [[1, 'moon'], [2, 'rain'], [3, 'spring']] as const) {

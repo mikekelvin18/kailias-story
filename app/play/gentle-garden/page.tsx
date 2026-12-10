@@ -544,6 +544,7 @@ export default function GentleGardenPage() {
       // finger's is instant), so the cutting robot plays the sway in slow motion
       pace: (f: number) => { sim.current.pace = f; },
       golden: () => { const m = sim.current; m.forceGold = true; m.nextFruit = m.t; },
+      fruit: () => { sim.current.nextFruit = sim.current.t; },
     });
   }, [level]);
 
