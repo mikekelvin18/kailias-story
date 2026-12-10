@@ -116,6 +116,7 @@ export const JUMP_LINKS: { group: string; items: { href: string; label: string }
   { group: 'Characters', items: [
     { href: '/lab/noel-roll', label: 'Noel rolls in like a panda ball (tap Roll again)' },
     { href: '/lab/noel-roll?from=right', label: 'Noel rolls in from the right' },
+    { href: '/lab/talking-critters', label: 'The four talking friends (rabbit, peacock, frog, butterfly): tap one to hear it' },
   ]},
   { group: 'Pop-ups on the map', items: [
     { href: '/go/pet-popup', label: 'Daily pet pop-up (new egg)' },

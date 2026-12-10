@@ -22,8 +22,16 @@ function Pine({ x, base, h, fill, i, sway }: { x: number; base: number; h: numbe
   );
 }
 
-export default function NightForest({ glow = 0 }: { glow?: number }) {
+/**
+ * `painting`: a painted night glade (e.g. /art/bg/firefly-pine-glade.webp,
+ * Neon's art pack 2026-12-10) instead of the code-drawn trees. It is
+ * dimmed a little and edged in shadow so only the fireflies glow, and the
+ * lantern's warm light still spreads across it as `glow` rises; the mist
+ * drifts on top. Same 3:4 shape as the play field.
+ */
+export default function NightForest({ glow = 0, painting }: { glow?: number; painting?: string }) {
   const id = useId().replace(/:/g, '');
+  if (painting) return <PaintedGlade glow={glow} src={painting} />;
   const g = (n: string) => `${n}-${id}`;
   const sk = '#3b2416';
   return (
@@ -101,6 +109,39 @@ export default function NightForest({ glow = 0 }: { glow?: number }) {
           ['--rise' as string]: `${120 + seeded(i, 34) * 120}px`, ['--sway' as string]: `${(seeded(i, 35) - 0.5) * 40}px`,
         } as CSSProperties} />
       ))}
+    </div>
+  );
+}
+
+function Mist() {
+  return (
+    <>
+      {[0, 1].map(i => (
+        <div key={i} className="fg-drift absolute left-0" style={{ top: `${58 + i * 14}%`, animationDuration: `${48 + i * 20}s`, animationDelay: `${-i * 25}s`, opacity: 0.12 }}>
+          <svg viewBox="0 0 200 30" width={260} aria-hidden="true">
+            <g filter="url(#kp-brush)" fill="#DDEBFF"><ellipse cx="60" cy="16" rx="60" ry="9" /><ellipse cx="130" cy="13" rx="55" ry="11" /></g>
+          </svg>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function PaintedGlade({ glow, src }: { glow: number; src: string }) {
+  return (
+    <div data-backdrop={src} className="absolute inset-0 pointer-events-none" aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" draggable={false} className="absolute inset-0 w-full h-full"
+        style={{ objectFit: 'cover', objectPosition: '50% 60%' }} />
+      {/* calm while playing: a touch darker, deeper at the edges, so the
+          fireflies are the brightest things on screen */}
+      <div className="absolute inset-0" style={{
+        background: 'radial-gradient(120% 90% at 50% 45%, rgba(8,14,36,0.18) 0%, rgba(8,14,36,0.32) 60%, rgba(4,8,24,0.62) 100%)' }} />
+      {/* the lantern's warm light spreads over the glade as it fills */}
+      <div data-glade-warmth={glow.toFixed(2)} className="absolute inset-0" style={{
+        background: 'radial-gradient(75% 55% at 50% 90%, rgba(255,214,107,0.55) 0%, rgba(255,200,90,0.22) 45%, rgba(255,200,90,0) 75%)',
+        opacity: 0.1 + glow * 0.9, transition: 'opacity 0.8s' }} />
+      <Mist />
     </div>
   );
 }

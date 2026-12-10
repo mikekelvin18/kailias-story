@@ -372,6 +372,37 @@ button:active {
   100% { transform: translateY(0) scale(1, 1); }
 }
 .kp-hop2 { animation: kp-hop2 0.65s ease-in-out; transform-origin: 50% 100%; }
+/* a talking friend's quick happy hop on every little win (Neon's art pack,
+   2026-12-10): squash, stretch up, land. Two names so it replays. Calm
+   mode: slower and lower. */
+@keyframes talk-hop {
+  0%   { transform: translateY(0) scale(1, 1); }
+  30%  { transform: translateY(6px) scale(1.12, 0.88); }
+  65%  { transform: translateY(-20px) scale(0.9, 1.12); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes talk-hop2 {
+  0%   { transform: translateY(0) scale(1, 1); }
+  30%  { transform: translateY(6px) scale(1.12, 0.88); }
+  65%  { transform: translateY(-20px) scale(0.9, 1.12); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes talk-hop-calm {
+  0%   { transform: translateY(0) scale(1, 1); }
+  35%  { transform: translateY(3px) scale(1.06, 0.94); }
+  70%  { transform: translateY(-9px) scale(0.96, 1.05); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes talk-hop-calm2 {
+  0%   { transform: translateY(0) scale(1, 1); }
+  35%  { transform: translateY(3px) scale(1.06, 0.94); }
+  70%  { transform: translateY(-9px) scale(0.96, 1.05); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.talk-hop { animation: talk-hop 0.5s ease-in-out; transform-origin: 50% 100%; }
+.talk-hop2 { animation: talk-hop2 0.5s ease-in-out; transform-origin: 50% 100%; }
+:root[data-calm="true"] .talk-hop { animation: talk-hop-calm 0.7s ease-in-out; }
+:root[data-calm="true"] .talk-hop2 { animation: talk-hop-calm2 0.7s ease-in-out; }
 
 /* Jelly wobble — celebrate a creature, a collected gem, a finished quest. */
 @keyframes kp-jelly {
@@ -804,6 +835,22 @@ button:active {
 .gb-bob { animation: gb-bob 1.1s ease-in-out infinite; transform-origin: 50% 50%; transform-box: fill-box; }
 @keyframes gb-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
 .gb-blink { animation: gb-blink 3.8s linear infinite; }
+/* the firefly's six tail-light rays turn slowly (slower still in Calm mode) */
+@keyframes gb-rays { to { transform: rotate(360deg); } }
+.gb-rays { animation: gb-rays 7s linear infinite; }
+:root[data-calm="true"] .gb-rays { animation-duration: 16s; }
+/* tiny fireflies bobbing inside the lantern glass */
+@keyframes lantern-bug { 0%, 100% { transform: translate(var(--bx), -3.5px); } 50% { transform: translate(calc(var(--bx) * -1), 3.5px); } }
+.lantern-bug { animation: lantern-bug 2.1s ease-in-out infinite; }
+:root[data-calm="true"] .lantern-bug { animation-duration: 3.8s; }
+/* the carry round's ring around the lamp: turns, and a soft ripple goes out */
+@keyframes lamp-ring { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.lamp-ring { animation: lamp-ring 16s linear infinite; }
+.lamp-ring.near { animation-duration: 6s; }
+@keyframes lamp-ripple { 0% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; } 100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; } }
+.lamp-ripple { animation: lamp-ripple 1.6s ease-out infinite; }
+:root[data-calm="true"] .lamp-ring { animation-duration: 30s; }
+:root[data-calm="true"] .lamp-ripple { animation-duration: 2.6s; }
 /* a caught firefly zooms in an arc into the lantern: --fx/--fy = start offset from the lantern */
 @keyframes ff-home {
   0%   { transform: translate(var(--fx), var(--fy)) scale(1); opacity: 1; }
@@ -822,10 +869,27 @@ button:active {
 @media (prefers-reduced-motion: reduce) { .ff-guide { animation: none; opacity: 0.6; } }
 @keyframes lantern-swing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 .lantern-swing { animation: lantern-swing 2.6s ease-in-out infinite; transform-origin: 50% 0; }
-@keyframes lantern-gulp { 0% { transform: scale(1); } 35% { transform: scale(1.18, 0.88); } 70% { transform: scale(0.94, 1.08); } 100% { transform: scale(1); } }
-.lantern-gulp { animation: lantern-gulp 0.45s ease-out; transform-origin: 50% 100%; }
+/* the lantern gulps a firefly: an elastic squash, stretch up, settle */
+@keyframes lantern-gulp {
+  0%   { transform: translateY(0) scale(1, 1); }
+  22%  { transform: translateY(3px) scale(1.16, 0.86); }
+  50%  { transform: translateY(-6px) scale(0.92, 1.1); }
+  75%  { transform: translateY(0) scale(1.04, 0.96); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.lantern-gulp { animation: lantern-gulp 0.48s ease-out; transform-origin: 50% 95%; }
+@keyframes lantern-gulp2 {
+  0%   { transform: translateY(0) scale(1, 1); }
+  22%  { transform: translateY(3px) scale(1.16, 0.86); }
+  50%  { transform: translateY(-6px) scale(0.92, 1.1); }
+  75%  { transform: translateY(0) scale(1.04, 0.96); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.lantern-gulp2 { animation: lantern-gulp2 0.48s ease-out; transform-origin: 50% 95%; }
+:root[data-calm="true"] .lantern-gulp2 { animation-duration: 0.68s; }
+:root[data-calm="true"] .lantern-gulp { animation-duration: 0.68s; }
 @media (prefers-reduced-motion: reduce) {
-  .nf-sway-far, .nf-sway-mid, .gb-wing, .gb-wing-slow, .gb-pulse, .gb-bob, .gb-blink, .lantern-swing, .lantern-gulp { animation: none; }
+  .nf-sway-far, .nf-sway-mid, .gb-wing, .gb-wing-slow, .gb-pulse, .gb-bob, .gb-blink, .gb-rays, .lantern-swing, .lantern-gulp, .lantern-gulp2, .lantern-bug, .lamp-ring, .lamp-ripple, .talk-hop, .talk-hop2 { animation: none; }
 }
 
 /* ── Adventure world (components/world) ──

@@ -241,8 +241,11 @@ export const CRITTER_RIGS: Record<string, PetRig> = {
         swing: { deg: -9, period: 1.7, phase: 0.5 }, poke: { deg: -18, period: 0.3 } },
     ],
   },
-  '/art/critters/peacock.webp': {
-    pad: 0.1,
+  // Peacock and rabbit talk (Neon's art pack, 2026-12-10): their usual
+  // picture has the beak/mouth open, and a matched closed one was drawn to
+  // sit exactly on top. They rest closed and open while they talk.
+  '/art/critters/peacock-closed.webp': {
+    pad: 0.1, talk: true,
     face: { cx: 0.52, cy: 0.485, rx: 0.2, ry: 0.12, soft: 0.15 },
     eyes: [
       { cx: 0.43, cy: 0.47, rx: 0.045, ry: 0.05 },
@@ -263,8 +266,8 @@ export const CRITTER_RIGS: Record<string, PetRig> = {
         swing: { deg: -10, period: 1.6 }, poke: { deg: -11, period: 0.28 } },
     ],
   },
-  '/art/critters/rabbit.webp': {
-    pad: 0.1,
+  '/art/critters/rabbit-closed.webp': {
+    pad: 0.1, talk: true,
     face: { cx: 0.52, cy: 0.46, rx: 0.25, ry: 0.125, soft: 0.15 },
     eyes: [
       { cx: 0.42, cy: 0.43, rx: 0.05, ry: 0.055 },
@@ -362,21 +365,22 @@ export const CRITTER_RIGS: Record<string, PetRig> = {
         swing: { deg: 8, period: 1.3, phase: 0.3 }, poke: { deg: 16, period: 0.26 } },
     ],
   },
+  // Frog and butterfly: the talking pair from Neon's art pack (2026-12-10),
+  // replacing the 2026-11-18 pictures. The second picture is a cheer: mouth
+  // open and arms up.
   '/art/critters/frog.webp': {
-    pad: 0.1,
-    face: { cx: 0.5, cy: 0.28, rx: 0.34, ry: 0.225, soft: 0.15 },
+    pad: 0.1, talk: true,
+    face: { cx: 0.5, cy: 0.34, rx: 0.34, ry: 0.19, soft: 0.15 },
     eyes: [
-      { cx: 0.367, cy: 0.2, rx: 0.075, ry: 0.08 },
-      { cx: 0.627, cy: 0.2, rx: 0.075, ry: 0.08 },
+      { cx: 0.35, cy: 0.28, rx: 0.065, ry: 0.07 },
+      { cx: 0.65, cy: 0.28, rx: 0.065, ry: 0.07 },
     ],
     bones: [
-      { name: 'head', pivot: [0.5, 0.56], region: { cx: 0.5, cy: 0.28, rx: 0.4, ry: 0.28, soft: 0.35 },
+      { name: 'head', pivot: [0.5, 0.56], region: { cx: 0.5, cy: 0.33, rx: 0.4, ry: 0.25, soft: 0.35 },
         swing: { deg: 3, period: 4.4 }, poke: { deg: 7, period: 0.6 } },
-      // back legs flex as if about to hop
-      { name: 'leg-left', pivot: [0.3, 0.68], region: { cx: 0.14, cy: 0.78, rx: 0.15, ry: 0.17, soft: 0.35 },
-        swing: { deg: 4, period: 2.6 }, poke: { deg: 12, period: 0.28 } },
-      { name: 'leg-right', pivot: [0.7, 0.68], region: { cx: 0.86, cy: 0.78, rx: 0.15, ry: 0.17, soft: 0.35 },
-        swing: { deg: -4, period: 2.6 }, poke: { deg: -12, period: 0.28 } },
+      // the bandana's knot flutters
+      { name: 'knot', pivot: [0.31, 0.53], region: { cx: 0.26, cy: 0.52, rx: 0.06, ry: 0.05, soft: 0.35 },
+        swing: { deg: 8, period: 1.6 }, poke: { deg: 16, period: 0.25 } },
     ],
   },
   '/art/critters/squirrel.webp': {
@@ -450,24 +454,34 @@ export const CRITTER_RIGS: Record<string, PetRig> = {
     ],
   },
   '/art/critters/butterfly.webp': {
-    pad: 0.1,
-    face: { cx: 0.49, cy: 0.47, rx: 0.2, ry: 0.14, soft: 0.15 },
+    pad: 0.1, talk: true,
+    face: { cx: 0.505, cy: 0.465, rx: 0.19, ry: 0.13, soft: 0.15 },
     eyes: [
-      { cx: 0.414, cy: 0.43, rx: 0.05, ry: 0.055 },
-      { cx: 0.569, cy: 0.434, rx: 0.05, ry: 0.055 },
+      { cx: 0.42, cy: 0.445, rx: 0.045, ry: 0.05 },
+      { cx: 0.595, cy: 0.445, rx: 0.045, ry: 0.05 },
     ],
     bones: [
-      { name: 'head', pivot: [0.49, 0.6], region: { cx: 0.49, cy: 0.4, rx: 0.18, ry: 0.17, soft: 0.35 },
+      { name: 'head', pivot: [0.5, 0.6], region: { cx: 0.5, cy: 0.42, rx: 0.2, ry: 0.19, soft: 0.35 },
         swing: { deg: 3, period: 4.4 }, poke: { deg: 7, period: 0.6 } },
-      { name: 'antennae', pivot: [0.49, 0.3], region: { cx: 0.49, cy: 0.17, rx: 0.2, ry: 0.12, soft: 0.35 },
+      { name: 'antennae', pivot: [0.5, 0.27], region: { cx: 0.5, cy: 0.15, rx: 0.2, ry: 0.1, soft: 0.35 },
         swing: { deg: 5, period: 1.8, phase: 0.3 }, poke: { deg: 12, period: 0.25 } },
       // big wings beat from the body
-      { name: 'wing-left', pivot: [0.44, 0.58], region: { cx: 0.17, cy: 0.6, rx: 0.17, ry: 0.4, soft: 0.35 },
+      { name: 'wing-left', pivot: [0.42, 0.55], region: { cx: 0.18, cy: 0.5, rx: 0.19, ry: 0.4, soft: 0.35 },
         swing: { deg: 10, period: 0.9 }, poke: { deg: 18, period: 0.25 } },
-      { name: 'wing-right', pivot: [0.56, 0.58], region: { cx: 0.83, cy: 0.6, rx: 0.17, ry: 0.4, soft: 0.35 },
+      { name: 'wing-right', pivot: [0.58, 0.55], region: { cx: 0.82, cy: 0.5, rx: 0.19, ry: 0.4, soft: 0.35 },
         swing: { deg: -10, period: 0.9 }, poke: { deg: -18, period: 0.25 } },
     ],
   },
+};
+
+/** A talking critter's mouth-open picture, by its resting (closed) picture.
+ *  Both are the same size with the body in the same place, so swapping
+ *  them moves only the mouth (and, for the cheer pictures, the arms). */
+export const TALK_FRAMES: Record<string, string> = {
+  '/art/critters/rabbit-closed.webp': '/art/critters/rabbit.webp',
+  '/art/critters/peacock-closed.webp': '/art/critters/peacock.webp',
+  '/art/critters/frog.webp': '/art/critters/frog-talk.webp',
+  '/art/critters/butterfly.webp': '/art/critters/butterfly-talk.webp',
 };
 
 export function rigFor(src: string): PetRig | null {

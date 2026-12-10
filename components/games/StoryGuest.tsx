@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { CritterSprite, type SpeciesKey } from '@/components/characters/CritterSprite';
 
 // ── The story's friend, standing in the scene ──
@@ -16,7 +17,7 @@ export type StoryWho = SpeciesKey;
 
 const GROUPS = new Set<StoryWho>(['deer', 'bee', 'butterfly', 'parrot']);
 
-export default function StoryGuest({ who, x, y, size = 54, cheer = false, group, z = 4, glow = 1, flip = false }: {
+export default function StoryGuest({ who, x, y, size = 54, cheer = false, group, z = 4, glow = 1, flip = false, say = 0 }: {
   who: StoryWho | null | undefined;
   x: number; y: number; size?: number;
   /** the round was won: a happy hop */
@@ -27,21 +28,39 @@ export default function StoryGuest({ who, x, y, size = 54, cheer = false, group,
   /** 0–1: how lit the guest is (night scenes brighten it as they glow) */
   glow?: number;
   flip?: boolean;
+  /** goes up by one for every little win (a firefly caught): the friend
+   *  says something (talking critters move their mouths) and does a quick
+   *  squash-and-stretch hop. Neon's art pack, 2026-12-10. */
+  say?: number;
 }) {
+  // every new win (and the round's big cheer) is one more thing to say
+  const [said, setSaid] = useState({ n: 0, big: false });
+  const before = useRef({ say, cheer });
+  useEffect(() => {
+    const b = before.current;
+    before.current = { say, cheer };
+    if (cheer && !b.cheer) setSaid(p => ({ n: p.n + 1, big: true }));
+    else if (say !== b.say) setSaid(p => ({ n: p.n + 1, big: false }));
+  }, [say, cheer]);
   if (!who) return null;
   const many = group ?? GROUPS.has(who);
+  // switching between two names of the same hop replays it without
+  // re-creating the friend (a new drawing canvas on every cheer was wasteful)
+  const hop = said.n === 0 ? '' : said.big ? (said.n % 2 ? 'kp-hop' : 'kp-hop2') : (said.n % 2 ? 'talk-hop' : 'talk-hop2');
   return (
     <div data-story-friend={who} className="absolute pointer-events-none" style={{
       left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -100%)', zIndex: z,
       filter: glow < 1 ? `brightness(${0.75 + glow * 0.25})` : undefined, transition: 'filter 0.6s',
     }}>
-      <span key={cheer ? 'cheer' : 'idle'} className={`relative inline-block ${cheer ? 'kp-hop' : 'drop-in'}`} style={{ transform: flip ? 'scaleX(-1)' : undefined }}>
-        <CritterSprite species={who} size={size} />
-        {many && (
-          <span className="absolute" style={{ left: -size * 0.5, bottom: 0 }}>
-            <CritterSprite species={who} size={Math.round(size * 0.7)} />
-          </span>
-        )}
+      <span key={who} className="relative inline-block drop-in" style={{ transform: flip ? 'scaleX(-1)' : undefined }}>
+        <span data-guest-hop={said.n} className={`relative inline-block ${hop}`}>
+          <CritterSprite species={who} size={size} say={said.n} />
+          {many && (
+            <span className="absolute" style={{ left: -size * 0.5, bottom: 0 }}>
+              <CritterSprite species={who} size={Math.round(size * 0.7)} say={said.n} />
+            </span>
+          )}
+        </span>
       </span>
     </div>
   );

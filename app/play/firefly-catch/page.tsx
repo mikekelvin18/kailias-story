@@ -2,7 +2,7 @@
 
 import { buzzGood } from '@/lib/haptics';
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, memo } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useCallback, useMemo, memo } from 'react';
 import PandaSprite from '@/components/characters/PandaSprite';
 import SkillIntro from '@/components/SkillIntro';
 import { GameBackdrop, GameFinish, GameIntro, GOLD, PlayButton, SoftButton, GoArrow } from '@/components/games/GameFrame';
@@ -111,10 +111,15 @@ const PRAISE = [
   'Kailia is cheering for you!', 'Beautiful! The fireflies like you!',
 ];
 
+const noop = () => {};
 const clampPct = (v: number) => Math.max(10, Math.min(90, v));
 // the friend never stands right on top of Kailia: nudge it beside her
-const besideKailia = (petX: number, kailiaX: number) =>
-  Math.abs(petX - kailiaX) >= 14 ? petX : clampPct(kailiaX + (kailiaX > 50 ? -16 : 16));
+const besideLamp = (x: number) => (Math.abs(x - 50) >= 14 ? x : x < 50 ? 34 : 66);
+// …and never onto the lantern either: then it waits on the lamp's other side
+const besideKailia = (petX: number, kailiaX: number) => {
+  const x = Math.abs(petX - kailiaX) >= 14 ? petX : clampPct(kailiaX + (kailiaX > 50 ? -16 : 16));
+  return Math.abs(x - 50) >= 16 ? x : kailiaX < 50 ? 68 : 32;
+};
 
 // tap-moving-targets: the fastest a firefly ever drifts (px/s), and how far
 // from a firefly a tap still snaps to it (catch assist, round 9 QA)
@@ -220,6 +225,11 @@ export default function FireflyCatchPage() {
   const flyEls = useRef(new Map<number, HTMLDivElement>());
   const lastPetMoveRef = useRef(0);
   const [carried, setCarried] = useState(0); // drops made this round (hides the "to the lamp" guide)
+  // the carried firefly is over the lamp's ring: "Drop in light!"
+  const [nearLamp, setNearLamp] = useState(false);
+  const nearLampRef = useRef(false);
+  // where the light beads start: the carried firefly, or the sleepy one nearest the lamp
+  const beadFromRef = useRef<{ x: number; y: number } | null>(null);
   const metricsRef = useRef({
     tapOffsets: [] as number[], catchMs: [] as number[], misses: 0,
     dragRatios: [] as number[], dropOffsets: [] as number[], startedAt: 0,
@@ -404,6 +414,19 @@ export default function FireflyCatchPage() {
     return () => cancelAnimationFrame(rafRef.current);
   }, [phase, cfg]);
 
+  // the light beads start at the sleepy firefly nearest the lamp (or, while
+  // one is carried, follow it: onPointerMove)
+  useEffect(() => {
+    if (draggingId !== null) return;
+    const lamp = lanternPos();
+    let best: Firefly | null = null;
+    for (const f of fireflies) {
+      if (f.caught) continue;
+      if (!best || Math.hypot(f.x - lamp.x, f.y - lamp.y) < Math.hypot(best.x - lamp.x, best.y - lamp.y)) best = f;
+    }
+    beadFromRef.current = best ? { x: best.x, y: best.y } : null;
+  }, [fireflies, draggingId, lanternPos]);
+
   // ── Round completion detection ──
   useEffect(() => {
     if (phase !== 'playing' || fireflies.length === 0) return;
@@ -478,7 +501,9 @@ export default function FireflyCatchPage() {
   // firefly zooms into the lantern and sparkles pop
   function cheer(x: number, y: number) {
     const { w, h } = sizeRef.current;
-    const kx = clampPct((x / w) * 100);
+    // she runs under the catch, but never onto the lantern in the middle
+    // (in the carry round every catch is at the lamp)
+    const kx = besideLamp(clampPct((x / w) * 100));
     setKailiaPos({ x: kx, y: 94 });
     setPetPos(p => ({ ...p, x: besideKailia(p.x, kx), y: 93 }));
     setKailiaHop(n => n + 1);
@@ -487,12 +512,14 @@ export default function FireflyCatchPage() {
     fire((x / w) * 100, (y / h) * 100);
     const id = ++burstIdRef.current;
     setHoming(prev => [...prev, { id, x, y }]);
+    // the swoop home takes a little longer in Calm mode (HomingBug)
+    const homeMs = document.documentElement.dataset.calm === 'true' ? HOME_MS * 1.4 : HOME_MS;
     setTimeout(() => {
       setHoming(prev => prev.filter(b => b.id !== id));
       setGulp(n => n + 1);
       const l = lanternPos();
       fire((l.x / w) * 100, ((l.y - 30) / h) * 100, ['#FFE066', '#FFF7B0', '#FFFFFF'], 8, 44);
-    }, 900);
+    }, homeMs);
   }
 
   // after a few misses the friend runs under a firefly to point it out
@@ -645,6 +672,10 @@ export default function FireflyCatchPage() {
     drag.cx = cx; drag.cy = cy;
     const el = flyEls.current.get(drag.id);
     if (el) { el.style.transform = `translate(${cx - drag.sx}px, ${cy - drag.sy}px)`; }
+    beadFromRef.current = { x: cx, y: cy };
+    const lamp = lanternPos();
+    const near = Math.hypot(cx - lamp.x, cy - lamp.y) <= tuning.zone;
+    if (near !== nearLampRef.current) { nearLampRef.current = near; setNearLamp(near); }
     // the friend trots along underneath the sleepy firefly (a few times a
     // second is plenty; it walks there smoothly by itself)
     const now = performance.now();
@@ -659,6 +690,8 @@ export default function FireflyCatchPage() {
     if (!drag || phase !== 'playing') return;
     dragRef.current = null;
     setDraggingId(null);
+    nearLampRef.current = false;
+    setNearLamp(false);
     const found = fireflies.find(f => f.id === drag.id);
     if (!found) return;
     const fly = { ...found, x: drag.cx, y: drag.cy };
@@ -774,21 +807,41 @@ export default function FireflyCatchPage() {
               style={{ aspectRatio: '3 / 4', touchAction: 'none', cursor: 'pointer',
                 boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.3), 0 10px 0 rgba(0,0,0,0.25)' }}>
 
-              <NightForest glow={glow} />
+              <NightForest glow={glow} painting="/art/bg/firefly-pine-glade.webp" />
+
+              {/* the carry round: a glowing ring around the lamp, the size of
+                  the drop zone for this child's age (TIER_TUNING zone), with a
+                  soft ripple going out and light beads flowing into it */}
+              {cfg.mode === 'drag' && phase === 'playing' && (
+                <div data-lamp-ring={tuning.zone * 2} className="absolute" style={{ left: lanternX, top: lanternY, width: 0, height: 0, pointerEvents: 'none', zIndex: 3 }}>
+                  <span className="absolute rounded-full" style={{ left: 0, top: 0, width: tuning.zone * 2 + 16, height: tuning.zone * 2 + 16, transform: 'translate(-50%, -50%)',
+                    background: nearLamp
+                      ? 'radial-gradient(circle, rgba(168,245,227,0.3) 0%, rgba(253,224,71,0.26) 70%, rgba(253,224,71,0) 100%)'
+                      : 'radial-gradient(circle, rgba(254,240,138,0.22) 0%, rgba(253,224,71,0.1) 70%, rgba(253,224,71,0) 100%)',
+                    transition: 'background 0.3s' }} />
+                  <span className="absolute rounded-full lamp-ripple" style={{ left: 0, top: 0, width: tuning.zone * 2, height: tuning.zone * 2, transform: 'translate(-50%, -50%)',
+                    border: `2.4px solid ${nearLamp ? '#A8F5E3' : '#FEF08A'}` }} />
+                  <span className={`absolute rounded-full lamp-ring${draggingId !== null ? ' near' : ''}`} style={{ left: 0, top: 0, width: tuning.zone * 2, height: tuning.zone * 2, transform: 'translate(-50%, -50%)',
+                    border: `${draggingId !== null ? 3.5 : 3}px dashed ${nearLamp ? '#A8F5E3' : 'rgba(253,224,71,0.85)'}`,
+                    boxShadow: '0 0 14px rgba(253,224,71,0.35), inset 0 0 14px rgba(253,224,71,0.2)' }}>
+                    {[0, 90, 180, 270].map(a => (
+                      <span key={a} className="absolute rounded-full" style={{ left: '50%', top: '50%', width: 6, height: 6, background: '#FFFFFF', opacity: 0.85,
+                        transform: `translate(-50%, -50%) rotate(${a}deg) translateY(${-tuning.zone}px)` }} />
+                    ))}
+                  </span>
+                </div>
+              )}
+              {cfg.mode === 'drag' && phase === 'playing' && (
+                <LightBeads from={beadFromRef} to={{ x: lanternX, y: lanternY - tuning.zone + 4 }} active={draggingId !== null} />
+              )}
 
               {/* the lantern: fills with light as fireflies arrive */}
               <div data-lantern className="absolute" style={{ left: lanternX, top: lanternY, transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 4 }}>
-                {cfg.mode === 'drag' && phase === 'playing' && (
-                  <span className="absolute rounded-full pulse" style={{
-                    left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
-                    width: tuning.zone * 2, height: tuning.zone * 2,
-                    border: '3px dashed rgba(253,224,71,0.6)' }} />
-                )}
                 <Lantern glow={glow} size={64} gulp={gulp} />
               </div>
 
-              {/* the story's friend, waiting on the hill for the light */}
-              <StoryGuest who={cfg.who} x={84} y={71} size={58} glow={glow} cheer={phase === 'roundDone'} />
+              {/* the story's friend, waiting at the edge of the glade for the light */}
+              <StoryGuest who={cfg.who} x={86} y={78} size={58} glow={glow} cheer={phase === 'roundDone'} say={totalCaught} />
 
               {/* how to carry: a ghost firefly glides from a sleepy one to the lamp, with a label */}
               {cfg.mode === 'drag' && phase === 'playing' && carried === 0 && draggingId === null && (() => {
@@ -796,9 +849,6 @@ export default function FireflyCatchPage() {
                 if (!first) return null;
                 return (
                   <>
-                    <svg className="absolute inset-0 pointer-events-none" width="100%" height="100%" style={{ zIndex: 5, overflow: 'visible' }} aria-hidden="true">
-                      <line x1={first.x} y1={first.y} x2={lanternX} y2={lanternY - 30} stroke="rgba(253,224,71,0.75)" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 12" />
-                    </svg>
                     <div className="absolute ff-guide" style={{ left: first.x - 16, top: first.y - 16, width: 32, height: 32, pointerEvents: 'none', zIndex: 9, opacity: 0.8,
                       ['--fx' as string]: `${lanternX - first.x}px`, ['--fy' as string]: `${lanternY - 30 - first.y}px` } as React.CSSProperties}>
                       <GlowBug size={32} seed={3} lit={1} />
@@ -806,10 +856,10 @@ export default function FireflyCatchPage() {
                   </>
                 );
               })()}
-              {cfg.mode === 'drag' && phase === 'playing' && carried === 0 && (
-                <div data-lamp-label className="absolute font-extrabold text-sm text-amber-900 rounded-full px-3 py-1 bounce-in" style={{ left: lanternX, top: lanternY - 74, transform: 'translate(-50%, -100%)',
-                  background: '#FEF3C7', border: '2px solid #3b2416', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 12 }}>
-                  Bring it to the lamp!
+              {cfg.mode === 'drag' && phase === 'playing' && (carried === 0 || draggingId !== null) && (
+                <div data-lamp-label={nearLamp ? 'drop' : 'bring'} className="absolute font-extrabold text-sm rounded-full px-3 py-1 bounce-in" style={{ left: lanternX, top: lanternY - Math.max(74, tuning.zone + 10), transform: 'translate(-50%, -100%)',
+                  background: nearLamp ? '#D5FBF1' : '#FEF3C7', color: nearLamp ? '#0F5A4C' : '#78350F', border: '2px solid #3b2416', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 12 }}>
+                  {nearLamp ? 'Drop in light!' : 'Bring it to the lamp!'}
                 </div>
               )}
 
@@ -842,12 +892,7 @@ export default function FireflyCatchPage() {
 
               {/* caught fireflies zooming home into the lantern */}
               {homing.map(b => (
-                <div key={b.id} className="absolute ff-home" style={{
-                  left: lanternX - 18, top: lanternY - 36, width: 36, height: 36, pointerEvents: 'none', zIndex: 11,
-                  ['--fx' as string]: `${b.x - lanternX}px`, ['--fy' as string]: `${b.y - lanternY + 18}px`,
-                } as React.CSSProperties}>
-                  <GlowBug size={40} seed={b.id} lit={1} happy />
-                </div>
+                <HomingBug key={b.id} from={{ x: b.x, y: b.y }} to={{ x: lanternX, y: lanternY - 18 }} onHome={noop} />
               ))}
 
               {burstLayer}
@@ -857,7 +902,7 @@ export default function FireflyCatchPage() {
                 <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(8,12,40,0.35)', zIndex: 40 }}>
                   <div className="text-center bounce-in">
                     {cfg.who
-                      ? <span className="inline-block kp-hop"><CritterSprite species={cfg.who} size={96} /></span>
+                      ? <span className="inline-block kp-hop"><CheeringCritter who={cfg.who} size={96} /></span>
                       : <PandaSprite size={90} expression="celebrating" />}
                     <p className="text-xl font-extrabold text-white drop-shadow mt-1">{praise}</p>
                     {/* Muse round 7: after the first 6 a reviewer thought the level had
@@ -912,27 +957,172 @@ export default function FireflyCatchPage() {
 }
 
 // ── Kailia's lantern ──
-// A drawn paper-and-brass lantern that swings a little on its handle and
-// glows brighter with every firefly; it does a happy gulp when one lands.
+// A drawn paper-and-brass lantern (64×83 in the game) that swings a little
+// on its handle and glows brighter with every firefly. When one lands it
+// does an elastic gulp (squash, stretch up, settle), and the fireflies
+// already home bob about inside the glass: none at the start, then more and
+// more until it is full (Neon's art pack, 2026-12-10: five glow stages,
+// empty → warm → bright → radiant → dazzling).
+const INSIDE_SPOTS = [
+  [30, 46, 4], [24, 38, 3], [36, 52, 5], [27, 54, 3.5], [34, 36, 4.5],
+  [22, 47, 3], [38, 43, 4], [30, 30, 3], [26, 31, 4.5],
+] as const;
+function lanternBugs(glow: number) {
+  return Math.min(INSIDE_SPOTS.length, Math.round(Math.max(0, Math.min(1, glow)) * INSIDE_SPOTS.length));
+}
 function Lantern({ glow, size, gulp = 0 }: { glow: number; size: number; gulp?: number }) {
   const sk = '#3b2416';
+  const g = Math.max(0, Math.min(1, glow));
+  const bugs = lanternBugs(g);
+  const id = useId().replace(/:/g, '');
   return (
-    <div key={gulp} className={gulp ? 'lantern-gulp' : undefined} style={{ width: size, height: size * 1.3 }}>
-      <svg viewBox="0 0 60 78" width={size} height={size * 1.3} className="lantern-swing" aria-hidden="true" style={{ overflow: 'visible' }}>
-        <defs>
-          <radialGradient id="lantern-halo"><stop offset="0" stopColor="#FFF3A0" stopOpacity="0.9" /><stop offset="1" stopColor="#FDE047" stopOpacity="0" /></radialGradient>
-        </defs>
-        <circle cx="30" cy="46" r={18 + glow * 30} fill="url(#lantern-halo)" opacity={0.15 + glow * 0.6} style={{ transition: 'all 0.6s' }} />
-        <g filter="url(#kp-brush)">
-          <path d="M18 14 Q30 -2 42 14" stroke={sk} strokeWidth="3" fill="none" strokeLinecap="round" />
-          <rect x="14" y="13" width="32" height="8" rx="3" fill="#C9822F" stroke={sk} strokeWidth="2.4" />
-          <path d="M16 21 H44 L47 60 H13z" fill={`rgb(${205 + glow * 50}, ${165 + glow * 65}, ${115 + glow * 0})`} stroke={sk} strokeWidth="2.6" strokeLinejoin="round" style={{ transition: 'fill 0.6s' }} />
-          <path d="M23 22 L21 59 M37 22 L39 59" stroke={sk} strokeWidth="1.6" opacity="0.6" />
-          <ellipse cx="30" cy={50 - glow * 6} rx={3 + glow * 4} ry={5 + glow * 7} fill="#FFFBE0" opacity={0.25 + glow * 0.75} className="gb-pulse" style={{ transition: 'all 0.6s' }} />
-          <rect x="11" y="59" width="38" height="8" rx="3" fill="#C9822F" stroke={sk} strokeWidth="2.4" />
-          <path d="M22 26 Q19 40 21 54" stroke="#FFFFFF" strokeWidth="2" opacity="0.5" fill="none" strokeLinecap="round" />
-        </g>
-      </svg>
+    <div data-lantern-glow={g.toFixed(2)} data-lantern-bugs={bugs} style={{ width: size, height: size * 1.3 }}>
+      <div className={gulp ? (gulp % 2 ? 'lantern-gulp' : 'lantern-gulp2') : undefined} style={{ width: size, height: size * 1.3 }}>
+        <svg viewBox="0 0 60 78" width={size} height={size * 1.3} className="lantern-swing" aria-hidden="true" style={{ overflow: 'visible' }}>
+          <defs>
+            <radialGradient id={`lantern-halo-${id}`}>
+              <stop offset="0" stopColor="#FFFDD7" stopOpacity="0.95" />
+              <stop offset="0.48" stopColor="#FDE047" stopOpacity="0.5" />
+              <stop offset="1" stopColor="#FACC15" stopOpacity="0" />
+            </radialGradient>
+            <clipPath id={`lantern-glass-${id}`}><path d="M16 21 H44 L47 60 H13z" /></clipPath>
+          </defs>
+          <circle cx="30" cy="44" r={20 + g * 32} fill={`url(#lantern-halo-${id})`} opacity={0.14 + g * 0.8} style={{ transition: 'all 0.6s' }} />
+          <g filter="url(#kp-brush)">
+            <path d="M18 14 Q30 -2 42 14" stroke={sk} strokeWidth="3" fill="none" strokeLinecap="round" />
+            <rect x="14" y="13" width="32" height="8" rx="3" fill="#C9822F" stroke={sk} strokeWidth="2.4" />
+            <path d="M16 21 H44 L47 60 H13z" fill={`rgb(${Math.round(205 + g * 50)}, ${Math.round(165 + g * 75)}, ${Math.round(115 + g * 40)})`} stroke={sk} strokeWidth="2.6" strokeLinejoin="round" style={{ transition: 'fill 0.6s' }} />
+          </g>
+          {/* the warm core grows with each stage */}
+          <ellipse cx="30" cy={48 - g * 6} rx={4 + g * 9} ry={6 + g * 11} fill="#FFFBE0" opacity={0.2 + g * 0.75} className="gb-pulse" style={{ transition: 'all 0.6s' }} />
+          {/* the fireflies already home, bobbing about in the glass */}
+          <g clipPath={`url(#lantern-glass-${id})`}>
+            {INSIDE_SPOTS.slice(0, bugs).map(([x, y, bx], i) => (
+              <g key={i} data-lantern-bug className="lantern-bug" style={{ ['--bx' as string]: `${bx}px`, animationDelay: `${-i * 0.37}s`, animationDuration: `${2.1 + i * 0.22}s` } as React.CSSProperties}>
+                <circle cx={x} cy={y} r="4.4" fill="#FEF08A" opacity={0.5 + g * 0.35} />
+                <circle cx={x} cy={y} r="1.9" fill="#FFFFFF" />
+              </g>
+            ))}
+          </g>
+          <g filter="url(#kp-brush)">
+            <path d="M23 22 L21 59 M37 22 L39 59" stroke={sk} strokeWidth="1.6" opacity="0.6" />
+            <rect x="11" y="59" width="38" height="8" rx="3" fill="#C9822F" stroke={sk} strokeWidth="2.4" />
+            <path d="M22 26 Q19 40 21 54" stroke="#FFFFFF" strokeWidth="2" opacity="0.5" fill="none" strokeLinecap="round" />
+          </g>
+          {/* radiant and dazzling stages: little star glints around it */}
+          {g >= 0.72 && (
+            <g data-lantern-glints opacity={g >= 0.95 ? 0.95 : 0.65}>
+              <circle cx="6" cy="34" r="1.8" fill="#FEF08A" /><circle cx="55" cy="44" r="2" fill="#FFFFFF" /><circle cx="51" cy="18" r="1.6" fill="#FEF08A" />
+            </g>
+          )}
+        </svg>
+      </div>
     </div>
+  );
+}
+
+// the part's friend in the "Part done!" card says its happy line as it appears
+function CheeringCritter({ who, size }: { who: SpeciesKey; size: number }) {
+  const [say, setSay] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setSay(1), 150); return () => clearTimeout(t); }, []);
+  return <CritterSprite species={who} size={size} say={say} />;
+}
+
+// ── A caught firefly flying home ──
+// It swoops up in a smooth curve and dives into the lantern (a curved
+// path, not a straight line), shrinking as it goes in. Calm mode flies a
+// little slower; Reduce motion just fades it into the lamp.
+const HOME_MS = 900;
+function HomingBug({ from, to, onHome }: { from: { x: number; y: number }; to: { x: number; y: number }; onHome: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const done = useRef(onHome);
+  useEffect(() => { done.current = onHome; }, [onHome]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const still = root.dataset.reducedMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ms = root.dataset.calm === 'true' ? HOME_MS * 1.4 : HOME_MS;
+    // a curve that rises above both ends, bowing toward the middle
+    const cx = (from.x + to.x) / 2 + (from.x < to.x ? -40 : 40);
+    const cy = Math.min(from.y, to.y) - 70;
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16, u = 1 - t;
+      const x = u * u * from.x + 2 * u * t * cx + t * t * to.x;
+      const y = u * u * from.y + 2 * u * t * cy + t * t * to.y;
+      const tilt = Math.atan2(2 * u * (cy - from.y) + 2 * t * (to.y - cy), 2 * u * (cx - from.x) + 2 * t * (to.x - cx)) * 180 / Math.PI;
+      frames.push({ transform: `translate(${x}px, ${y}px) rotate(${tilt * 0.35}deg) scale(${1 - t * 0.7})`, opacity: t > 0.88 ? (1 - t) / 0.12 : 1, offset: t });
+    }
+    const anim = still
+      ? el.animate([{ transform: `translate(${to.x}px, ${to.y}px) scale(0.6)`, opacity: 1 }, { transform: `translate(${to.x}px, ${to.y}px) scale(0.3)`, opacity: 0 }], { duration: ms, fill: 'forwards' })
+      : el.animate(frames, { duration: ms, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' });
+    anim.onfinish = () => done.current();
+    return () => anim.cancel();
+  }, [from.x, from.y, to.x, to.y]);
+  return (
+    <div ref={ref} data-homing className="absolute" style={{ left: -20, top: -20, width: 40, height: 40, pointerEvents: 'none', zIndex: 11, transform: `translate(${from.x}px, ${from.y}px)` }}>
+      <GlowBug size={40} seed={7} lit={1} happy />
+    </div>
+  );
+}
+
+// ── The carry round's light path ──
+// Golden light beads flow along a curve from the sleepy firefly (or the one
+// being carried) down into the lamp, with a little arrow bobbing above the
+// ring. The start point is read from a ref each frame, so a firefly being
+// dragged is followed without re-rendering the page.
+function LightBeads({ from, to, active }: { from: React.RefObject<{ x: number; y: number } | null>; to: { x: number; y: number }; active: boolean }) {
+  const pathRef = useRef<SVGPathElement>(null);
+  const beadRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const arrowRef = useRef<SVGPathElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const still = root.dataset.reducedMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const speed = root.dataset.calm === 'true' ? 0.34 : 0.65;
+    let raf = 0;
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      const s = from.current;
+      const path = pathRef.current;
+      if (s && path) {
+        const sx = s.x, sy = s.y + 12, ex = to.x, ey = to.y;
+        const cx = (sx + ex) / 2 + (sx < ex ? -18 : 18), cy = (sy + ey) / 2 - 8;
+        path.setAttribute('d', `M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`);
+        path.style.visibility = 'visible';
+        const tSec = still ? 0 : (now - t0) / 1000;
+        beadRefs.current.forEach((b, i) => {
+          if (!b) return;
+          const p = (tSec * speed + i / beadRefs.current.length) % 1, u = 1 - p;
+          b.setAttribute('cx', String(u * u * sx + 2 * u * p * cx + p * p * ex));
+          b.setAttribute('cy', String(u * u * sy + 2 * u * p * cy + p * p * ey));
+          const fade = Math.sin(p * Math.PI);
+          b.setAttribute('opacity', String(fade * (active ? 0.92 : 0.78)));
+          b.setAttribute('r', String((active ? 3.8 : 3.2) * (0.65 + fade * 0.45)));
+          b.style.visibility = 'visible';
+        });
+        if (arrowRef.current) {
+          const bob = still ? 0 : Math.sin(tSec * 4.6) * 4;
+          arrowRef.current.setAttribute('d', `M${ex - 8} ${ey - 12 + bob} L${ex} ${ey - 5 + bob} L${ex + 8} ${ey - 12 + bob}`);
+        }
+      } else if (path) {
+        path.style.visibility = 'hidden';
+        beadRefs.current.forEach(b => { if (b) b.style.visibility = 'hidden'; });
+      }
+      if (!still) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    // with Reduce motion the beads stand still, but still follow a carried firefly
+    const iv = still ? window.setInterval(() => frame(performance.now()), 120) : 0;
+    return () => { cancelAnimationFrame(raf); window.clearInterval(iv); };
+  }, [from, to.x, to.y, active]);
+  return (
+    <svg data-light-beads className="absolute inset-0 pointer-events-none" width="100%" height="100%" style={{ zIndex: 5, overflow: 'visible' }} aria-hidden="true">
+      <path ref={pathRef} fill="none" stroke={`rgba(254,240,138,${active ? 0.58 : 0.4})`} strokeWidth={active ? 2.6 : 2} strokeDasharray="4 9" strokeLinecap="round" style={{ visibility: 'hidden' }} />
+      {[0, 1, 2, 3, 4].map(i => (
+        <circle key={i} ref={el => { beadRefs.current[i] = el; }} r="3" fill="#FEF08A" style={{ visibility: 'hidden' }} />
+      ))}
+      <path ref={arrowRef} fill="none" stroke="#FEF08A" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" />
+    </svg>
   );
 }

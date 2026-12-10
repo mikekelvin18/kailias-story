@@ -34,6 +34,9 @@ interface Props {
   className?: string;
   style?: CSSProperties;
   animate?: boolean; // set false for tiny inline usages (option buttons) to save motion
+  /** talking critters (rabbit, peacock, frog, butterfly): change this number
+   *  to make it say something, e.g. once per firefly caught */
+  say?: number;
 }
 
 // Each side animal is one of Kelvin's painted pictures. Fox, owl, turtle
@@ -48,8 +51,14 @@ const PET_FOR: Partial<Record<SpeciesKey, [string, number]>> = {
   turtle: ['/art/pets/shelly.webp', 0.77], dragon: ['/art/pets/ember.webp', 0.82],
 };
 const NO_PICTURE = new Set<SpeciesKey>([]);
+// Talking critters rest on their mouth-closed picture; the open one is
+// swapped in while they talk (TALK_FRAMES in rigs.ts). The rabbit's and
+// peacock's usual pictures are the open ones.
+const RESTING: Partial<Record<SpeciesKey, string>> = {
+  rabbit: '/art/critters/rabbit-closed.webp', peacock: '/art/critters/peacock-closed.webp',
+};
 
-export function CritterSprite({ species, size = 64, className, style, animate = true }: Props) {
+export function CritterSprite({ species, size = 64, className, style, animate = true, say }: Props) {
   if (NO_PICTURE.has(species)) {
     return (
       <svg viewBox="-4 -16 128 136" width={size} height={size} className={`${animate ? 'critter-bob' : ''} ${className ?? ''}`}
@@ -59,13 +68,13 @@ export function CritterSprite({ species, size = 64, className, style, animate = 
     );
   }
   const pet = PET_FOR[species];
-  const src = pet ? pet[0] : `/art/critters/${species}.webp`;
+  const src = pet ? pet[0] : RESTING[species] ?? `/art/critters/${species}.webp`;
   const width = Math.round(size * Math.min(1, pet ? pet[1] : 1));
   return (
     <span className={className} aria-hidden="true"
       style={{ display: 'inline-flex', alignItems: 'flex-end', justifyContent: 'center', width: size, height: size, verticalAlign: 'middle', ...style }}>
       {animate
-        ? <LiveArt src={src} alt="" size={width} />
+        ? <LiveArt src={src} alt="" size={width} say={say} />
         // eslint-disable-next-line @next/next/no-img-element
         : <img src={src} alt="" draggable={false} style={{ display: 'block', width, height: 'auto', maxHeight: size }} />}
     </span>

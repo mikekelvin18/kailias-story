@@ -51,6 +51,10 @@ export interface PetRig {
       it as one solid piece, and no other part (a wing, a flipper, hair)
       may pull on it, so a cheek can never stretch. */
   face?: RigRegion;
+  /** a talking pair: the pictures are [mouth closed, mouth open] and the
+      open one shows only while the player's mouth() is open (CritterSprite
+      talk frames), instead of a drawn cycle at `fps` */
+  talk?: boolean;
 }
 
 const GRID = 56;               // squares per side; fine enough to bend smoothly
@@ -87,6 +91,8 @@ export interface RigPlayer {
   poke(): void;
   /** pause (false) or play (true); a play-once cycle (a jump) starts over */
   play(on: boolean): void;
+  /** open or close the mouth of a talking pair (rig.talk) */
+  mouth(open: boolean): void;
   destroy(): void;
 }
 
@@ -249,11 +255,14 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     const f = Math.floor(t * fps);
-    gl.bindTexture(gl.TEXTURE_2D, textures[still ? (rig.once ? textures.length - 1 : 0) : rig.once ? Math.min(f, textures.length - 1) : f % textures.length]);
+    gl.bindTexture(gl.TEXTURE_2D, textures[rig.talk ? (mouthOpen ? textures.length - 1 : 0)
+      : still ? (rig.once ? textures.length - 1 : 0) : rig.once ? Math.min(f, textures.length - 1) : f % textures.length]);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
   };
 
+  let mouthOpen = false;
+  let mouthMoved = false;
   let raf = 0;
   let t0 = performance.now() - (rig.once ? 0 : (seed % 7) * 1000);
   let lastBlink = 0;
@@ -263,7 +272,8 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     else {
       // still: redraw only while the eyelids move (cheap when nothing does)
       const b = rig.eyes.length && !rig.once ? blinkAmount(t) : 0;
-      if (b > 0 || lastBlink > 0) draw(t);
+      if (b > 0 || lastBlink > 0 || mouthMoved) draw(t);
+      mouthMoved = false;
       lastBlink = b;
     }
     raf = requestAnimationFrame(loop);
@@ -277,6 +287,7 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
 
   return {
     poke() { pokeAt = (performance.now() - t0) / 1000; },
+    mouth(open) { if (open !== mouthOpen) { mouthOpen = open; mouthMoved = true; } },
     play(on) {
       if (on === playing) return;
       playing = on;
