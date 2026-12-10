@@ -27,11 +27,14 @@ interface Props {
    *  round 11 QA: hundreds of new contexts per level could crash the tab) */
   active?: boolean;
   seed?: number;
+  /** a talking pair (rig.talk): show the open-mouth picture */
+  mouth?: boolean;
   onReady: (ready: boolean) => void;
 }
 
-export default function RigCanvas({ src, frames, rig, poke, seed = 0, onReady, active = true }: Props) {
+export default function RigCanvas({ src, frames, rig, poke, seed = 0, onReady, active = true, mouth = false }: Props) {
   const activeRef = useRef(active);
+  const mouthRef = useRef(mouth);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playerRef = useRef<RigPlayer | null>(null);
   const [still, setStill] = useState<boolean | null>(null);
@@ -68,6 +71,7 @@ export default function RigCanvas({ src, frames, rig, poke, seed = 0, onReady, a
       setAspect(`${w + m} / ${h + m}`);
       playerRef.current = startRig(canvas, pics, rig, still, seed);
       if (!activeRef.current) playerRef.current?.play(false);
+      playerRef.current?.mouth(mouthRef.current);
       onReady(!!playerRef.current);
       // the browser drops the oldest drawing contexts when a page has too
       // many; show the plain picture again instead of a blank canvas
@@ -83,6 +87,7 @@ export default function RigCanvas({ src, frames, rig, poke, seed = 0, onReady, a
 
   useEffect(() => { if (poke) playerRef.current?.poke(); }, [poke]);
   useEffect(() => { activeRef.current = active; playerRef.current?.play(active); }, [active]);
+  useEffect(() => { mouthRef.current = mouth; playerRef.current?.mouth(mouth); }, [mouth]);
 
   // The margin around the picture is a fraction of its width on every side;
   // CSS margins in % are always measured against the width, so they match.
