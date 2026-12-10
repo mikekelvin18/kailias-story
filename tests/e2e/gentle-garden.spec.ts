@@ -140,6 +140,13 @@ async function popupsClear(page: Page, where: string) {
   expect(bad, `popups at ${where}`).toEqual([]);
 }
 
+/** Kelvin 2026-12-10: on a 390-wide phone nothing is cut off at the bottom */
+async function onScreen(page: Page, sel: string, what: string) {
+  const r = await page.locator(sel).first().evaluate(el => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight }; });
+  expect(r.bottom, `${what} fits on the screen (bottom ${Math.round(r.bottom)} of ${r.h})`).toBeLessThanOrEqual(r.h);
+  expect(r.top).toBeGreaterThanOrEqual(0);
+}
+
 async function shot(page: Page, name: string) {
   await popupsClear(page, name);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
@@ -167,6 +174,7 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
     await expect(field).toHaveAttribute('data-scene', scene);
     await page.waitForTimeout(2700); // the level's name shows, then fades
     await shot(page, `L${level}-start`);
+    await onScreen(page, '[data-read-aloud]', `L${level} Noel's opening words`);
 
     // the outline pulses, the tree sways, leaves shimmer, characters move
     const op = await page.locator('[data-gg-target]').evaluate(el => getComputedStyle(el).animationName);
@@ -240,6 +248,7 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
     await expect(page.locator('[data-gg-next]')).toBeVisible();
     await page.waitForTimeout(1200);
     await shot(page, `L${level}-cleared-1.7s`);
+    await onScreen(page, '[data-gg-cleared]', `L${level} Cleared card with both buttons and Noel's line`);
     const st = await state(page);
     const fired = new Set(st.events.map(e => e.kind));
     for (const k of ['clean', 'close', 'inside', 'regrow', 'wobble', 'clap', 'critical', 'sparkle-trail', 'streak', 'thumbs', 'fruit', 'jackpot', 'confetti', 'slowmo', 'cleared', 'bloom', 'confetti-rain', 'count-up']) {

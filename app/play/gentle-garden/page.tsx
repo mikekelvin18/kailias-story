@@ -627,14 +627,16 @@ export default function GentleGardenPage() {
 
             <div ref={fieldRef} data-play-field data-gg-field data-phase={phase} data-scene={scene.id} data-shape-id={shape.id}
               onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onLostPointerCapture={onUp}
-              className="relative w-full overflow-hidden select-none"
-              style={{ aspectRatio: `${FIELD_W} / ${viewH}`, touchAction: 'none', cursor: 'crosshair', borderRadius: '26px 8px 26px 8px',
+              className="relative w-full mx-auto overflow-hidden select-none"
+              style={{ aspectRatio: `${FIELD_W} / ${viewH}`, // on a phone the whole garden, Noel's words and the Cleared card fit on one screen
+                maxWidth: `max(280px, calc((100dvh - 340px) * ${(FIELD_W / viewH).toFixed(3)}))`, touchAction: 'none', cursor: 'crosshair', borderRadius: '26px 8px 26px 8px',
                 border: `3px solid ${INK}`, boxShadow: `0 6px 0 ${INK}` } as CSSProperties}>
               <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
                 <SceneBack scene={scene.id} sky={sky} />
                 {/* the tree sways gently around its root */}
                 <g transform={`rotate(${deg.toFixed(3)} ${ROOT.x} ${ROOT.y})`}>
                   <Tree shape={shape} />
+                  <BranchTufts shape={shape} fill={Math.max(0, Math.min(1, Math.round((70 - m.shown) / 25 * 20) / 20))} />
                   <Shimmer shape={shape} scene={scene.id} />
                   {m.sprigs.map(s => {
                     const g = m.grow.get(s.id);
@@ -925,6 +927,7 @@ const SceneBack = memo(function SceneBack({ scene, sky }: { scene: string; sky: 
         <linearGradient id="gg-stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7C78AC" /><stop offset="1" stopColor="#5E5A8E" /></linearGradient>
         <linearGradient id="gg-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2E6B4F" /><stop offset="1" stopColor="#4E9A6A" /></linearGradient>
         <filter id="gg-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
+        <filter id="gg-far" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6" /></filter>
       </defs>
       {/* the sky: deep indigo down to soft lavender at the horizon */}
       <rect x="0" y={-SKY} width={FIELD_W} height={FIELD_H + SKY} fill="url(#gg-sky)" />
@@ -951,14 +954,14 @@ const SceneBack = memo(function SceneBack({ scene, sky }: { scene: string; sky: 
         </g>
       )}
       {spring && (
-        <g filter="url(#kp-edge)">
-          {/* blossom trees behind the wall, at the far edges */}
-          {[[22, 300, 58], [86, 326, 40], [318, 322, 42], [384, 296, 60]].map(([x, y, r], i) => (
-            <g key={i} opacity="0.9">
-              <path d={`M${x - 4} ${WALL_TOP + 10} Q${x - 2} ${y + 30} ${x} ${y}`} stroke="#5B3E4E" strokeWidth="7" fill="none" strokeLinecap="round" />
-              <circle cx={x} cy={y} r={r} fill="#E79BC0" />
-              <circle cx={x - r * 0.35} cy={y - r * 0.3} r={r * 0.55} fill="#F5BCD6" />
-              <circle cx={x + r * 0.4} cy={y + r * 0.2} r={r * 0.5} fill="#D886B0" />
+        <g filter="url(#gg-far)" opacity="0.7">
+          {/* distant blossom trees, soft and low behind the wall */}
+          {[[18, 338, 30], [70, 346, 22], [334, 345, 23], [386, 336, 31]].map(([x, y, r], i) => (
+            <g key={i}>
+              <path d={`M${x} ${WALL_TOP} L${x} ${y + 6}`} stroke="#5A4A66" strokeWidth="4" strokeLinecap="round" />
+              <ellipse cx={x} cy={y} rx={r} ry={r * 0.78} fill="#B996C0" />
+              <ellipse cx={x - r * 0.3} cy={y - r * 0.28} rx={r * 0.55} ry={r * 0.42} fill="#CDB0D2" />
+              <ellipse cx={x + r * 0.35} cy={y + r * 0.12} rx={r * 0.48} ry={r * 0.38} fill="#A887B4" />
             </g>
           ))}
         </g>
@@ -1115,13 +1118,36 @@ function treeLimbs(shape: TreeShape) {
   const fork = { x: 200 + (avgX - 200) * 0.35 - 6, y: forkY };
   const trunk = limb(
     { x: ROOT.x, y: ROOT.y + 4 }, { x: ROOT.x - 26, y: ROOT.y - 30 }, { x: fork.x + 24, y: fork.y + 30 }, fork, 34, 20, 0.08);
+  const curves: [Pt, Pt, Pt, Pt][] = [];
   const branches = [...shape.pads].sort((a, b) => b.cy - a.cy).map((p, i) => {
     const end = { x: p.cx + (fork.x - p.cx) * 0.15, y: p.cy + p.ry * 0.25 };
     const out = p.cx < fork.x ? -1 : 1;
-    return limb(fork, { x: fork.x + out * 18, y: fork.y - 24 - i * 6 }, { x: end.x - out * 10, y: end.y + 40 }, end, i === 0 ? 18 : 14, 6, 0.05);
+    const c1 = { x: fork.x + out * 18, y: fork.y - 24 - i * 6 }, c2 = { x: end.x - out * 10, y: end.y + 40 };
+    curves.push([fork, c1, c2, end]);
+    return limb(fork, c1, c2, end, i === 0 ? 18 : 14, 6, 0.05);
   });
-  return { trunk, branches, fork };
+  return { trunk, branches, fork, curves };
 }
+
+/** small leaf tufts along the bare branches, so an untrimmed tree looks full
+ *  (they fade out as the shape is trimmed in, leaving the clean shape) */
+const BranchTufts = memo(function BranchTufts({ shape, fill }: { shape: TreeShape; fill: number }) {
+  if (fill <= 0) return null;
+  const { curves } = treeLimbs(shape);
+  const tufts: { x: number; y: number; r: number }[] = [];
+  curves.forEach(([p0, c1, c2, p3], bi) => {
+    [0.3, 0.48, 0.66, 0.84].forEach((t, j) => {
+      const u = 1 - t;
+      const x = u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p3.x;
+      const y = u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p3.y;
+      // only where the branch is bare (not already under a pad)
+      if (shape.pads.some(pd => ((x - pd.cx) / (pd.rx - 4)) ** 2 + ((y - pd.cy) / (pd.ry - 4)) ** 2 < 1)) return;
+      const side = (j + bi) % 2 ? 1 : -1;
+      tufts.push({ x: x + side * 9, y: y - 3, r: 7 + ((j + bi) % 3) });
+    });
+  });
+  return <g data-gg-branch-tufts opacity={fill}>{tufts.map((tf, i) => <Tuft key={i} x={tf.x} y={tf.y} r={tf.r} />)}</g>;
+});
 
 // the tree: a gnarled trunk, branches, then the leaf pads (sprigs are drawn on top)
 const Tree = memo(function Tree({ shape }: { shape: TreeShape }) {
