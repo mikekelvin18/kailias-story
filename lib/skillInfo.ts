@@ -75,6 +75,11 @@ export const SKILL_INFO: Record<string, SkillNote> = {
     builds: 'Timing a tap to something moving toward you (anticipation timing), watching ahead while acting, and staying with a task as it speeds up.',
     notices: 'Logs cleared on the first try, how early or late each bounce starts, and fireflies caught as the hill gets faster.',
   },
+  'gentle-garden': {
+    skills: ['✂️ Cutting on a line', '🤲 Steady hand control'],
+    builds: 'Guiding a finger along a line with control (the same eye–hand skill as cutting with scissors), stopping at a boundary, and planning one long smooth stroke.',
+    notices: 'How close each cut lands to the line, how many land right on it, cuts that go inside the line, and long smooth cuts as the shapes get trickier.',
+  },
   'firefly-catch': {
     skills: ['🤲 Hand skills', '⚡ Reaction speed'],
     builds: 'Finger accuracy on moving targets, controlled dragging, and hand–eye coordination.',

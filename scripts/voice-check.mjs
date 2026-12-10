@@ -21,7 +21,7 @@ const BASE = (process.argv[2] || 'http://localhost:3000').replace(/\/$/, '');
 const GAMES = process.argv.slice(3).length ? process.argv.slice(3) : [
   'dragon-bridge', 'firefly-catch', 'firefly-trails', 'moonlight-match', 'potion-sort',
   'snack-quest', 'sky-mail', 'story-sparks', 'tea-party', 'tidy-up', 'drum-parade', 'picture-talk', 'trail-walk', 'hidden-friends', 'cargo-count',
-  'reef-explorer', 'noel-roll', 'echo-song', 'reading', 'sensory', 'fine-motor',
+  'reef-explorer', 'noel-roll', 'gentle-garden', 'echo-song', 'reading', 'sensory', 'fine-motor',
 ];
 const LISTEN = 14000; // ms after Play to keep listening
 
@@ -66,7 +66,7 @@ async function tapPlay(page) {
   await tapStart(page);
   // each game's big start button on its story card
   const btn = page.getByRole('button', {
-    name: /play level|level \d+ —|level \d+:|catch fireflies|start the|load the rocket|dive in|open “|play as kailia|berry battle|let.?s go|roll, noel/i,
+    name: /play level|level \d+ —|level \d+:|catch fireflies|start the|load the rocket|dive in|open “|play as kailia|berry battle|let.?s go|let.?s trim|roll, noel/i,
   }).first();
   await btn.waitFor({ timeout: 20000 });
   await btn.evaluate(el => el.scrollIntoView({ block: 'center' }));
