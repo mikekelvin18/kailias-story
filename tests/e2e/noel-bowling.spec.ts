@@ -123,7 +123,7 @@ test.describe('on a phone, with a finger', () => {
       aim = pickAim(s.plan, all, standing, want);
       if (want === 'fewest') zeroDone = true;
       await flick(page, cdp, aim);
-      await waitMode(page, ['roll', 'uncurl', 'wave', 'rest'], 8000);
+      await waitMode(page, ['roll', 'uncurl', 'wave', 'rest', 'curlback', 'return'], 8000);
     }
     await expect(page.locator('[data-bowl-clear]')).toBeVisible({ timeout: 30_000 });
 
@@ -149,6 +149,174 @@ test.describe('on a phone, with a finger', () => {
     expect(errors).toEqual([]);
   });
 
+  // Kelvin's improvement pass (2026-12-10, from his Level 7 video): every point checked the way he saw it
+  for (const L of [7, 10]) {
+    test(`Noel's Bowling level ${L}: texts never overlap, one ball, gold pin, goal bar, pins drop in, live Cleared! screen`, async ({ page }) => {
+      test.setTimeout(240_000);
+      const errors = watchErrors(page);
+      await page.addInitScript(() => {
+        type R = { left: number; top: number; right: number; bottom: number };
+        const B = { overlaps: [] as string[], both: false, maxBalls: 0, maxNoels: 0, goal: [] as number[], stagger: false, trail: 0, loading: [] as string[] };
+        (window as unknown as { __bowl: typeof B }).__bowl = B;
+        new MutationObserver(() => {
+          const l = document.querySelector('[data-loading]');
+          if (l) B.loading[0] = `${l.querySelector('h1')?.textContent}|${l.querySelector('p')?.textContent}|${!!l.querySelector('.kp-loading-star')}`;
+        }).observe(document, { childList: true, subtree: true });
+        const hit = (a: R, b: R) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const loop = () => {
+          const pops = [...document.querySelectorAll<HTMLElement>('[data-bowl-popup] .bowl-pop')]
+            .filter(e => Number(getComputedStyle(e).opacity) > 0.05)
+            .map(e => ({ k: e.parentElement!.dataset.bowlPopup!, r: e.getBoundingClientRect() }));
+          for (let i = 0; i < pops.length; i++) for (let j = i + 1; j < pops.length; j++) if (hit(pops[i].r, pops[j].r)) B.overlaps.push(`${pops[i].k}/${pops[j].k}`);
+          const kinds = pops.map(p => p.k);
+          if (kinds.includes('strike') && kinds.includes('jackpot')) {
+            B.both = true;
+            const j = pops.find(p => p.k === 'jackpot')!.r, st = pops.find(p => p.k === 'strike')!.r;
+            if (!(j.bottom + 11 <= st.top)) B.overlaps.push('jackpot not 12 px above strike');
+          }
+          const field = document.querySelector('[data-bowl-field]');
+          if (field) {
+            const balls = [...field.parentElement!.querySelectorAll<HTMLElement>('[data-roll-pose="ball"], [data-roll-pose="ball-front"]')].filter(e => Number(getComputedStyle(e).opacity) > 0.05);
+            B.maxBalls = Math.max(B.maxBalls, balls.length);
+            B.maxNoels = Math.max(B.maxNoels, field.parentElement!.querySelectorAll('[data-noel-roll]').length);
+            const fill = document.querySelector<HTMLElement>('[data-bowl-goal-fill]');
+            if (fill) B.goal.push(fill.getBoundingClientRect().width);
+            const pinsNow = [...field.querySelectorAll<HTMLElement>('[data-pin]')];
+            if (pinsNow.some(p => p.dataset.state === 'drop') && pinsNow.some(p => p.dataset.state === 'up' && Number(getComputedStyle(p).opacity) > 0.5)) B.stagger = true;
+            B.trail = Math.max(B.trail, field.querySelectorAll('[data-bowl-trail]').length);
+          }
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      });
+      await seedFamily(page, { motion: true, ageMonths: 96, levels: { 'noel-bowling': L } });
+      await startGame(page, '/play/noel-bowling');
+      const B = () => page.evaluate(() => (window as unknown as { __bowl: { overlaps: string[]; both: boolean; maxBalls: number; maxNoels: number; goal: number[]; stagger: boolean; trail: number; loading: string[] } }).__bowl);
+
+      // 3. the loading moment: the game's name, a turning star, what is getting ready
+      const loading = (await B()).loading;
+      expect(loading.length, 'the loading screen showed').toBeGreaterThan(0);
+      expect(loading[0]).toBe("Noel's Bowling|Getting the lane ready...|true");
+
+      const cdp = await page.context().newCDPSession(page);
+      const all = await pins(page);
+      let s = await waitMode(page, ['stand']);
+      expect(s.plan.golden).toBe(true);
+
+      // 5. the golden pin is bright gold #FFD94D, glows, sparkles, and is a bit bigger than the rest
+      const gold = page.locator('[data-pin][data-gold]');
+      await expect(gold).toHaveCount(1);
+      expect(await gold.locator('path').first().getAttribute('fill')).toBe('#FFD94D');
+      expect(await gold.locator('.bowl-goldglow').evaluate(e => getComputedStyle(e).animationName)).toBe('bowl-goldglow');
+      expect(await gold.locator('.bowl-sparkle').evaluate(e => getComputedStyle(e).animationName)).toBe('bowl-sparkle');
+      const gw = (await gold.locator('svg').first().boundingBox())!.height;
+      const pw = (await page.locator('[data-pin]:not([data-gold]) svg').first().boundingBox())!.height;
+      expect(gw, 'the golden pin is bigger').toBeGreaterThan(pw * 1.1);
+
+      // 8. the aim arrow: big bright white dots, pulsing
+      const f = (await page.locator('[data-bowl-field]').boundingBox())!;
+      const touch = (type: string, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const aim = pickAim(s.plan, all, await standingNow(page, all), 'most');
+      await touch('touchStart', f.x + (START.x / 400) * f.width, f.y + ((START.y - 20) / 400) * f.height);
+      await touch('touchMove', f.x + ((START.x + Math.cos(aim) * 200) / 400) * f.width, f.y + ((START.y + Math.sin(aim) * 200) / 400) * f.height);
+      const dots = page.locator('[data-bowl-dots]');
+      await expect(dots).toBeVisible();
+      expect(await dots.getAttribute('stroke')).toBe('#FFFFFF');
+      expect(Number(await dots.getAttribute('stroke-width'))).toBeGreaterThanOrEqual(8);
+      expect(await page.locator('[data-bowl-arrow]').evaluate(e => getComputedStyle(e).animationName)).toBe('bowl-arrow');
+      await page.waitForTimeout(300);
+      await touch('touchEnd');
+
+      // play the whole level: strike first (with the golden pin in it), a 0-pin roll later
+      let zero = false;
+      for (let guard = 0; guard < 12; guard++) {
+        s = await waitMode(page, ['stand'], 30_000);
+        if (s.phase !== 'play') break;
+        // frame 2 leaves pins, then rolls wide of them: the 0-pin roll
+        const want = s.frame === 2 && !zero ? (s.roll === 1 ? 'some' : 'fewest') : 'most';
+        if (want === 'fewest') zero = true;
+        await flick(page, cdp, pickAim(s.plan, all, await standingNow(page, all), want), 120);
+        await waitMode(page, ['roll', 'uncurl', 'wave', 'rest', 'curlback', 'return'], 8000);
+      }
+      await expect(page.locator('[data-bowl-clear]')).toBeVisible({ timeout: 30_000 });
+      const b = await B();
+      const ev = await events(page);
+
+      // 1. no two texts ever overlapped; a Strike and a Jackpot came on the same roll, Jackpot 12 px above Strike
+      expect(b.overlaps, 'no two texts overlap').toEqual([]);
+      expect(b.both, 'Strike and Jackpot on the same roll').toBe(true);
+      // 4. one ball at a time, one Noel
+      expect(b.maxBalls, 'never two balls').toBe(1);
+      expect(b.maxNoels).toBe(1);
+      // after a 0-pin roll Noel rolls straight back: no wave among the pins before he lands
+      const z = ev.indexOf('zero');
+      expect(z, 'a 0-pin roll happened').toBeGreaterThanOrEqual(0);
+      const after = ev.slice(z);
+      expect(after.indexOf('land')).toBeGreaterThan(-1);
+      expect(after.slice(0, after.indexOf('land')), 'no wave among the pins after a 0-pin roll').not.toContain('wave');
+      // 6. the goal bar was there and only ever filled smoothly
+      expect(b.goal.length).toBeGreaterThan(50);
+      for (let i = 1; i < b.goal.length; i++) {
+        expect(b.goal[i] - b.goal[i - 1], 'the goal bar never jumps or goes back').toBeGreaterThanOrEqual(-0.5);
+        expect(b.goal[i] - b.goal[i - 1], 'the goal bar never jumps').toBeLessThan(12);
+      }
+      expect(b.goal[b.goal.length - 1]).toBeGreaterThan(b.goal[0]);
+      // 7. new pins dropped in one at a time
+      expect(ev, 'new pins dropped in').toContain('drop');
+      expect(b.stagger, 'pins drop in one after another').toBe(true);
+      // 9. the lane's lights glowed as the ball passed, and the ball left a trail
+      expect(ev).toContain('mark');
+      expect(b.trail, 'a trail behind the ball').toBeGreaterThan(3);
+
+      // 10. the Cleared! card stays alive: confetti still falls after 2 s, Kailia and Noel bounce, the lane shows dimmed behind
+      const clear = page.locator('[data-bowl-clear]');
+      await page.waitForTimeout(2200);
+      expect(await clear.locator('[data-bowl-confetti] span').first().evaluate(e => e.getAnimations().some(a => a.playState === 'running')), 'confetti still falling after 2 s').toBe(true);
+      for (const who of ['kailia', 'noel']) expect(await clear.locator(`[data-bowl-clear-actor="${who}"]`).evaluate(e => getComputedStyle(e).animationName)).toBe('bowl-cheerbob');
+      await expect(page.locator('[data-bowl-field]'), 'the lane is behind the card').toBeVisible();
+      expect(await moving(page, '[data-bowl-clear]', 300), 'the Cleared screen still moves after 2 s').toBe(true);
+      await page.waitForTimeout(1500);
+      // (a picture of the spot where Noel bounces: an element picture would wait for him to stop, and he never does)
+      const nb = (await clear.locator('[data-bowl-clear-actor="noel"]').boundingBox())!;
+      const clip = { x: nb.x - 4, y: nb.y - 10, width: nb.width + 8, height: nb.height + 20 };
+      const n1 = await page.screenshot({ clip, animations: 'allow' });
+      await page.waitForTimeout(300);
+      expect(n1.equals(await page.screenshot({ clip, animations: 'allow' })), 'Noel still bounces').toBe(false);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  // 2. the start screen: Noel, then the how-to card fully readable, then "Tap to start!" under it, never over it
+  for (const vp of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    test(`Noel's Bowling start screen: the how-to text is fully readable before tapping (${vp.width}×${vp.height})`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      const rawGoto = page.goto.bind(page);
+      await seedFamily(page, { motion: true, ageMonths: 96, levels: { 'noel-bowling': 7 } });
+      await page.removeLocatorHandler(page.getByRole('dialog', { name: 'Tap to start' }));
+      await rawGoto('/play/noel-bowling');
+      const card = page.locator('[data-tap-howto]');
+      await expect(card).toBeVisible({ timeout: 15_000 });
+      await expect(card).toContainText('I curl up into a ball and roll down the lane! Drag to aim, then let go to roll me at the pins. Find the golden pin for a Jackpot!');
+      const c = (await card.boundingBox())!;
+      const btn = (await page.getByRole('button', { name: /Tap to start/ }).boundingBox())!;
+      expect(c.y, 'card on screen').toBeGreaterThanOrEqual(0);
+      expect(c.y + c.height, 'card on screen').toBeLessThanOrEqual(vp.height);
+      expect(btn.y, 'the button is under the card').toBeGreaterThanOrEqual(c.y + c.height);
+      expect(btn.y + btn.height, 'the button is on screen').toBeLessThanOrEqual(vp.height);
+      // nothing covers the text: every corner and the middle of the card is the card
+      const covered = await card.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return [[0.5, 0.5], [0.1, 0.2], [0.9, 0.2], [0.1, 0.8], [0.9, 0.8]].filter(([x, y]) => {
+          const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+          return !e || !el.contains(e);
+        }).length;
+      });
+      expect(covered, 'nothing sits over the how-to text').toBe(0);
+      await page.getByRole('button', { name: /Tap to start/ }).click();
+      await expect(page.getByTestId('game-intro')).toBeVisible();
+    });
+  }
+
   // every level a child meets early on, for a 3-year-old and an 8-year-old: always ends in Cleared!
   // one fresh page per level, so an earlier level's save never changes where the next one opens
   for (const [age, levels] of [[36, [1, 3, 5]], [96, [1, 3, 5, 7, 9, 11]]] as const) {
@@ -168,7 +336,7 @@ test.describe('on a phone, with a finger', () => {
           const s = await waitMode(page, ['stand'], 30_000);
           if (s.phase !== 'play') break;
           await flick(page, cdp, pickAim(s.plan, all, await standingNow(page, all), 'most'), 120);
-          await waitMode(page, ['roll', 'uncurl', 'wave', 'rest'], 8000);
+          await waitMode(page, ['roll', 'uncurl', 'wave', 'rest', 'curlback', 'return'], 8000);
         }
         await expect(page.locator('[data-bowl-clear]'), `level ${shownLevel} cleared`).toBeVisible({ timeout: 30_000 });
         expect((await savedRewards(page)).gameLevels['noel-bowling']).toBeGreaterThanOrEqual(shownLevel);

@@ -7,6 +7,7 @@ import LiveCharacter from '@/components/characters/LiveCharacter';
 import { CHARACTER_IMAGES, characterArt } from '@/components/characters/characters.config';
 import { NoelRollView } from '@/components/characters/RollingNoel';
 import SkillIntro from '@/components/SkillIntro';
+import { setTapToStartHowTo } from '@/components/TapToStart';
 import { GameBackdrop, GameIntro, GOLD, PlayButton, SoftButton, GoArrow } from '@/components/games/GameFrame';
 import LevelPath from '@/components/LevelPath';
 import GlowBug from '@/components/games/GlowBug';
@@ -44,7 +45,9 @@ import { awardStarlight, recordGameLevel, levelAfter, nextLabel } from '@/lib/re
 type Phase = 'intro' | 'play' | 'clear';
 type Mode = 'stand' | 'curl' | 'aim' | 'squash' | 'roll' | 'uncurl' | 'wave' | 'rest' | 'curlback' | 'return' | 'land';
 type PinFx = { kind: 'wobble' | 'fall'; t0: number; dx: number; dy: number; burst?: boolean };
-type Popup = { id: number; kind: 'pin' | 'strike' | 'jackpot' | 'streak'; text: string; x: number; y: number };
+type PopKind = 'pin' | 'strike' | 'jackpot' | 'streak';
+/** a starlight popup: where it wants to be (field units), when it came, and where the layout put it (px) */
+type Pop = { id: number; kind: PopKind; text: string; ux: number; uy: number; at: number; w: number; h: number; lift: number; px: number; py: number; dx: number };
 type React_ = 'idle' | 'cheer' | 'dance';
 
 const STORIES = [
@@ -86,6 +89,17 @@ const clamp01 = (q: number) => Math.max(0, Math.min(1, q));
 // how long each step of Noel's turn takes, seconds (spec where given)
 const T = { squash: 0.15, tuck: 0.06, pop: 0.12, flick: 0.1, uncurl: 0.2, wave: 0.5, rest: 0.45, curlback: 0.22, ret: 0.75, land: 0.2 };
 const CURL_ALL = T.squash + T.tuck + T.pop;
+// the three lights on the lane (x, field units) that glow as the ball rolls past
+const MARKS = [120, 200, 270];
+const MARK_Y = LANE.top + 38;
+const TRAIL = 0.3; // the ball's soft trail fades over 300 ms
+const CLEAR_FADE = 0.2; // fallen pins fade out over 200 ms before new ones drop in
+const DROP_GAP = 0.06, DROP_FALL = 0.42; // new pins drop in one at a time, 60 ms apart
+const dropTime = (n: number) => (n - 1) * DROP_GAP + DROP_FALL;
+// the big words (Jackpot, Strike, Streak) sit centred above the lane
+const BIG_X = (LANE.x0 + LANE.x1) / 2, BIG_Y = LANE.top - 46;
+const POP_LIFE = 0.7, POP_RISE = 48, POP_GAP = 12;
+const POP_FONT: Record<PopKind, number> = { pin: 18, jackpot: 26, strike: 30, streak: 22 };
 
 interface Sim {
   t: number; mode: Mode; modeT: number;
@@ -94,11 +108,13 @@ interface Sim {
   standing: Set<number>; fx: Map<number, PinFx>; knocked: number; rollPins: number[];
   frame: number; roll: number; streak: number; total: number;
   slowUntil: number; shakeAt: number; glowAt: number; ringAt: number; ringPin: number; confettiAt: number;
+  pops: Pop[]; trail: { x: number; y: number; t: number }[]; markAt: number[];
+  dropAt: number; clearAt: number; goal: number; real: number;
   kailia: React_; kailiaAt: number; face: 'happy' | 'rolling' | 'closed' | 'encourage';
   counterFrom: number; counterAt: number;
   pace: number;
 }
-type View = Omit<Sim, 'standing' | 'fx' | 'dragFrom'> & { standing: Set<number>; fx: Map<number, PinFx>; real: number };
+type View = Omit<Sim, 'standing' | 'fx' | 'dragFrom'> & { standing: Set<number>; fx: Map<number, PinFx> };
 
 export default function NoelBowlingPage() {
   const fit = useGameFit('noel-bowling');
@@ -115,26 +131,34 @@ export default function NoelBowlingPage() {
   const [petMood, petMoodKey, setPetMood] = usePetMood('idle');
   const { layer: burstLayer, fire } = useBursts();
   const [noelLine, setNoelLine] = useState('');
-  const [popups, setPopups] = useState<Popup[]>([]);
   const [confetti, setConfetti] = useState(0); // bump to rain a new burst
   const [earned, setEarned] = useState(0);
   const events = useRef<string[]>([]);
   const note = useCallback((e: string) => { events.current.push(e); }, []);
 
   const fresh = (): Sim => ({
-    t: 0, mode: 'stand', modeT: 0, aim: 0, dragFrom: null, drag: 0, held: false, release: false,
+    t: 0, mode: 'land', modeT: T.land, aim: 0, dragFrom: null, drag: 0, held: false, release: false,
     s: 0, len: 1, a: 0, endX: STOP_X, endY: START.y,
     standing: new Set(pins.map(p => p.id)), fx: new Map(), knocked: 0, rollPins: [],
     frame: 1, roll: 1, streak: 0, total: 0,
     slowUntil: -1, shakeAt: -9, glowAt: -9, ringAt: -9, ringPin: -1, confettiAt: -9,
+    pops: [], trail: [], markAt: MARKS.map(() => -9),
+    // the first pins drop in while Noel lands at the start
+    dropAt: 0, clearAt: -1, goal: 0, real: 0,
     kailia: 'idle', kailiaAt: -9, face: 'happy', counterFrom: 0, counterAt: -9, pace: 1,
   });
   const sim = useRef<Sim>(fresh());
   const metrics = useRef({ rolls: 0, pins: 0, strikes: 0, jackpots: 0, zero: 0, aimOff: [] as number[], startedAt: 0 });
-  const snap = (m: Sim, real: number): View => ({ ...m, standing: new Set(m.standing), fx: new Map(m.fx), real });
-  const [view, setView] = useState<View>(() => snap(fresh(), 0));
+  const snap = (m: Sim): View => ({ ...m, standing: new Set(m.standing), fx: new Map(m.fx), pops: m.pops.map(p => ({ ...p })), trail: [...m.trail], markAt: [...m.markAt] });
+  const [view, setView] = useState<View>(() => snap(fresh()));
   const phaseRef = useRef<Phase>('intro');
   useEffect(() => { phaseRef.current = phase; }, [phase]);
+
+  // the start screen shows the how-to card above the start button (Kelvin 2026-12-10, item 2)
+  useEffect(() => {
+    setTapToStartHowTo(<>I curl up into a ball and roll down the lane! <strong>Drag to aim</strong>, then let go to roll me at the pins. Find the <strong style={{ color: '#B45309' }}>golden pin</strong> for a Jackpot!</>);
+    return () => setTapToStartHowTo(null);
+  }, []);
 
   // field size: draw in 400 × 400 units, scaled to the field
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -147,11 +171,12 @@ export default function NoelBowlingPage() {
     return () => ro.disconnect();
   }, [phase]);
 
+  // starlight popups live in the game loop, so the loop can lay them out
+  // every frame and no two ever overlap (Kelvin 2026-12-10, item 1)
   const popupId = useRef(1);
-  const popup = useCallback((kind: Popup['kind'], text: string, x: number, y: number) => {
-    const p = { id: popupId.current++, kind, text, x, y };
-    setPopups(list => [...list, p]);
-    setTimeout(() => setPopups(list => list.filter(q => q.id !== p.id)), 900);
+  const popup = useCallback((kind: PopKind, text: string, ux: number, uy: number) => {
+    const m = sim.current;
+    m.pops.push({ id: popupId.current++, kind, text, ux, uy, at: m.real, w: 0, h: 0, lift: 0, px: 0, py: 0, dx: 0 });
     note(`popup:${kind}`);
   }, [note]);
 
@@ -162,7 +187,7 @@ export default function NoelBowlingPage() {
     events.current = [];
     setNoelLine(`${story} ${AIM_LINE}`);
     setPetMood('idle');
-    setView(snap(sim.current, 0));
+    setView(snap(sim.current));
     setPhase('play');
   }
 
@@ -209,7 +234,7 @@ export default function NoelBowlingPage() {
       // strike slow motion (spec: time scale 0.35 for 600 ms)
       const scale = real < m.slowUntil ? 0.35 : 1;
       const dt = rdt * scale * m.pace;
-      m.t += dt; m.modeT += dt;
+      m.t += dt; m.modeT += dt; m.real = real;
       const go = (mode: Mode) => { m.mode = mode; m.modeT = 0; };
 
       if (m.mode === 'curl' && m.modeT >= CURL_ALL) { go('aim'); note('arrow'); }
@@ -228,6 +253,9 @@ export default function NoelBowlingPage() {
         m.s += speedAt(plan, m.s, m.len) * dt;
         const b = ballAt(Math.min(m.s, m.len), m.a);
         const ux = Math.cos(m.a), uy = Math.sin(m.a);
+        // a soft trail behind the ball (fades over 300 ms) and the lane's lights wake as it passes
+        m.trail.push({ x: b.x, y: b.y - R, t: m.t });
+        MARKS.forEach((mx, i) => { if (Math.abs(b.x - mx) < 12 && m.t - m.markAt[i] > 0.7) { m.markAt[i] = m.t; note('mark'); } });
         const fall = (h: { id: number; dx: number; dy: number }) => {
           if (!m.standing.has(h.id)) return;
           m.standing.delete(h.id);
@@ -264,12 +292,12 @@ export default function NoelBowlingPage() {
         m.total += STAR.pin;
         metrics.current.pins += 1;
         sfx.pin(m.rollPins.indexOf(id));
-        popup('pin', '+1 ✨', p.x, p.y - PIN_H);
+        popup('pin', '+1 ✨', p.x + f.dx * 20, p.y - PIN_H - 6);
         if (p.gold) {
           m.total += STAR.jackpot; metrics.current.jackpots += 1;
           m.ringAt = m.t; m.ringPin = id; m.glowAt = m.t;
           sfx.jackpot();
-          popup('jackpot', 'Jackpot +10 ✨', p.x, p.y - PIN_H - 22);
+          popup('jackpot', 'Jackpot! +10 ✨', BIG_X, BIG_Y);
           setNoelLine(LINES.jackpot);
           setPetMood('cheer');
           note('jackpot');
@@ -284,15 +312,14 @@ export default function NoelBowlingPage() {
           setConfetti(c => c + 1);
           m.kailia = 'dance'; m.kailiaAt = m.t; m.face = 'closed';
           sfx.strike();
-          popup('strike', 'Strike! +10 ✨', 330, LANE.top - 40);
+          popup('strike', 'Strike! +10 ✨', BIG_X, BIG_Y);
           setNoelLine(LINES.strike);
           setPetMood('dance');
           note('strike');
           m.counterFrom = shownCount(m); m.counterAt = m.t;
         }
       }
-      if (m.mode === 'uncurl' && m.modeT >= T.uncurl) { go('wave'); note('wave'); }
-      if (m.mode === 'wave' && m.modeT >= T.wave) {
+      if (m.mode === 'uncurl' && m.modeT >= T.uncurl) {
         // the roll's result
         const all = m.standing.size === 0;
         m.streak = m.knocked > 0 ? m.streak + 1 : 0;
@@ -301,12 +328,15 @@ export default function NoelBowlingPage() {
         if (m.kailia !== 'dance') { m.kailia = 'cheer'; m.kailiaAt = m.t; sfx.cheer(); note('kailia-cheer'); }
         if (m.streak > 0 && m.streak % STREAK_AT === 0) {
           m.total += STAR.streak;
-          popup('streak', `Streak ${m.streak}`, 300, LANE.top - 70);
+          popup('streak', `Streak ${m.streak}`, BIG_X, BIG_Y);
           if (m.face !== 'closed') setNoelLine(LINES.streak);
           m.counterFrom = shownCount(m); m.counterAt = m.t;
         }
-        go('rest');
+        // nothing fell: Noel doesn't stand among the pins, he curls up and rolls straight back (Kelvin 2026-12-10)
+        if (m.knocked === 0) go('curlback');
+        else { go('wave'); note('wave'); }
       }
+      if (m.mode === 'wave' && m.modeT >= T.wave) go('rest');
       // wait until every pin has landed, then roll back to the start
       const settled = [...m.fx.values()].every(f => f.kind !== 'fall' || m.t - f.t0 > 0.75);
       if (m.mode === 'rest' && m.modeT >= T.rest && settled) { go('curlback'); }
@@ -324,20 +354,25 @@ export default function NoelBowlingPage() {
             aimOffDeg: Math.round((mt.aimOff.reduce((a, b) => a + b, 0) / Math.max(1, mt.aimOff.length)) * 57.3),
             totalMs: Date.now() - mt.startedAt,
           });
+          m.goal = 1;
           awardStarlight(total);
           setEarned(total);
           recordGameLevel('noel-bowling', level, roundEase(mt.zero, mt.rolls));
           note('clear');
+          setView(snap(m));
           setPhase('clear');
           return;
         }
         if (frameDone) {
           m.frame += 1; m.roll = 1;
-          m.standing = new Set(pins.map(p => p.id)); m.fx = new Map();
+          // the fallen pins fade away first (200 ms); the new ones drop in after (in 'land')
+          m.clearAt = m.t;
+          m.goal = (m.frame - 1) / plan.frames;
           setNoelLine(LINES.frame);
           note('new-frame');
         } else {
           m.roll = 2;
+          m.goal = (m.frame - 0.5) / plan.frames;
           // fallen pins are swept away
           for (const [id, f] of m.fx) if (f.kind === 'fall') m.fx.set(id, { ...f, kind: 'fall' });
         }
@@ -345,7 +380,14 @@ export default function NoelBowlingPage() {
         sfx.land();
         go('land'); note('land');
       }
-      if (m.mode === 'land' && m.modeT >= T.land) {
+      if (m.clearAt >= 0 && m.t - m.clearAt >= CLEAR_FADE) {
+        // new pins: they drop in from above the lane one at a time (60 ms apart) and settle
+        m.standing = new Set(pins.map(p => p.id)); m.fx = new Map();
+        m.clearAt = -1; m.dropAt = m.t;
+        note('drop');
+      }
+      const dropping = m.clearAt >= 0 || m.t - m.dropAt < dropTime(pins.length);
+      if (m.mode === 'land' && m.modeT >= T.land && !dropping) {
         // swept pins disappear for the next roll
         if (m.roll === 2) for (const [id, f] of [...m.fx]) if (f.kind === 'fall') m.fx.delete(id);
         for (const [id, f] of [...m.fx]) if (f.kind === 'wobble' && m.t - f.t0 > 0.4) m.fx.delete(id);
@@ -353,7 +395,10 @@ export default function NoelBowlingPage() {
         go('stand');
       }
       if (m.kailia !== 'idle' && m.t - m.kailiaAt > (m.kailia === 'dance' ? 0.9 : 0.6)) m.kailia = 'idle';
-      setView(snap(m, real));
+      m.trail = m.trail.filter(p => m.t - p.t < TRAIL);
+      if (m.mode !== 'roll' && m.trail.length && m.t - m.trail[m.trail.length - 1].t > TRAIL) m.trail = [];
+      layoutPops(m, fieldRef.current, real);
+      setView(snap(m));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -414,7 +459,7 @@ export default function NoelBowlingPage() {
               story={<><p>I curl up into a <strong>panda ball</strong> and roll down the lantern lane!</p>
                 <p><strong>Drag to aim</strong>, then let go to roll me at the pins. Find the <strong>golden pin</strong> for a Jackpot!</p></>}
               extras={<div className="flex items-end justify-center gap-2" style={{ height: 80 }}>
-                <PinArt w={20} /><PinArt w={20} gold /><PinArt w={20} />
+                <PinArt w={20} /><PinArt w={23} gold /><PinArt w={20} />
               </div>}
               levels={<LevelPath gameId="noel-bowling" level={level} onPick={setLevel} startLevel={fit.startLevel} />}
               startLabel={<>Let&apos;s bowl!</>}
@@ -424,7 +469,8 @@ export default function NoelBowlingPage() {
           </div>
         )}
 
-        {phase === 'play' && (
+        {/* the lane stays drawn under the Cleared card, dimmed (Kelvin 2026-12-10, item 10) */}
+        {(phase === 'play' || phase === 'clear') && (
           <>
             <div ref={fieldRef} data-play-field data-wide data-bowl-field data-mode={m.mode}
               onPointerDown={press} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
@@ -446,6 +492,25 @@ export default function NoelBowlingPage() {
                 <Lane />
                 {/* the golden glow that fills the lane on a Jackpot (spec: 500 ms) */}
                 {glow > 0 && <div data-bowl-glow className="absolute pointer-events-none" style={{ left: LANE.x0, top: LANE.top - 6, width: LANE.x1 - LANE.x0, height: LANE.bottom - LANE.top + 12, borderRadius: 18, background: 'radial-gradient(60% 80% at 80% 50%, rgba(253,224,71,0.75), rgba(251,191,36,0.25) 60%, transparent)', opacity: glow }} />}
+                {/* the lane's three lights glow as the ball rolls past (Kelvin 2026-12-10, item 9) */}
+                {MARKS.map((x, i) => {
+                  const g = clamp01(1 - (m.t - m.markAt[i]) / 0.6);
+                  return g > 0 && (
+                    <div key={x} data-bowl-mark={i} className="absolute pointer-events-none" style={{ left: x - 22, top: MARK_Y - 22, width: 44, height: 44, opacity: g, zIndex: 6 }}>
+                      <div className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,247,200,0.95) 0%, rgba(253,224,71,0.55) 35%, transparent 70%)' }} />
+                      <svg className="absolute" style={{ left: 16, top: 14 }} width={12} height={16} viewBox="0 0 12 16" aria-hidden><path d="M6 0 L12 8 L6 16 L0 8 Z" fill="#FFFBEA" stroke="#FDE047" strokeWidth={1.4} /></svg>
+                    </div>
+                  );
+                })}
+                {/* a soft trail behind the rolling ball, fading over 300 ms */}
+                {m.trail.map((p, i) => {
+                  const a = clamp01(1 - (m.t - p.t) / TRAIL);
+                  const d = R * (0.9 + 0.9 * a);
+                  return a > 0 && <div key={i} data-bowl-trail className="absolute pointer-events-none rounded-full" style={{
+                    left: p.x - d / 2, top: p.y - d / 2, width: d, height: d,
+                    background: 'radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,226,120,0.75) 38%, rgba(255,200,80,0) 70%)', opacity: 0.9 * a, zIndex: 9 + Math.round(p.y + R),
+                  }} />;
+                })}
                 {/* the lantern at the end of the lane: its glow pulses (spec: 0.85 to 1 over 2 s) */}
                 <div className="absolute pointer-events-none" style={{ left: 352, top: 168 }}><Lantern /></div>
                 {/* grass along the near edge sways (spec: ±2° at 1 cycle a second) */}
@@ -461,17 +526,21 @@ export default function NoelBowlingPage() {
 
                 {/* the aim arrow: dotted, grows from Noel toward the pins and leans with the aim; pulses (spec: 0.7 to 1 over 800 ms) */}
                 {showArrow && (
-                  <svg data-bowl-arrow className="bowl-arrow absolute pointer-events-none" style={{ left: 0, top: 0, overflow: 'visible', zIndex: 390 }} width={FIELD} height={FIELD}>
+                  <svg data-bowl-arrow className="bowl-arrow absolute pointer-events-none" style={{ left: 0, top: 0, overflow: 'visible', zIndex: 390, filter: 'drop-shadow(0 0 3px #FFFFFF) drop-shadow(0 0 6px rgba(253,230,138,0.9))' }} width={FIELD} height={FIELD}>
                     <g transform={`translate(${START.x} ${START.y - 6}) rotate(${(m.aim * 180) / Math.PI})`}>
-                      <line x1={R + 4} y1={0} x2={arrowLen} y2={0} stroke="#FFF7E6" strokeWidth={5} strokeLinecap="round" strokeDasharray="0.1 12" />
-                      <path d={`M ${arrowLen + 14} 0 L ${arrowLen} -9 L ${arrowLen} 9 Z`} fill="#FDE68A" stroke="#3b2416" strokeWidth={2} strokeLinejoin="round" />
+                      {/* big bright dots a young child can see (Kelvin 2026-12-10, item 8) */}
+                      <line x1={R + 6} y1={0} x2={arrowLen} y2={0} stroke="#3b2416" strokeOpacity={0.35} strokeWidth={12} strokeLinecap="round" strokeDasharray="0.1 17" />
+                      <line data-bowl-dots x1={R + 6} y1={0} x2={arrowLen} y2={0} stroke="#FFFFFF" strokeWidth={9} strokeLinecap="round" strokeDasharray="0.1 17" />
+                      <path d={`M ${arrowLen + 20} 0 L ${arrowLen} -13 L ${arrowLen} 13 Z`} fill="#FFF3B0" stroke="#3b2416" strokeWidth={2.4} strokeLinejoin="round" />
                     </g>
                   </svg>
                 )}
 
                 {/* pins */}
-                {pins.map(p => {
+                {pins.map((p, i) => {
                   const f = m.fx.get(p.id);
+                  const drop = dropOffset(m, i);
+                  const fading = m.clearAt >= 0 ? clamp01(1 - (m.t - m.clearAt) / CLEAR_FADE) : 1;
                   const swept = m.roll === 2 && f?.kind === 'fall' && (m.mode === 'land' || m.mode === 'stand' || m.mode === 'curl' || m.mode === 'aim');
                   let rot = 0, lx = 0, ly = 0, lift = 0;
                   if (f?.kind === 'wobble') {
@@ -486,12 +555,14 @@ export default function NoelBowlingPage() {
                     lx = f.dx * SLIDE * sq; ly = f.dy * SLIDE * sq;
                   }
                   return (
-                    <div key={p.id} data-pin={p.id} data-gold={p.gold || undefined} data-state={f?.kind ?? 'up'} className="absolute pointer-events-none" style={{
-                      left: p.x - PIN_W / 2 + lx, top: p.y - PIN_H + ly - lift, width: PIN_W, height: PIN_H, zIndex: 10 + Math.round(p.y + ly),
+                    <div key={p.id} data-pin={p.id} data-gold={p.gold || undefined} data-state={drop && !drop.shown ? 'drop' : f?.kind ?? 'up'} className="absolute pointer-events-none" style={{
+                      left: p.x - PIN_W / 2 + lx, top: p.y - PIN_H + ly - lift + (drop?.y ?? 0), width: PIN_W, height: PIN_H,
+                      // the golden pin stands in front of the others so it is always seen
+                      zIndex: p.gold && !f ? 10 + Math.round(LANE.bottom) : 10 + Math.round(p.y + ly),
                       transform: `rotate(${rot}deg)`, transformOrigin: rot > 45 || rot < -45 ? '50% 85%' : '50% 100%',
-                      opacity: swept ? 0 : 1, transition: 'opacity 0.25s',
+                      opacity: swept || (drop && !drop.shown) ? 0 : fading, transition: m.clearAt >= 0 || drop?.y ? undefined : 'opacity 0.25s',
                     }}>
-                      <PinArt w={PIN_W} gold={p.gold} />
+                      {p.gold ? <GoldPin /> : <PinArt w={PIN_W} />}
                     </div>
                   );
                 })}
@@ -531,11 +602,11 @@ export default function NoelBowlingPage() {
               </div>
 
               {/* starlight popups (spec: rise 48 over 700 ms ease-out; fade in 100 ms, out over the last 200 ms; pop 0.8 to 1.1) */}
-              {popups.map(p => (
-                <div key={p.id} data-bowl-popup={p.kind} className="bowl-rise absolute pointer-events-none" style={{ left: Math.min(330, Math.max(70, p.x)) * k, top: p.y * k, zIndex: 600, ['--rise' as string]: `${-48}px` }}>
-                  <div className="bowl-pop" style={{ transform: 'translate(-50%, -50%)' }}>
+              {m.pops.map(p => (
+                <div key={p.id} data-pop-id={p.id} data-bowl-popup={p.kind} className="absolute pointer-events-none" style={{ left: p.px, top: p.py, width: 0, height: 0, zIndex: p.kind === 'pin' ? 600 : 610 }}>
+                  <div className="bowl-pop absolute" style={{ left: 0, top: 0, translate: '-50% -50%' }}>
                     {p.kind === 'jackpot' && <span className="bowl-starburst" aria-hidden />}
-                    <span className={`bowl-pop-text bowl-${p.kind}`}>{p.text}</span>
+                    <span data-pop-text className={`bowl-pop-text bowl-${p.kind}`}>{p.text}</span>
                     {p.kind === 'streak' && <span className="block text-center leading-none" style={{ color: '#FDE047', fontSize: 14 }}>★ ★ ★</span>}
                   </div>
                 </div>
@@ -545,8 +616,17 @@ export default function NoelBowlingPage() {
               {confetti > 0 && m.real - m.confettiAt < 1.3 && <Confetti key={confetti} n={40} ms={1200} />}
               {burstLayer}
               {/* starlight, counting up smoothly (spec: 600 ms ease-out, never jumps) */}
-              <div data-bowl-counter={m.total} aria-label={`${shown} starlight`} className="absolute font-extrabold" style={{ right: 10, top: 8, zIndex: 650, padding: '4px 12px', borderRadius: '14px 4px 14px 4px', background: 'rgba(31,35,64,0.78)', border: '2px solid #FDE68A', color: '#FDE68A', fontSize: 18 }}>
-                ✨ {shown}
+              <div data-bowl-hud className="absolute flex flex-col items-end gap-1" style={{ right: 10, top: 8, zIndex: 650 }}>
+                <div data-bowl-counter={m.total} aria-label={`${shown} starlight`} className="font-extrabold" style={{ padding: '4px 12px', borderRadius: '14px 4px 14px 4px', background: 'rgba(31,35,64,0.78)', border: '2px solid #FDE68A', color: '#FDE68A', fontSize: 18 }}>
+                  ✨ {shown}
+                </div>
+                {/* the level goal: how many of the level's frames are bowled; fills smoothly (Kelvin 2026-12-10, item 6) */}
+                <div data-bowl-goal={m.goal} aria-label={`Frame ${Math.min(m.frame, plan.frames)} of ${plan.frames}`} className="flex flex-col items-end" style={{ padding: '3px 8px 5px', borderRadius: '10px 3px 10px 3px', background: 'rgba(31,35,64,0.7)' }}>
+                  <span className="font-bold leading-none" style={{ color: '#FFF7E6', fontSize: 14 }}>Frame {Math.min(m.frame, plan.frames)} / {plan.frames}</span>
+                  <span className="block mt-1 rounded-full overflow-hidden" style={{ width: 86, height: 8, background: 'rgba(255,247,230,0.25)' }}>
+                    <span data-bowl-goal-fill className="block h-full rounded-full" style={{ width: `${Math.round(m.goal * 100)}%`, background: 'linear-gradient(90deg, #FDE68A, #F4AE3F)', transition: 'width 0.7s ease-out' }} />
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -571,12 +651,14 @@ export default function NoelBowlingPage() {
       </div>
 
       {phase === 'clear' && (
-        <div data-bowl-clear className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4" style={{ background: 'linear-gradient(160deg, #1C2E4A, #2B4C7E)' }}>
-          <Confetti n={60} ms={1500} rain />
+        <div data-bowl-clear className="fixed inset-0 overflow-y-auto flex items-center justify-center p-4" style={{ background: 'rgba(12,18,38,0.62)', zIndex: 2000 }}>
+          {/* confetti keeps falling for about 4 s */}
+          <Confetti n={60} ms={1600} rain loops={2} />
           <div className="relative w-full max-w-md text-center rounded-[22px_6px_22px_6px] p-6" style={{ background: '#FFF7E6', border: '3px solid #1F2340', boxShadow: '6px 6px 0 #1F2340' }}>
             <div className="flex justify-center items-end gap-2" style={{ height: 120 }}>
-              <div className="kp-hop" style={{ width: 70, height: 110, backgroundImage: `url(${characterArt('kailia', 'cheer')})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: '50% 100%' }} />
-              <div className="kp-hop" style={{ width: 80, height: 100, animationDelay: '0.2s', backgroundImage: `url(${characterArt('noel', 'roll/tada')})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: '50% 100%' }} />
+              {/* both keep a gentle bounce (6 px, 1 s) for as long as the card is up */}
+              <div data-bowl-clear-actor="kailia" className="bowl-cheerbob" style={{ width: 70, height: 110, backgroundImage: `url(${characterArt('kailia', 'cheer')})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: '50% 100%' }} />
+              <div data-bowl-clear-actor="noel" className="bowl-cheerbob" style={{ width: 80, height: 100, animationDelay: '-0.5s', backgroundImage: `url(${characterArt('noel', 'roll/tada')})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: '50% 100%' }} />
             </div>
             <h2 className="bowl-cleared text-4xl font-extrabold mt-2" style={{ color: '#1F2340' }}>Cleared!</h2>
             <p className="text-lg font-bold mt-1" style={{ color: '#1F2340' }}>Level {level} bowled!</p>
@@ -688,7 +770,7 @@ function CountUp({ to, ms }: { to: number; ms: number }) {
 }
 
 /** confetti: pieces thrown up that fall with gravity (each one its own CSS path) */
-function Confetti({ n, ms, rain = false }: { n: number; ms: number; rain?: boolean }) {
+function Confetti({ n, ms, rain = false, loops = 1 }: { n: number; ms: number; rain?: boolean; loops?: number }) {
   const colors = ['#FDE047', '#F472B6', '#60A5FA', '#34D399', '#FB923C', '#FFFFFF'];
   return (
     <div data-bowl-confetti={n} className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 700 }}>
@@ -697,7 +779,7 @@ function Confetti({ n, ms, rain = false }: { n: number; ms: number; rain?: boole
         const style = {
           left: `${(rain ? r(1) * 100 : 35 + r(1) * 30)}%`, top: rain ? '-4%' : '45%',
           width: 6 + r(2) * 6, height: 9 + r(3) * 7, background: colors[i % colors.length],
-          animationDuration: `${ms}ms`, animationDelay: rain ? `${r(4) * 300}ms` : '0ms',
+          animationDuration: `${ms}ms`, animationDelay: rain ? `${r(4) * (loops > 1 ? ms : 300)}ms` : '0ms', animationIterationCount: loops,
           ['--cx' as string]: `${(r(5) - 0.5) * (rain ? 60 : 340)}px`,
           ['--cy' as string]: rain ? '0px' : `${-140 - r(6) * 120}px`,
           ['--spin' as string]: `${(r(7) - 0.5) * 900}deg`,
@@ -747,8 +829,23 @@ function Grass() {
   );
 }
 
+/** the golden pin: bright gold, a soft glow, a slow sparkle, a little bigger than the rest (Kelvin 2026-12-10, item 5) */
+function GoldPin() {
+  return (
+    <div className="relative" style={{ width: PIN_W, height: PIN_H }}>
+      <span className="bowl-goldglow absolute rounded-full" style={{ left: -22, top: -16, width: PIN_W + 44, height: PIN_H + 32, background: 'radial-gradient(closest-side, rgba(255,230,120,0.95), rgba(255,217,77,0.55) 45%, rgba(255,217,77,0) 100%)' }} />
+      <div className="absolute" style={{ left: 0, bottom: 0, width: PIN_W, height: PIN_H, transform: 'scale(1.18)', transformOrigin: '50% 100%', filter: 'drop-shadow(0 0 3px #FFD94D) drop-shadow(0 0 7px rgba(255,200,40,0.9))' }}>
+        <PinArt w={PIN_W} gold />
+      </div>
+      <svg className="bowl-sparkle absolute" style={{ left: PIN_W - 4, top: -12 }} width={14} height={14} viewBox="0 0 14 14" aria-hidden>
+        <path d="M7 0 L8.4 5.6 L14 7 L8.4 8.4 L7 14 L5.6 8.4 L0 7 L5.6 5.6 Z" fill="#FFFBEA" stroke="#F59E0B" strokeWidth={0.8} />
+      </svg>
+    </div>
+  );
+}
+
 function PinArt({ w, gold = false }: { w: number; gold?: boolean }) {
-  const body = gold ? '#FCD34D' : '#FFFDF7';
+  const body = gold ? '#FFD94D' : '#FFFDF7';
   const band = gold ? '#B45309' : '#E85D5D';
   return (
     <svg viewBox="0 0 15 38" width={w} height={(w * 38) / 15} aria-hidden style={{ display: 'block', overflow: 'visible' }}>
@@ -781,8 +878,12 @@ const BOWL_CSS = `
 .bowl-kailia-bob { animation: bowl-bob 1.2s ease-in-out infinite; }
 .bowl-kailia-bob > div:first-child { animation: bowl-bob 1.2s ease-in-out infinite; animation-delay: 0.1s; }
 @keyframes bowl-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 calc(-1 * var(--bob, 4px)); } }
-.bowl-rise { animation: bowl-rise 700ms ease-out forwards; }
-@keyframes bowl-rise { from { translate: 0 0; } to { translate: 0 var(--rise, -48px); } }
+.bowl-goldglow { animation: bowl-goldglow 1.6s ease-in-out infinite alternate; }
+@keyframes bowl-goldglow { from { opacity: 0.6; transform: scale(0.92); } to { opacity: 1; transform: scale(1.06); } }
+.bowl-sparkle { animation: bowl-sparkle 2.4s ease-in-out infinite; }
+@keyframes bowl-sparkle { 0%, 100% { opacity: 0.15; transform: scale(0.5) rotate(0deg); } 45% { opacity: 1; transform: scale(1.1) rotate(45deg); } 70% { opacity: 0.3; transform: scale(0.6) rotate(80deg); } }
+.bowl-cheerbob { animation: bowl-cheerbob 1s ease-in-out infinite; }
+@keyframes bowl-cheerbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .bowl-pop { animation: bowl-pop 700ms linear forwards; }
 @keyframes bowl-pop {
   0% { opacity: 0; scale: 0.8; } 14% { opacity: 1; scale: 1.1; } 71% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 1.1; } }
@@ -811,6 +912,73 @@ const BOWL_CSS = `
 @keyframes bowl-next { from { transform: translateY(60px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .bowl-cloud { animation-duration: 112s !important; animation-iteration-count: infinite !important; }
-  .bowl-lantern, .bowl-flyglow { animation-duration: 2s !important; animation-iteration-count: infinite !important; }
+  .bowl-lantern, .bowl-flyglow, .bowl-goldglow { animation-duration: 2s !important; animation-iteration-count: infinite !important; }
+  .bowl-cheerbob { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
 }
 `;
+
+/**
+ * Lays out every starlight popup for this frame (Kelvin 2026-12-10: "No two
+ * texts may ever overlap"). Each popup rises 48 px over 700 ms (spec); the
+ * big words keep their order, Jackpot on top and Strike under it, both centred
+ * above the lane; a popup that would touch one already placed goes up until it
+ * sits 12 px above it, so the "+1"s stack. A popup never moves back down (its
+ * lift only grows), so nothing jumps, and it keeps clear of the starlight box.
+ */
+function layoutPops(m: Sim, field: HTMLElement | null, real: number) {
+  m.pops = m.pops.filter(p => real - p.at < POP_LIFE);
+  if (!field || !m.pops.length) return;
+  const W = field.clientWidth, k = W / FIELD;
+  const fr = field.getBoundingClientRect();
+  const hudEl = field.querySelector('[data-bowl-hud]');
+  const hr = hudEl?.getBoundingClientRect();
+  const hud = hr ? { l: hr.left - fr.left, t: hr.top - fr.top, r: hr.right - fr.left, b: hr.bottom - fr.top } : null;
+  const est = (kind: PopKind, text: string) => {
+    const f = POP_FONT[kind];
+    // generous until the popup is drawn and measured: a guess too small could let two touch for a frame
+    return { w: [...text].length * f * 0.72 * 1.1, h: f * 1.75 * 1.1 + (kind === 'streak' ? 20 : 0) };
+  };
+  for (const p of m.pops) {
+    const el = field.querySelector<HTMLElement>(`[data-pop-id="${p.id}"] .bowl-pop`);
+    // measured as drawn (the pop grows to 1.1)
+    if (el && el.offsetWidth) { p.w = el.offsetWidth * 1.1; p.h = el.offsetHeight * 1.1; }
+    else if (!p.w) Object.assign(p, est(p.kind, p.text));
+  }
+  const strikeH = m.pops.find(p => p.kind === 'strike')?.h || est('strike', 'Strike!').h;
+  const order = [...m.pops].sort((a, b) => (Number(a.kind === 'pin') - Number(b.kind === 'pin')) || a.at - b.at);
+  const placed: { l: number; t: number; r: number; b: number }[] = [];
+  const box = (p: Pop) => ({ l: p.px - p.w / 2, t: p.py - p.h / 2, r: p.px + p.w / 2, b: p.py + p.h / 2 });
+  const hits = (a: { l: number; t: number; r: number; b: number }, b: { l: number; t: number; r: number; b: number }, gx: number, gy: number) =>
+    a.l < b.r + gx && b.l < a.r + gx && a.t < b.b + gy && b.t < a.b + gy;
+  for (const p of order) {
+    const rise = POP_RISE * easeOut(clamp01((real - p.at) / POP_LIFE));
+    let y = p.uy * k;
+    if (p.kind === 'jackpot') y -= strikeH / 2 + POP_GAP + p.h / 2; // the Jackpot slot is right above the Strike slot
+    p.py = y - rise - p.lift;
+    p.px = Math.max(p.w / 2 + 4, Math.min(W - p.w / 2 - 4, p.ux * k + p.dx));
+    for (let guard = 0; guard < 40; guard++) {
+      const a = box(p);
+      if (hud && hits(a, hud, 6, 6)) {
+        // keep clear of the starlight box: step left of it
+        const shift = a.r - (hud.l - 8);
+        p.dx -= shift; p.px -= shift;
+        continue;
+      }
+      const q = placed.find(b => hits(a, b, 6, POP_GAP - 0.5));
+      if (!q) break;
+      const up = a.b - (q.t - POP_GAP);
+      p.lift += up; p.py -= up;
+    }
+    placed.push(box(p));
+  }
+}
+
+/** where pin `i` is while new pins drop in: falls from above the lane, one small bounce, settles */
+function dropOffset(m: View, i: number) {
+  if (m.clearAt >= 0) return null; // the old pins are still fading
+  const q = (m.t - m.dropAt - i * DROP_GAP) / DROP_FALL;
+  if (q >= 1) return { y: 0, shown: true };
+  if (q <= 0) return { y: -120, shown: false };
+  if (q < 0.7) return { y: -120 * (1 - easeIn(q / 0.7)), shown: true };
+  return { y: -7 * Math.sin(((q - 0.7) / 0.3) * Math.PI), shown: true };
+}
