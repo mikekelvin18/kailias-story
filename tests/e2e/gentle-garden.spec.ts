@@ -110,7 +110,9 @@ async function sliceFruit(page: Page, cdp: CDPSession, golden: boolean) {
       // enough that it is under the finger wherever it has drifted to
       const ahead = f.x + f.vx * 0.15;
       const n0 = has(st, kind);
-      await swipe(page, cdp, [{ x: ahead - 70, y: f.y }, { x: ahead + 70, y: f.y }], 6);
+      // (the finger must start inside the garden, or the garden never hears it)
+      const from = Math.max(6, ahead - 70), to = Math.min(394, ahead + 70);
+      await swipe(page, cdp, [{ x: from, y: f.y }, { x: to, y: f.y }], 6);
       await page.waitForTimeout(80);
       const after = await state(page);
       if (has(after, kind) > n0) return after;
