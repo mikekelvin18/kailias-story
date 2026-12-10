@@ -122,6 +122,11 @@ interface Leaf { id: number; x: number; y: number; vx: number; vy: number; rot: 
 interface Popup { id: number; x: number; y: number; text: string; kind: 'plus' | 'close' | 'crit' | 'streak' | 'jackpot' | 'soft'; born: number }
 interface Fruit { id: number; x: number; y0: number; vx: number; golden: boolean; born: number }
 interface Sparkle { id: number; pts: Pt[]; born: number }
+/** a sliced fruit: two halves flying apart, juice drops, and a splash on the wall that fades */
+interface Juice { id: number; x: number; y: number; vx: number; vy: number; rot: number; vr: number; born: number; kind: 'half' | 'drop'; side: number; ang: number; golden: boolean; r: number }
+interface Splat { id: number; x: number; y: number; born: number; golden: boolean; seed: number }
+/** the bright snip mark where a cut lands */
+interface Snip { id: number; x: number; y: number; ang: number; born: number }
 const POPUP_H: Record<Popup['kind'], number> = { plus: 27, close: 27, soft: 27, streak: 46, crit: 36, jackpot: 36 };
 interface Flower { x: number; y: number; at: number; hue: string }
 type GameEvent = { kind: string; t: number; [k: string]: unknown };
@@ -194,7 +199,7 @@ export default function GentleGardenPage() {
     const rand = gardenRandom(level);
     m.rand = rand;
     Object.assign(m, {
-      t: 0, real: 0, slowUntil: -1, phaseAt: 0, pending: [], pieces: [], leaves: [], popups: [], fruits: [], sparkles: [], trail: [],
+      t: 0, real: 0, slowUntil: -1, phaseAt: 0, pending: [], pieces: [], leaves: [], popups: [], fruits: [], sparkles: [], trail: [], juice: [], splats: [], snips: [],
       stroke: null, forceGold: false, pace: 1, wobbleAt: -9, tally: 0, streak: 0, insideRow: 0, assist: 0, lastClean: 0, hint: -1,
       nextFruit: 2.5, goldenDone: false, goldenNext: 0, kailiaAt: -9, noelCheerUntil: -9, clearedAt: 0, flowers: [], tidyNext: 0, anchor: null,
       events: [], maxStep: 0,
@@ -225,9 +230,13 @@ export default function GentleGardenPage() {
     const fromW = rot(fromTree, deg), tipW = rot(tipTree, deg);
     const pieceLen = Math.max(6, sp.len - outFrom);
     m.pieces.push({
-      id: m.nextId++, x: fromW.x, y: fromW.y, vx: sp.n.x * 50, vy: -60 + sp.n.y * 30, rot: 0, vr: (sp.n.x >= 0 ? 1 : -1) * 160,
+      id: m.nextId++, x: fromW.x, y: fromW.y, vx: sp.n.x * 90, vy: -90 + sp.n.y * 50, rot: 0, vr: (sp.n.x >= 0 ? 1 : -1) * 160,
       len: pieceLen, ang: Math.atan2(tipW.y - fromW.y, tipW.x - fromW.x) * 180 / Math.PI, born: m.t, landed: -1,
     });
+    // a bright snip mark across the sprig where the finger hit it, and the
+    // cut-off piece jumps free of the stub before it falls
+    m.snips.push({ id: m.nextId++, x: worldAt.x, y: worldAt.y, ang: Math.atan2(sp.n.x, -sp.n.y) * 180 / Math.PI, born: m.real });
+    log('snip');
     // a burst of 6 leaves where it was cut
     for (let i = 0; i < 6; i++) {
       const a = -Math.PI / 2 + (i - 2.5) * 0.5;
@@ -276,9 +285,22 @@ export default function GentleGardenPage() {
     }
   }, [log, say]);
 
-  const sliceFruit = useCallback((f: Fruit, at: Pt) => {
+  const sliceFruit = useCallback((f: Fruit, at: Pt, cutAng = 0) => {
     const m = sim.current;
     m.fruits = m.fruits.filter(x => x.id !== f.id);
+    // the fruit bursts: two halves fly apart across the cut, juice sprays, and
+    // a splash stays on the wall for a moment
+    const r = f.golden ? 17 : 14;
+    const nx = -Math.sin(cutAng), ny = Math.cos(cutAng);
+    for (const side of [-1, 1]) {
+      m.juice.push({ id: m.nextId++, x: at.x, y: at.y, vx: nx * side * 110 + f.vx * 0.3, vy: ny * side * 110 - 120, rot: 0, vr: side * 260, born: m.t, kind: 'half', side, ang: cutAng * 180 / Math.PI, golden: f.golden, r });
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + m.rand() * 0.4, v = 90 + m.rand() * 120;
+      m.juice.push({ id: m.nextId++, x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, rot: 0, vr: 0, born: m.t, kind: 'drop', side: 0, ang: 0, golden: f.golden, r: 2.6 + m.rand() * 2.8 });
+    }
+    m.splats.push({ id: m.nextId++, x: at.x, y: at.y, born: m.real, golden: f.golden, seed: m.nextId });
+    log('juice');
     const px = (at.x / FIELD_W) * 100, py = ((at.y + skyRef.current) / (FIELD_H + skyRef.current)) * 100;
     if (f.golden) {
       m.tally += STARS.jackpot;
@@ -333,7 +355,7 @@ export default function GentleGardenPage() {
     }
     for (const f of [...m.fruits]) {
       const c = fruitPos(f, m.t);
-      if (slicesFruit(p, q, c, (f.golden ? 22 : 18))) sliceFruit(f, c);
+      if (slicesFruit(p, q, c, (f.golden ? 22 : 18))) sliceFruit(f, c, Math.atan2(q.y - p.y, q.x - p.x));
     }
   }, [cutSprig, sliceFruit]);
 
@@ -457,6 +479,10 @@ export default function GentleGardenPage() {
       m.pieces = m.pieces.filter(pc => pc.landed < 0 || m.t - pc.landed < 0.9);
       for (const lf of m.leaves) { lf.vy += 260 * dt; lf.vx *= 0.985; lf.x += lf.vx * dt; lf.y += lf.vy * dt; lf.rot += lf.vr * dt; }
       m.leaves = m.leaves.filter(lf => m.t - lf.born < 1.1);
+      for (const j of m.juice) { j.vy += (j.kind === 'half' ? 520 : 380) * dt; j.x += j.vx * dt; j.y += j.vy * dt; j.rot += j.vr * dt; }
+      m.juice = m.juice.filter(j => m.t - j.born < (j.kind === 'half' ? 1.1 : 0.9) && j.y < GROUND_Y + 30);
+      m.splats = m.splats.filter(sp => m.real - sp.born < 1.6);
+      m.snips = m.snips.filter(sn => m.real - sn.born < 0.3);
       m.popups = m.popups.filter(pp => m.real - pp.born < (pp.kind === 'jackpot' || pp.kind === 'crit' ? 1.1 : 0.72));
       m.sparkles = m.sparkles.filter(s => m.real - s.born < 0.5);
       m.trail = m.trail.filter(tp => m.real - tp.at < 0.3);
@@ -651,7 +677,6 @@ export default function GentleGardenPage() {
               }}>
                 <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
                   <Tree shape={shape} />
-                  <BranchTufts shape={shape} fill={Math.max(0, Math.min(1, Math.round((70 - m.shown) / 25 * 20) / 20))} />
                   {m.sprigs.map(s => {
                     const g = m.grow.get(s.id);
                     const r = m.regrow.get(s.id);
@@ -681,6 +706,8 @@ export default function GentleGardenPage() {
                 <Pot />
               </svg>
               <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
+                {/* fruit splashes on the wall, fading */}
+                {m.splats.map(sp => <SplatArt key={sp.id} sp={sp} age={(m.real - sp.born) / 1.6} />)}
                 {/* cut pieces fall with a little bounce */}
                 {m.pieces.map(pc => (
                   <g key={pc.id} transform={`translate(${pc.x.toFixed(1)} ${pc.y.toFixed(1)}) rotate(${(pc.ang + pc.rot).toFixed(1)})`}
@@ -697,6 +724,19 @@ export default function GentleGardenPage() {
                 {m.fruits.map(f => {
                   const c = fruitPos(f, m.t);
                   return <g key={f.id} data-gg-fruit={f.golden ? 'golden' : 'plain'} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`}><FruitArt r={f.golden ? 17 : 14} golden={f.golden} svg /></g>;
+                })}
+                {m.juice.map(j => j.kind === 'half'
+                  ? <g key={j.id} data-gg-juice="half" transform={`translate(${j.x.toFixed(1)} ${j.y.toFixed(1)}) rotate(${(j.ang + j.rot).toFixed(0)})`} opacity={Math.max(0, 1 - Math.max(0, m.t - j.born - 0.6) / 0.5)}><FruitHalf r={j.r} side={j.side} golden={j.golden} /></g>
+                  : <circle key={j.id} data-gg-juice="drop" cx={j.x.toFixed(1)} cy={j.y.toFixed(1)} r={j.r} fill={j.golden ? GOLDEN : '#FF6A4A'} stroke="#3b2416" strokeWidth="0.9" opacity={Math.max(0, 1 - Math.max(0, m.t - j.born - 0.5) / 0.4)} />)}
+                {/* the snip: a bright flash across the sprig where it was cut */}
+                {m.snips.map(sn => {
+                  const a = (m.real - sn.born) / 0.3;
+                  return (
+                    <g key={sn.id} data-gg-snip transform={`translate(${sn.x.toFixed(1)} ${sn.y.toFixed(1)}) rotate(${sn.ang.toFixed(0)}) scale(${(0.7 + a * 0.6).toFixed(2)})`} opacity={1 - a}>
+                      <path d="M-14 0 L14 0" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" />
+                      <path d="M-7 -6 L7 6 M-7 6 L7 -6" stroke="#FFF2C4" strokeWidth="1.6" strokeLinecap="round" />
+                    </g>
+                  );
                 })}
                 <Weather scene={scene.id} front />
                 {/* the trim line, fading 300 ms behind the fingertip */}
@@ -811,6 +851,7 @@ function makeSim() {
     sprigs: [] as Sprig[], grow: new Map<number, number>(), regrow: new Map<number, { born: number; from: number }>(),
     pending: [] as number[], nextId: 1,
     pieces: [] as Piece[], leaves: [] as Leaf[], popups: [] as Popup[], fruits: [] as Fruit[], sparkles: [] as Sparkle[],
+    juice: [] as Juice[], splats: [] as Splat[], snips: [] as Snip[],
     trail: [] as (Pt & { at: number })[],
     stroke: null as null | { pts: Pt[]; len: number; cut: Set<number>; clean: number; other: number },
     wobbleAt: -9, tally: 0, streak: 0, insideRow: 0, assist: 0, lastClean: 0, hint: -1,
@@ -830,6 +871,7 @@ function snap(m: Sim): Sim {
     sprigs: m.sprigs.map(x => ({ ...x })), grow: new Map(m.grow), regrow: new Map(m.regrow),
     pieces: m.pieces.map(x => ({ ...x })), leaves: m.leaves.map(x => ({ ...x })), popups: m.popups.slice(), fruits: m.fruits.map(x => ({ ...x })),
     sparkles: m.sparkles.slice(), trail: m.trail.slice(), flowers: m.flowers.slice(),
+    juice: m.juice.map(x => ({ ...x })), splats: m.splats.slice(), snips: m.snips.slice(),
   };
 }
 
@@ -1153,48 +1195,45 @@ function limb(p0: Pt, c1: Pt, c2: Pt, p3: Pt, w0: number, w1: number, wob = 0) {
   return `M${L.map(f).join(' L')} L${R.reverse().map(f).join(' L')}Z`;
 }
 
-/** the tree's trunk and branches for a shape: a gnarled trunk to a fork, then one tapering branch per pad */
-function treeLimbs(shape: TreeShape) {
-  const lowest = Math.max(...shape.pads.map(p => p.cy + p.ry));
-  const forkY = Math.min(ROOT.y - 46, lowest + 34);
-  const avgX = shape.pads.reduce((s, p) => s + p.cx, 0) / shape.pads.length;
-  const fork = { x: 200 + (avgX - 200) * 0.35 - 6, y: forkY };
-  const trunk = limb(
-    { x: ROOT.x, y: ROOT.y + 4 }, { x: ROOT.x - 26, y: ROOT.y - 30 }, { x: fork.x + 24, y: fork.y + 30 }, fork, 34, 20, 0.08);
-  const curves: [Pt, Pt, Pt, Pt][] = [];
-  const branches = [...shape.pads].sort((a, b) => b.cy - a.cy).map((p, i) => {
-    const end = { x: p.cx + (fork.x - p.cx) * 0.15, y: p.cy + p.ry * 0.25 };
-    const out = p.cx < fork.x ? -1 : 1;
-    const c1 = { x: fork.x + out * 18, y: fork.y - 24 - i * 6 }, c2 = { x: end.x - out * 10, y: end.y + 40 };
-    curves.push([fork, c1, c2, end]);
-    return limb(fork, c1, c2, end, i === 0 ? 18 : 14, 6, 0.05);
-  });
-  return { trunk, branches, fork, curves };
-}
+const bez = (p0: Pt, c1: Pt, c2: Pt, p3: Pt, t: number): Pt => {
+  const u = 1 - t;
+  return {
+    x: u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p3.x,
+    y: u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p3.y,
+  };
+};
 
-/** small leaf tufts along the bare branches, so an untrimmed tree looks full
- *  (they fade out as the shape is trimmed in, leaving the clean shape) */
-const BranchTufts = memo(function BranchTufts({ shape, fill }: { shape: TreeShape; fill: number }) {
-  if (fill <= 0) return null;
-  const { curves } = treeLimbs(shape);
-  const tufts: { x: number; y: number; r: number }[] = [];
-  curves.forEach(([p0, c1, c2, p3], bi) => {
-    [0.3, 0.48, 0.66, 0.84].forEach((t, j) => {
-      const u = 1 - t;
-      const x = u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p3.x;
-      const y = u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p3.y;
-      // only where the branch is bare (not already under a pad)
-      if (shape.pads.some(pd => ((x - pd.cx) / (pd.rx - 4)) ** 2 + ((y - pd.cy) / (pd.ry - 4)) ** 2 < 1)) return;
-      const side = (j + bi) % 2 ? 1 : -1;
-      tufts.push({ x: x + side * 9, y: y - 3, r: 7 + ((j + bi) % 3) });
-    });
+/** the tree's trunk and branches for a shape: a gnarled trunk that climbs to
+ *  the top pad, and one tapering branch leaving the trunk below each other pad,
+ *  so every pad sits on its own branch with sky between them */
+function treeLimbs(shape: TreeShape) {
+  const top = shape.pads.reduce((a, p) => (p.cy < a.cy ? p : a));
+  const apex = { x: top.cx, y: top.cy + top.ry * 0.3 };
+  const tc: [Pt, Pt, Pt, Pt] = [
+    { x: ROOT.x, y: ROOT.y + 4 }, { x: ROOT.x - 46, y: ROOT.y - 110 },
+    { x: apex.x + 44, y: apex.y + (ROOT.y - apex.y) * 0.45 }, apex];
+  const trunk = limb(tc[0], tc[1], tc[2], tc[3], 34, 11, 0.08);
+  const fork = bez(...tc, 0.35);
+  const branches = [...shape.pads].filter(p => p !== top).sort((a, b) => b.cy - a.cy).map((p, i) => {
+    // where the trunk is a little below this pad
+    const want = Math.min(ROOT.y - 70, p.cy + p.ry + 46);
+    let t = 0.3;
+    for (let k = 0; k <= 40; k++) { const tt = 0.2 + k * 0.02; if (bez(...tc, tt).y >= want) t = tt; }
+    const start = bez(...tc, t);
+    const out = p.cx < start.x ? -1 : 1;
+    // the branch reaches out sideways and ends under the middle of its pad
+    const end = { x: p.cx - out * Math.min(p.rx * 0.15, Math.abs(p.cx - start.x) * 0.2), y: p.cy + p.ry * 0.4 };
+    const dx = Math.abs(end.x - start.x);
+    const c1 = { x: start.x + out * Math.max(16, dx * 0.55), y: start.y - 4 };
+    const c2 = { x: end.x - out * Math.max(8, dx * 0.2), y: end.y + 16 };
+    return limb(start, c1, c2, end, i === 0 ? 17 : 14, 6, 0.12);
   });
-  return <g data-gg-branch-tufts opacity={fill}>{tufts.map((tf, i) => <Tuft key={i} x={tf.x} y={tf.y} r={tf.r} />)}</g>;
-});
+  return { trunk, branches, fork, tc };
+}
 
 // the tree: a gnarled trunk, branches, then the leaf pads (sprigs are drawn on top)
 const Tree = memo(function Tree({ shape }: { shape: TreeShape }) {
-  const { trunk, branches, fork } = treeLimbs(shape);
+  const { trunk, branches, fork, tc } = treeLimbs(shape);
   return (
     <g>
       <defs>
@@ -1205,12 +1244,12 @@ const Tree = memo(function Tree({ shape }: { shape: TreeShape }) {
       <g>
         {branches.map((d, i) => <path key={i} d={d} fill="url(#gg-bark)" stroke="#3b2416" strokeWidth="2.2" strokeLinejoin="round" />)}
         <path d={trunk} fill="url(#gg-bark)" stroke="#3b2416" strokeWidth="2.6" strokeLinejoin="round" />
-        {/* bark lines and the warm moonlight rim on the left */}
+        {/* bark lines and the warm moonlight rim on the left, along the trunk */}
         {[-7, 0, 6].map((o, i) => (
-          <path key={i} d={`M${ROOT.x + o} ${ROOT.y - 4} C${ROOT.x - 22 + o} ${ROOT.y - 32} ${fork.x + 20 + o * 0.6} ${fork.y + 34} ${fork.x + o * 0.5} ${fork.y + 8}`}
+          <path key={i} d={`M${tc[0].x + o} ${tc[0].y - 8} C${tc[1].x + o} ${tc[1].y} ${tc[2].x + o * 0.6} ${tc[2].y} ${bez(...tc, 0.55).x + o * 0.4} ${bez(...tc, 0.55).y}`}
             stroke={BARK_DARK} strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.75" strokeDasharray={i === 1 ? '14 6' : '22 8'} />
         ))}
-        <path d={`M${ROOT.x - 14} ${ROOT.y - 2} C${ROOT.x - 36} ${ROOT.y - 32} ${fork.x + 8} ${fork.y + 30} ${fork.x - 9} ${fork.y + 4}`}
+        <path d={`M${tc[0].x - 14} ${tc[0].y - 6} C${tc[1].x - 12} ${tc[1].y} ${tc[2].x - 10} ${tc[2].y + 20} ${bez(...tc, 0.5).x - 6} ${bez(...tc, 0.5).y}`}
           stroke="#C9A06E" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.7" />
         {/* a little knot */}
         <ellipse cx={ROOT.x + 4} cy={(ROOT.y + fork.y) / 2 + 6} rx="4" ry="3" fill={BARK_DARK} />
@@ -1220,56 +1259,73 @@ const Tree = memo(function Tree({ shape }: { shape: TreeShape }) {
   );
 });
 
-/** mix two #rrggbb colours (0 = a, 1 = b) */
-function mix(a: string, b: string, t: number) {
-  const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
-  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join('');
-}
 
-/** one foliage pad: a soft cloud of leaf clumps, mint where the moonlight hits
- *  the top, deep green underneath, an uneven scalloped edge, three layers deep */
+/** one foliage pad, built like a real bonsai pad: a low cushion made of a few
+ *  leafy lumps, back row then front row, each lump a scalloped dome that is lit
+ *  by the moon on top and dark and flat underneath, with tier lines of needles
+ *  across it. Everything stays inside the pad line. */
 function PadArt({ p, id }: { p: Pad; id: string }) {
   const r = artRand(Math.round(p.cx * 7 + p.cy * 13 + p.rx));
-  const ring = (fx: number, fy: number, size: number, from: number, to: number) => {
-    const per = Math.PI * Math.sqrt(2 * ((p.rx * fx) ** 2 + (p.ry * fy) ** 2));
-    const n = Math.max(6, Math.round((per * (to - from)) / (2 * Math.PI) / (size * 1.25)));
-    return Array.from({ length: n }, (_, i) => {
-      const a = from + ((i + 0.5) / n) * (to - from) + (r() - 0.5) * 0.12;
-      const rr = size * (0.86 + r() * 0.28);
-      return { x: p.cx + Math.cos(a) * (p.rx * fx), y: p.cy + Math.sin(a) * (p.ry * fy), r: rr, sh: (Math.sin(a) + 1) / 2 };
-    });
+  const ink = '#173B29';
+  // how wide the pad is at height y (inside its line, less a margin)
+  const halfAt = (y: number, m: number) => p.rx * Math.sqrt(Math.max(0, 1 - ((y - p.cy) / p.ry) ** 2)) - m;
+  type L = { x: number; y: number; w: number; h: number; front: boolean };
+  const lumps: L[] = [];
+  const row = (y: number, h: number, n: number, front: boolean) => {
+    const half = halfAt(y - h * 0.1, 2);
+    if (half <= 6) return;
+    const w = Math.min(half, (half * 2) / n / 2 * 1.3);
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? p.cx : p.cx - half + w + (i / (n - 1)) * (half * 2 - w * 2) + (r() - 0.5) * 4;
+      lumps.push({ x, y: y + (r() - 0.5) * 3, w, h, front });
+    }
   };
-  const S = Math.max(9, Math.min(14, Math.min(p.rx, p.ry) * 0.3));
-  // outer clumps sit just inside the pad line, so the edge stays where the rules say
-  const outer = ring(1, 1, S, 0, Math.PI * 2).map(c => ({ ...c, x: p.cx + (c.x - p.cx) * (1 - (c.r - 2) / p.rx), y: p.cy + (c.y - p.cy) * (1 - (c.r - 2) / p.ry) }));
-  const mid = ring(0.52, 0.5, S * 0.95, Math.PI * 0.92, Math.PI * 2.08);
-  const top = ring(0.2, 0.18, S * 0.85, Math.PI, Math.PI * 2);
-  const clump = (c: { x: number; y: number; r: number; sh: number }, i: number, lift: number) => (
-    <g key={i}>
-      <circle cx={c.x} cy={c.y} r={c.r} fill={mix(MINT, DEEP, c.sh * 0.95 - lift)} />
-      <circle cx={c.x - c.r * 0.28} cy={c.y - c.r * 0.34} r={c.r * 0.5} fill={mix('#B8EBCF', MINT, c.sh)} opacity={0.55 - c.sh * 0.4} />
-    </g>
-  );
+  const n = p.rx > 50 ? 3 : 2;
+  row(p.cy - p.ry * 0.55, p.ry * 0.5, Math.max(1, n - 1), false);
+  row(p.cy - p.ry * 0.05, p.ry * 0.68, n, false);
+  row(p.cy + p.ry * 0.42, p.ry * 0.62, n + 1, true);
+  const dome = (l: L) => {
+    const bumps = Math.max(5, Math.round(l.w / 4.5));
+    const pts: string[] = [];
+    const base = l.y + l.h * 0.3;
+    pts.push(`M${(l.x - l.w).toFixed(1)} ${base.toFixed(1)}`);
+    for (let i = 1; i <= bumps; i++) {
+      const a0 = Math.PI + ((i - 1) / bumps) * Math.PI, a1 = Math.PI + (i / bumps) * Math.PI, am = (a0 + a1) / 2;
+      const p1 = { x: l.x + Math.cos(a1) * l.w, y: base + Math.sin(a1) * l.h };
+      const c = { x: l.x + Math.cos(am) * l.w * 1.2, y: base + Math.sin(am) * l.h * 1.24 };
+      pts.push(`Q${c.x.toFixed(1)} ${c.y.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`);
+    }
+    pts.push(`Q${l.x.toFixed(1)} ${(base + l.h * 0.42).toFixed(1)} ${(l.x - l.w).toFixed(1)} ${base.toFixed(1)}Z`);
+    return pts.join(' ');
+  };
+  const gid = `gg-pad-${id}`;
   return (
     <g data-gg-pad={id}>
       <defs>
-        <radialGradient id={`gg-pad-${id}`} cx="0.42" cy="0.05" r="1.05">
-          <stop offset="0" stopColor={MINT} /><stop offset="0.6" stopColor="#4E9F72" /><stop offset="1" stopColor={DEEP} />
-        </radialGradient>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9EDDBB" /><stop offset="0.35" stopColor={MINT} /><stop offset="0.75" stopColor="#3F8E62" /><stop offset="1" stopColor={DEEP} />
+        </linearGradient>
+        <linearGradient id={`${gid}-b`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6DBE94" /><stop offset="0.5" stopColor="#3F8E62" /><stop offset="1" stopColor="#24603F" />
+        </linearGradient>
       </defs>
-      <g>
-        {/* the dark outline under everything, then the deep body */}
-        {outer.map((c, i) => <circle key={`o${i}`} cx={c.x} cy={c.y + 1} r={c.r + 2.2} fill="#1E4A33" />)}
-        <ellipse cx={p.cx} cy={p.cy} rx={p.rx - S * 0.7} ry={p.ry - S * 0.7} fill={`url(#gg-pad-${id})`} />
-        {outer.map((c, i) => clump(c, i, 0))}
-        <ellipse cx={p.cx} cy={p.cy + p.ry * 0.1} rx={p.rx - S * 1.2} ry={Math.max(4, p.ry - S * 1.3)} fill={`url(#gg-pad-${id})`} />
-        {/* the middle layer and the bright top layer */}
-        {mid.map((c, i) => clump(c, i, 0.12))}
-        {top.map((c, i) => clump(c, i, 0.25))}
-        {/* warm moonlight rim along the upper left */}
-        <path d={`M${p.cx - p.rx * 0.97} ${p.cy + p.ry * 0.05} A${p.rx - 1} ${p.ry - 1} 0 0 1 ${p.cx + p.rx * 0.15} ${p.cy - p.ry * 0.98}`}
-          stroke="#E4FFF0" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.65" />
-      </g>
+      {lumps.map((l, i) => {
+        const base = l.y + l.h * 0.3;
+        return (
+          <g key={i}>
+            <path d={dome(l)} fill={`url(#${l.front || i % 2 ? gid : `${gid}-b`})`} stroke={ink} strokeWidth="1.8" strokeLinejoin="round" />
+            {/* tier lines of needles across the lump */}
+            {[0.45, 0.8].map((f, j) => {
+              const y = base - l.h * f, hw = l.w * Math.sqrt(1 - f * f) * 0.8;
+              return <path key={j} d={`M${(l.x - hw).toFixed(1)} ${y.toFixed(1)} q${(hw / 2).toFixed(1)} 3.5 ${hw.toFixed(1)} 0 q${(hw / 2).toFixed(1)} 3.5 ${hw.toFixed(1)} 0`}
+                stroke={ink} strokeWidth="1.1" fill="none" strokeLinecap="round" opacity="0.35" />;
+            })}
+            {/* moonlight on the top edge */}
+            <path d={`M${(l.x - l.w * 0.7).toFixed(1)} ${(base - l.h * 0.62).toFixed(1)} Q${(l.x - l.w * 0.2).toFixed(1)} ${(base - l.h * 1.08).toFixed(1)} ${(l.x + l.w * 0.35).toFixed(1)} ${(base - l.h * 0.92).toFixed(1)}`}
+              stroke="#E4FFF0" strokeWidth="1.8" fill="none" strokeLinecap="round" opacity="0.6" />
+          </g>
+        );
+      })}
     </g>
   );
 }
@@ -1431,6 +1487,39 @@ function FruitArt({ r, golden, svg = false }: { r: number; golden: boolean; svg?
   );
   if (svg) return inner;
   return <svg width={r * 3.6} height={r * 3.6} viewBox={`${-r * 1.8} ${-r * 1.8} ${r * 3.6} ${r * 3.6}`} aria-hidden="true">{inner}</svg>;
+}
+
+/** half a sliced fruit: the skin side and the pale juicy cut face */
+function FruitHalf({ r, side, golden }: { r: number; side: number; golden: boolean }) {
+  const body = golden ? GOLDEN : '#FF9A76';
+  const flesh = golden ? '#FFF2B8' : '#FFE0B8';
+  const sweep = side > 0 ? 1 : 0;
+  return (
+    <g>
+      <path d={`M${-r - 1.8} 0 A${r + 1.8} ${r + 1.8} 0 0 ${sweep} ${r + 1.8} 0Z`} fill="#3b2416" />
+      <path d={`M${-r} 0 A${r} ${r} 0 0 ${sweep} ${r} 0Z`} fill={body} />
+      <ellipse cx="0" cy="0" rx={r} ry={r * 0.32} fill={flesh} stroke="#3b2416" strokeWidth="1.2" />
+      <ellipse cx="0" cy="0" rx={r * 0.35} ry={r * 0.12} fill={golden ? '#E0A82E' : '#F2A65A'} />
+    </g>
+  );
+}
+
+/** a juicy splash on the wall where a fruit was sliced; it fades away */
+function SplatArt({ sp, age }: { sp: Splat; age: number }) {
+  const r = artRand(sp.seed);
+  const c = sp.golden ? '#E9C04A' : '#E0645A';
+  const blobs = Array.from({ length: 7 }, (_, i) => {
+    const a = (i / 7) * Math.PI * 2 + r() * 0.5, d = 9 + r() * 9;
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8, r: 2.5 + r() * 4 };
+  });
+  const grow = Math.min(1, age * 6);
+  return (
+    <g data-gg-juice="splat" transform={`translate(${sp.x.toFixed(1)} ${sp.y.toFixed(1)}) scale(${grow.toFixed(2)})`} opacity={Math.min(1, (1 - age) * 1.4) * 0.8}>
+      <circle r="10" fill={c} />
+      {blobs.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} fill={c} />)}
+      <path d={`M${blobs[2].x} ${blobs[2].y} l0 ${8 + age * 10}`} stroke={c} strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+  );
 }
 
 const MINI_SHAPE: TreeShape = { id: 'mini', name: 'mini', pads: [{ cx: 200, cy: 300, rx: 70, ry: 46 }] };

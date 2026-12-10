@@ -30,18 +30,29 @@ export interface TreeShape { id: string; name: string; pads: Pad[] }
 
 // The shapes a tree can be trimmed into. Pads stay inside x 100–300 and
 // above y 330 so sprigs never reach Kailia and Noel at the sides.
+// Bonsai "cloud pads" (Kelvin 2026-12-10: distinct shapes and an obvious
+// spread of branches, never one big bubble): every shape is several flat
+// pads with gaps between them, each pad on its own branch.
 export const SHAPES: TreeShape[] = [
   { id: 'cloud-steps', name: 'cloud steps', pads: [
-    { cx: 205, cy: 118, rx: 66, ry: 38 }, { cx: 140, cy: 215, rx: 58, ry: 34 }, { cx: 262, cy: 262, rx: 56, ry: 32 }] },
-  { id: 'full-moon', name: 'full moon', pads: [{ cx: 200, cy: 205, rx: 96, ry: 88 }] },
+    { cx: 200, cy: 98, rx: 52, ry: 28 }, { cx: 110, cy: 172, rx: 54, ry: 27 },
+    { cx: 286, cy: 206, rx: 56, ry: 27 }, { cx: 132, cy: 264, rx: 56, ry: 27 }] },
+  { id: 'full-moon', name: 'full moon', pads: [
+    { cx: 200, cy: 96, rx: 54, ry: 27 }, { cx: 106, cy: 162, rx: 47, ry: 27 }, { cx: 294, cy: 162, rx: 47, ry: 27 },
+    { cx: 124, cy: 242, rx: 49, ry: 27 }, { cx: 276, cy: 242, rx: 49, ry: 27 }] },
   { id: 'heart', name: 'heart', pads: [
-    { cx: 162, cy: 170, rx: 54, ry: 50 }, { cx: 238, cy: 170, rx: 54, ry: 50 }, { cx: 200, cy: 236, rx: 62, ry: 50 }] },
-  { id: 'umbrella', name: 'umbrella', pads: [{ cx: 200, cy: 170, rx: 112, ry: 52 }, { cx: 200, cy: 128, rx: 62, ry: 34 }] },
+    { cx: 136, cy: 132, rx: 54, ry: 30 }, { cx: 264, cy: 132, rx: 54, ry: 30 },
+    { cx: 200, cy: 220, rx: 72, ry: 27 }, { cx: 200, cy: 290, rx: 43, ry: 24 }] },
+  { id: 'umbrella', name: 'umbrella', pads: [
+    { cx: 200, cy: 94, rx: 50, ry: 26 }, { cx: 120, cy: 160, rx: 50, ry: 24 }, { cx: 280, cy: 160, rx: 50, ry: 24 },
+    { cx: 60, cy: 228, rx: 40, ry: 22 }, { cx: 340, cy: 228, rx: 40, ry: 22 }] },
   { id: 'three-tiers', name: 'three tiers', pads: [
-    { cx: 200, cy: 98, rx: 46, ry: 32 }, { cx: 200, cy: 182, rx: 78, ry: 38 }, { cx: 200, cy: 270, rx: 100, ry: 40 }] },
-  { id: 'twin-clouds', name: 'twin clouds', pads: [{ cx: 148, cy: 196, rx: 60, ry: 54 }, { cx: 256, cy: 160, rx: 62, ry: 58 }] },
+    { cx: 200, cy: 94, rx: 45, ry: 25 }, { cx: 140, cy: 166, rx: 49, ry: 25 }, { cx: 260, cy: 166, rx: 49, ry: 25 },
+    { cx: 112, cy: 244, rx: 56, ry: 27 }, { cx: 288, cy: 244, rx: 56, ry: 27 }] },
+  { id: 'twin-clouds', name: 'twin clouds', pads: [{ cx: 122, cy: 204, rx: 60, ry: 33 }, { cx: 278, cy: 146, rx: 60, ry: 33 }] },
   { id: 'windswept', name: 'windy day', pads: [
-    { cx: 150, cy: 150, rx: 50, ry: 32 }, { cx: 225, cy: 205, rx: 76, ry: 38 }, { cx: 268, cy: 285, rx: 40, ry: 28 }] },
+    { cx: 126, cy: 120, rx: 45, ry: 25 }, { cx: 220, cy: 172, rx: 54, ry: 27 },
+    { cx: 300, cy: 232, rx: 52, ry: 26 }, { cx: 196, cy: 286, rx: 40, ry: 22 }] },
 ];
 
 export interface Scene { id: 'moon' | 'rain' | 'spring'; name: string }

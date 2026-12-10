@@ -48,15 +48,19 @@ function across(s: Sprig, d: number, half = 26): P[] {
 
 const has = (st: State, kind: string, after = 0) => st.events.filter(e => e.kind === kind && e.t >= after).length;
 
-async function cutUntil(page: Page, cdp: CDPSession, kind: string, d: (s: Sprig, st: State) => number) {
+async function cutUntil(page: Page, cdp: CDPSession, kind: string, d: (s: Sprig, st: State) => number, half = 26) {
   for (let i = 0; i < 12; i++) {
     const before = await state(page);
-    const s = before.sprigs.find(x => x.len > 18 && x.row == null) ?? before.sprigs.find(x => x.row == null) ?? before.sprigs[0];
+    // a sprig with no other sprig near it, so the short cut can only touch this one
+    const alone = (x: Sprig) => before.sprigs.every(o => o === x || Math.hypot(o.b.x - x.b.x, o.b.y - x.b.y) > 64);
+    const s = before.sprigs.find(x => x.len > 18 && x.row == null && alone(x)) ?? before.sprigs.find(x => x.len > 18 && x.row == null) ?? before.sprigs.find(x => x.row == null) ?? before.sprigs[0];
     if (!s) { await page.waitForTimeout(400); continue; }
     const n0 = has(before, kind);
-    await swipe(page, cdp, across(s, d(s, before)));
+    await swipe(page, cdp, across(s, d(s, before), half));
     await page.waitForTimeout(120);
-    if (has(await state(page), kind) > n0) return;
+    const aft = await state(page);
+    if (process.env.GG_DEBUG) console.log('cut', kind, s.id, JSON.stringify(aft.events.slice(-5)));
+    if (has(aft, kind) > n0) return;
     await page.waitForTimeout(300);
   }
   throw new Error(`could not make a ${kind} cut`);
@@ -118,7 +122,11 @@ async function sliceFruit(page: Page, cdp: CDPSession, golden: boolean) {
       await swipe(page, cdp, [{ x: from, y: f.y }, { x: to, y: f.y }], 6);
       await page.waitForTimeout(80);
       const after = await state(page);
-      if (has(after, kind) > n0) return after;
+      if (has(after, kind) > n0) {
+        // Kelvin 2026-12-10: a cut fruit bursts: halves, juice and a splash are drawn
+        for (const part of ['half', 'splat']) await expect.poll(() => page.locator(`[data-gg-juice="${part}"]`).count(), { message: `fruit ${part} drawn`, timeout: 1500 }).toBeGreaterThan(0);
+        return after;
+      }
     }
     await page.waitForTimeout(150);
   }
@@ -216,7 +224,7 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
     await shot(page, `L${level}-close`);
     // 3. inside the line: it regrows, "Gentle hands", Kailia claps
     await page.waitForTimeout(800);
-    await cutUntil(page, cdp, 'inside', (_s, st) => -st.plan.insideTol - 10);
+    await cutUntil(page, cdp, 'inside', (_s, st) => -st.plan.insideTol - 10, 14);
     await expect(page.locator('[data-read-aloud]').first()).toHaveText('Gentle hands, try again!');
     await page.waitForTimeout(250);
     await shot(page, `L${level}-inside-regrow`);
@@ -256,7 +264,7 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
     await onScreen(page, '[data-gg-cleared]', `L${level} Cleared card with both buttons and Noel's line`);
     const st = await state(page);
     const fired = new Set(st.events.map(e => e.kind));
-    for (const k of ['clean', 'close', 'inside', 'regrow', 'wobble', 'clap', 'critical', 'sparkle-trail', 'streak', 'thumbs', 'fruit', 'jackpot', 'confetti', 'slowmo', 'cleared', 'bloom', 'confetti-rain', 'count-up']) {
+    for (const k of ['clean', 'snip', 'juice', 'close', 'inside', 'regrow', 'wobble', 'clap', 'critical', 'sparkle-trail', 'streak', 'thumbs', 'fruit', 'jackpot', 'confetti', 'slowmo', 'cleared', 'bloom', 'confetti-rain', 'count-up']) {
       expect(fired.has(k), `${k} fired on level ${level}`).toBe(true);
     }
     // the most one smooth frame moved the Shape % toward its new value, as a share of the way: an
