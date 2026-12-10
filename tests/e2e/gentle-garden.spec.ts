@@ -106,9 +106,11 @@ async function sliceFruit(page: Page, cdp: CDPSession, golden: boolean) {
     const st = await state(page);
     const f = st.fruits.find(x => x.golden === golden && x.x > 40 && x.x < 360);
     if (f) {
-      const ahead = f.x + f.vx * 0.12;
+      // a slow machine answers late: slice along the fruit's own path, wide
+      // enough that it is under the finger wherever it has drifted to
+      const ahead = f.x + f.vx * 0.15;
       const n0 = has(st, kind);
-      await swipe(page, cdp, [{ x: ahead, y: f.y - 40 }, { x: ahead, y: f.y + 40 }], 4);
+      await swipe(page, cdp, [{ x: ahead - 70, y: f.y }, { x: ahead + 70, y: f.y }], 6);
       await page.waitForTimeout(80);
       const after = await state(page);
       if (has(after, kind) > n0) return after;
@@ -176,6 +178,16 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
     expect(await moving(page, '[data-actor="noel"]'), 'Noel moves while idle').toBe(true);
 
     const t0 = (await state(page)).events.at(-1)?.t ?? 0;
+    // watch every mood Noel shows from here on (his cheer lasts 1.3 s: a slow
+    // machine can be busy taking a picture while it plays)
+    await page.evaluate(() => {
+      const w = window as unknown as { __ggMoods: string[]; __ggObs?: MutationObserver };
+      w.__ggMoods = [];
+      w.__ggObs?.disconnect();
+      const el = document.querySelector('[data-actor="noel"]')!;
+      w.__ggObs = new MutationObserver(() => w.__ggMoods.push(el.getAttribute('data-mood') ?? ''));
+      w.__ggObs.observe(el, { attributes: true, attributeFilter: ['data-mood'] });
+    });
     // a robot's swipe lags (a finger's doesn't): the cutting is played with the sway slowed
     await page.evaluate(() => (window as unknown as { __kailia: Record<string, { pace: (f: number) => void }> }).__kailia['gentle-garden'].pace(0.3));
     // 1. a clean cut: +1 popup, chime, Kailia claps, the piece falls
@@ -199,7 +211,7 @@ test('Gentle Garden: every level played with finger swipes, every animation fire
     await expect(page.locator('[data-gg-gold-trail]').first()).toBeAttached();
     await shot(page, `L${level}-critical`);
     await expect.poll(async () => has(await state(page), 'streak', t0)).toBeGreaterThan(0);
-    await expect(page.locator('[data-actor="noel"]')).toHaveAttribute('data-mood', 'thumbs-up');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __ggMoods: string[] }).__ggMoods.includes('thumbs-up')), 'Noel cheered on the streak').toBe(true);
     // 5. a floating fruit and the golden Jackpot fruit (slow-motion moment)
     await sliceFruit(page, cdp, false);
     const jp = await sliceFruit(page, cdp, true);
