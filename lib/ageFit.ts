@@ -121,6 +121,7 @@ export const FIT_GAMES: FitGame[] = [
   { id: 'firefly-catch', title: 'Firefly Catch', area: 'writing', skill: 'tapping moving targets', leveled: true, paced: true, demand: paced },
   { id: 'firefly-trails', title: 'Firefly Trails', area: 'writing', skill: 'tracing, then drawing from memory', leveled: true, paced: true, demand: paced },
   { id: 'noel-roll', title: "Noel's Roll", area: 'writing', skill: 'tapping at the right moment (hand–eye timing)', leveled: true, paced: true, demand: paced },
+  { id: 'noel-bowling', title: "Noel's Bowling", area: 'writing', skill: 'aiming a drag-and-release at a target', leveled: true, paced: true, demand: paced },
   // Dragon's Cave — math
   { id: 'snack-quest', title: 'Snack Quest', area: 'math', skill: 'counting, then "how many more?"', leveled: true,
     demand: (L, t, m) => {

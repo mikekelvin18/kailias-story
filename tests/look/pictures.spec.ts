@@ -50,7 +50,7 @@ test.afterEach(async ({}, info) => {
 // noel-roll: the whole hill slides past while Noel rolls
 // cargo-count: its cargo floats and puffs smoke as it moves, so its play area differs a little each take
 // (the masked area shows as a pink block in the approved picture)
-const MOVING = new Set(['firefly-catch', 'reef-explorer', 'potion-sort', 'sensory', 'cargo-count', 'noel-roll']);
+const MOVING = new Set(['firefly-catch', 'reef-explorer', 'potion-sort', 'sensory', 'cargo-count', 'noel-roll', 'noel-bowling']);
 
 // The page's clock is frozen on one afternoon and only moves when the robot
 // moves it, so each picture is taken at the same moment every run: the same

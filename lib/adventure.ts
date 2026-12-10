@@ -63,6 +63,7 @@ export const LANDS: Land[] = [
       { href: '/play/firefly-catch', icon: 'bulb', emoji: '🏮', title: 'Firefly Catch', desc: "Catch the glowing fireflies and light Kailia's lantern!" },
       { href: '/play/firefly-trails', icon: 'sparkle', emoji: '🪰', title: 'Firefly Trails', desc: 'Trace the firefly\'s glowing sky pictures — on tricky nights the trail fades and you draw from memory!' },
       { href: '/play/noel-roll', icon: 'sparkle', emoji: '🐼', title: "Noel's Roll", desc: 'Noel curls into a panda ball! Tap to bounce him over logs and catch fireflies all the way down the hill.', extra: true },
+      { href: '/play/noel-bowling', icon: 'sparkle', emoji: '🎳', title: "Noel's Bowling", desc: 'Flick Noel the panda ball down the lantern lane and knock down the pins. Find the golden pin!', extra: true },
     ],
   },
   {

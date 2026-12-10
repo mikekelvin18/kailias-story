@@ -238,7 +238,7 @@ test('Map: Firefly Forest lists the same games every time it opens', async ({ pa
   await page.goto('/play');
   const first = await list();
   // Noel's Roll (2026-12-08) is an extra: it comes last and never counts for the land's stars
-  expect(first).toEqual(['Maze Runner', 'Firefly Catch', 'Firefly Trails', "Noel's Roll"]);
+  expect(first).toEqual(['Maze Runner', 'Firefly Catch', 'Firefly Trails', "Noel's Roll", "Noel's Bowling"]);
   expect(await list()).toEqual(first);
   // back from Kailia's Trail (another land's game) and from a Forest game
   await page.goto('/play/trail-walk');
