@@ -10,7 +10,7 @@ export const SIZES = [{ name: 'upright', ...PHONE }, { name: 'sideways', ...SIDE
 
 export const GAMES = [
   'cargo-count', 'dragon-bridge', 'echo-song', 'fine-motor', 'firefly-catch', 'firefly-trails',
-  'hidden-friends', 'journey', 'moonlight-match', 'noel-roll', 'potion-sort', 'reading', 'reef-explorer',
+  'hidden-friends', 'journey', 'moonlight-match', 'noel-roll', 'noel-bowling', 'potion-sort', 'reading', 'reef-explorer',
   'sensory', 'sky-mail', 'snack-quest', 'story-sparks', 'tea-party', 'tidy-up', 'drum-parade', 'picture-talk', 'trail-walk',
 ];
 

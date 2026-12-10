@@ -243,3 +243,39 @@ export function noelRollPlan(level: number, tier: DifficultyTier): NoelRollPlan 
     cue: L <= 4 || tier === 'tiny',
   };
 }
+
+// ── Noel's Bowling: how many pins, in what shape, how much aim help ──
+// Aiming a flick at a group of pins is a visual-motor skill (judging a
+// direction, then a controlled drag and release). Little ones get three
+// pins, a big friendly ball path and strong aim help, so nearly any flick
+// knocks something down; pins grow to 6, then 10, the shapes change every
+// level (lib/variety-style: no two levels in a row alike) and the help
+// slowly fades. tests/logic/noel-bowling.spec.ts plays every level.
+export interface NoelBowlingPlan {
+  /** pins standing at the start of each frame */
+  pins: number;
+  layout: 'triangle' | 'diamond' | 'line' | 'pair' | 'arrow';
+  /** frames to play (each frame: up to two rolls) */
+  frames: number;
+  /** one golden Jackpot pin */
+  golden: boolean;
+  /** 0-1: how much the aim leans toward the nearest pin */
+  assist: number;
+  /** ball speed at the start of the lane, units a second */
+  speed: number;
+}
+const BOWL_LAYOUTS: NoelBowlingPlan['layout'][] = ['triangle', 'diamond', 'line', 'arrow', 'pair'];
+export function noelBowlingPlan(level: number, tier: DifficultyTier): NoelBowlingPlan {
+  const L = Math.max(1, level);
+  const pins = tier === 'tiny' ? (L <= 3 ? 3 : L <= 9 ? 4 : 6) : L <= 2 ? 3 : L <= 6 ? 6 : 10;
+  const layout = L <= 2 ? 'triangle' : BOWL_LAYOUTS[(L - 1) % BOWL_LAYOUTS.length];
+  const help = tier === 'tiny' ? 0.9 : tier === 'small' ? 0.65 : 0.4;
+  return {
+    pins,
+    layout: pins < 6 && layout === 'pair' ? 'diamond' : layout,
+    frames: tier === 'tiny' ? 2 : L <= 4 ? 2 : 3,
+    golden: L >= 2,
+    assist: Math.max(0.12, help - 0.025 * (L - 1)),
+    speed: 230 + Math.min(130, 6 * (L - 1)),
+  };
+}

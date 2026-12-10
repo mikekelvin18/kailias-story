@@ -75,6 +75,11 @@ export const SKILL_INFO: Record<string, SkillNote> = {
     builds: 'Timing a tap to something moving toward you (anticipation timing), watching ahead while acting, and staying with a task as it speeds up.',
     notices: 'Logs cleared on the first try, how early or late each bounce starts, and fireflies caught as the hill gets faster.',
   },
+  'noel-bowling': {
+    skills: ['🎯 Aiming', '🤲 Hand control'],
+    builds: 'Judging a direction, then a controlled drag and release toward a target (visual-motor planning), and adjusting the next try from what happened.',
+    notices: 'Pins knocked down per roll, how far each aim was from the pins, strikes and Jackpots, as the pin shapes change and the aim help fades.',
+  },
   'firefly-catch': {
     skills: ['🤲 Hand skills', '⚡ Reaction speed'],
     builds: 'Finger accuracy on moving targets, controlled dragging, and hand–eye coordination.',

@@ -81,7 +81,7 @@ jobs:
     name: Look at every screen (art, speed, voice)
     if: github.event_name != 'deployment_status' && !(github.event_name == 'workflow_dispatch' && inputs.base_url != '')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80 # the voice sweep alone now takes ~35 min with every game; 60 cut the art checks off
     permissions:
       contents: write # only used to save new approved pictures, when a commit asks
     steps:

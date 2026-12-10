@@ -14,7 +14,7 @@
 // it again (the first tap there restarts sound by itself, see SoundStart).
 // Mounted once in app/layout.tsx.
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import PandaSprite from '@/components/characters/PandaSprite';
 import { say } from '@/lib/voice';
@@ -51,6 +51,20 @@ export function tapToStartShowing(): boolean {
   try { return isFresh() && wantsStart(location.pathname); } catch { return false; }
 }
 
+// A game can put its how-to card on the start screen (Kelvin 2026-12-10,
+// Noel's Bowling: the instructions behind the overlay were dimmed and the
+// button covered them). With a card the screen is Noel on top, the card fully
+// readable, then the button under it, never over it.
+let howTo: ReactNode = null;
+const howToListeners = new Set<() => void>();
+export function setTapToStartHowTo(card: ReactNode) {
+  howTo = card;
+  howToListeners.forEach(l => l());
+}
+const subscribeHowTo = (l: () => void) => { howToListeners.add(l); return () => { howToListeners.delete(l); }; };
+const readHowTo = () => howTo;
+const noHowTo = () => null;
+
 function Note({ color, d }: { color: string; d: string }) {
   return (
     <svg width="22" height="24" viewBox="0 0 18 20" aria-hidden="true">
@@ -62,9 +76,14 @@ function Note({ color, d }: { color: string; d: string }) {
 export default function TapToStart() {
   const path = usePathname() ?? '';
   const fresh = useSyncExternalStore(noop, isFresh, () => false);
+  const card = useSyncExternalStore(subscribeHowTo, readHowTo, noHowTo);
   const [closing, setClosing] = useState(false);
   const [gone, setGone] = useState(false);
   if (gone || !fresh || !wantsStart(path)) return null;
+  // with a how-to card everything shares the screen height (an upright or a sideways phone)
+  const vh = typeof window === 'undefined' ? 800 : window.innerHeight;
+  const noelSize = card ? Math.round(Math.max(64, Math.min(150, vh * 0.16))) : 150;
+  const button = card ? Math.round(Math.max(120, Math.min(176, vh * 0.2))) : 176;
 
   const start = () => {
     if (closing) return;
@@ -87,8 +106,15 @@ export default function TapToStart() {
       }}>
       {/* Noel waves above the button */}
       <div className="kp-hop mb-2" aria-hidden="true">
-        <PandaSprite size={150} expression="excited" />
+        <PandaSprite size={noelSize} expression="excited" />
       </div>
+      {card && (
+        <div data-tap-howto
+          className="mx-4 mb-5 px-5 py-3 text-center font-bold leading-snug"
+          style={{ maxWidth: 520, background: '#FFF7E6', color: '#1F2340', fontSize: 18, border: '3px solid #1F2340', borderRadius: '22px 6px 22px 6px', boxShadow: '5px 5px 0 #1F2340' }}>
+          {card}
+        </div>
+      )}
 
       <div className="relative">
         {/* the big start button: glows, sends out ripples, music notes float up */}
@@ -98,13 +124,13 @@ export default function TapToStart() {
         <button type="button" autoFocus onClick={e => { e.stopPropagation(); start(); }}
           className="relative grid place-items-center rounded-full text-center font-extrabold text-purple-950 outline-none active:scale-95 transition-transform"
           style={{
-            width: 176, height: 176,
+            width: button, height: button,
             background: 'radial-gradient(circle at 38% 30%, #FFF7C2 0%, #FDE047 38%, #F59E0B 100%)',
             border: '5px solid #fff',
             boxShadow: '0 10px 30px rgba(20,10,60,0.45), inset 0 -8px 16px rgba(180,83,9,0.35)',
           }}>
           <span className="flex flex-col items-center gap-1">
-            <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden="true">
+            <svg width={Math.round(button * 0.26)} height={Math.round(button * 0.26)} viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 5.5v13l10.5-6.5z" fill="#4C1D95" stroke="#4C1D95" strokeWidth="1.6" strokeLinejoin="round" />
             </svg>
             <span className="text-xl leading-tight">Tap to start!</span>
