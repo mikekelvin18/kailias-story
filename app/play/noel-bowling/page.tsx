@@ -97,7 +97,7 @@ const CLEAR_FADE = 0.2; // fallen pins fade out over 200 ms before new ones drop
 const DROP_GAP = 0.06, DROP_FALL = 0.42; // new pins drop in one at a time, 60 ms apart
 const dropTime = (n: number) => (n - 1) * DROP_GAP + DROP_FALL;
 // the big words (Jackpot, Strike, Streak) sit centred above the lane
-const BIG_X = (LANE.x0 + LANE.x1) / 2, BIG_Y = LANE.top - 46;
+const BIG_X = (LANE.x0 + LANE.x1) / 2, BIG_Y = LANE.top - 30; // low enough that Jackpot, stacked above, clears the starlight box
 const POP_LIFE = 0.7, POP_RISE = 48, POP_GAP = 12;
 const POP_FONT: Record<PopKind, number> = { pin: 18, jackpot: 26, strike: 30, streak: 22 };
 
@@ -478,6 +478,7 @@ export default function NoelBowlingPage() {
               style={{ aspectRatio: '1 / 1', ['--kp-ar' as string]: '1', touchAction: 'none', cursor: 'pointer',
                 transform: shake ? `translate(${shake}px, ${-shake * 0.5}px)` : undefined,
                 boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.3), 0 10px 0 rgba(0,0,0,0.25)', background: '#13243a' } as CSSProperties}>
+              {/* the far scene: forest, sky and clouds (the friend stands in front of it, behind the lane and pins) */}
               <div className="absolute left-0 top-0" style={{ width: FIELD, height: FIELD, transform: `scale(${k})`, transformOrigin: '0 0' }}>
                 {/* the painted forest path at night */}
                 <div className="absolute inset-0" style={{ backgroundImage: 'url(/art/backdrops/forest-path.webp)', backgroundSize: 'cover', backgroundPosition: 'center 28%' }} />
@@ -488,6 +489,15 @@ export default function NoelBowlingPage() {
                     <Cloud size={c.s} />
                   </div>
                 ))}
+                {/* the lantern behind the end of the lane: its glow pulses (spec: 0.85 to 1 over 2 s) */}
+                <div className="absolute pointer-events-none" style={{ left: 352, top: 168 }}><Lantern /></div>
+              </div>
+              {/* the friend watches from behind the end of the lane: the pins stand in front of it (Kelvin 2026-12-10) */}
+              <div data-pet>
+                <Actor art={pet.art} name={pet.name} x={93} y={(LANE.top - 2) / FIELD * 100} h={44 * k} mood={petMood} moodKey={petMoodKey} z={0} />
+              </div>
+              {/* the lane and everything on it */}
+              <div className="absolute left-0 top-0" style={{ width: FIELD, height: FIELD, transform: `scale(${k})`, transformOrigin: '0 0' }}>
                 {/* the lane */}
                 <Lane />
                 {/* the golden glow that fills the lane on a Jackpot (spec: 500 ms) */}
@@ -511,8 +521,6 @@ export default function NoelBowlingPage() {
                     background: 'radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,226,120,0.75) 38%, rgba(255,200,80,0) 70%)', opacity: 0.9 * a, zIndex: 9 + Math.round(p.y + R),
                   }} />;
                 })}
-                {/* the lantern at the end of the lane: its glow pulses (spec: 0.85 to 1 over 2 s) */}
-                <div className="absolute pointer-events-none" style={{ left: 352, top: 168 }}><Lantern /></div>
                 {/* grass along the near edge sways (spec: ±2° at 1 cycle a second) */}
                 {[30, 70, 118, 170, 226, 270, 320, 366].map((x, i) => (
                   <div key={x} data-bowl-grass className="bowl-grass absolute pointer-events-none" style={{ left: x, top: LANE.bottom - 10, animationDelay: `${-i * 0.17}s`, zIndex: 400 }}><Grass /></div>
@@ -557,8 +565,8 @@ export default function NoelBowlingPage() {
                   return (
                     <div key={p.id} data-pin={p.id} data-gold={p.gold || undefined} data-state={drop && !drop.shown ? 'drop' : f?.kind ?? 'up'} className="absolute pointer-events-none" style={{
                       left: p.x - PIN_W / 2 + lx, top: p.y - PIN_H + ly - lift + (drop?.y ?? 0), width: PIN_W, height: PIN_H,
-                      // the golden pin stands in front of the others so it is always seen
-                      zIndex: p.gold && !f ? 10 + Math.round(LANE.bottom) : 10 + Math.round(p.y + ly),
+                      // nearer pins stand in front of farther ones (the golden pin too: its glow shows it)
+                      zIndex: 10 + Math.round(p.y + ly),
                       transform: `rotate(${rot}deg)`, transformOrigin: rot > 45 || rot < -45 ? '50% 85%' : '50% 100%',
                       opacity: swept || (drop && !drop.shown) ? 0 : fading, transition: m.clearAt >= 0 || drop?.y ? undefined : 'opacity 0.25s',
                     }}>
@@ -574,7 +582,6 @@ export default function NoelBowlingPage() {
                   }} />
                 )}
 
-                {/* the friend watches from the end of the lane */}
               </div>
 
               {/* Kailia, beside the start of the lane */}
@@ -592,9 +599,6 @@ export default function NoelBowlingPage() {
                 </div>
               </div>
 
-              <div data-pet>
-                <Actor art={pet.art} name={pet.name} x={93} y={(LANE.top - 2) / FIELD * 100} h={44 * k} mood={petMood} moodKey={petMoodKey} z={4} />
-              </div>
 
               {/* Noel */}
               <div className="absolute pointer-events-none" style={{ left: noelAt.x * k, top: noelAt.y * k, width: 0, height: 0, zIndex: 10 + Math.round(noelAt.y) }}>
@@ -603,7 +607,7 @@ export default function NoelBowlingPage() {
 
               {/* starlight popups (spec: rise 48 over 700 ms ease-out; fade in 100 ms, out over the last 200 ms; pop 0.8 to 1.1) */}
               {m.pops.map(p => (
-                <div key={p.id} data-pop-id={p.id} data-bowl-popup={p.kind} className="absolute pointer-events-none" style={{ left: p.px, top: p.py, width: 0, height: 0, zIndex: p.kind === 'pin' ? 600 : 610 }}>
+                <div key={p.id} data-pop-id={p.id} data-bowl-popup={p.kind} className="absolute pointer-events-none" style={{ left: p.px, top: p.py, width: 0, height: 0, zIndex: p.kind === 'pin' ? 720 : 730 }}>
                   <div className="bowl-pop absolute" style={{ left: 0, top: 0, translate: '-50% -50%' }}>
                     {p.kind === 'jackpot' && <span className="bowl-starburst" aria-hidden />}
                     <span data-pop-text className={`bowl-pop-text bowl-${p.kind}`}>{p.text}</span>

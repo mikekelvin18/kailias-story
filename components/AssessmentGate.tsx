@@ -62,7 +62,7 @@ export default function AssessmentGate({ children }: { children: React.ReactNode
     return (
       <main data-loading className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center"
         style={{ background: 'linear-gradient(180deg, #7dd3fc 0%, #bae6fd 30%, #bef264 70%, #86efac 100%)' }}>
-        {ready && <h1 className="ks-bubbly text-4xl font-extrabold" style={{ color: '#1F2340' }}>{ready.title}</h1>}
+        {ready && <h1 className="ks-bubbly text-4xl mb-3">{ready.title}</h1>}
         <KailiaSprite size={150} expression="thinking" className="float" />
         <svg className="kp-loading-star" width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 1.8l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.7l-6.1 3.5 1.5-6.8L2.2 8.8l6.9-.7z" fill="#FDE047" stroke="#3b2416" strokeWidth="1.5" strokeLinejoin="round" />

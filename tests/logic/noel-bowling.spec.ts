@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { noelBowlingPlan } from '../../lib/gameCurves';
-import { MAX_AIM, aimAtPins, makePins, simulateRoll, LANE, PIN_R } from '../../lib/noelBowling';
+import { MAX_AIM, aimAtPins, makePins, simulateRoll, LANE, PIN_R, PIN_MAX_X } from '../../lib/noelBowling';
 
 // Noel's Bowling (app/play/noel-bowling): every level must be fun to play.
 // A good flick (straight at the pins) knocks most of them down, a strike is
@@ -19,6 +19,8 @@ for (const tier of TIERS) {
       for (const p of pins) {
         expect(p.y).toBeGreaterThanOrEqual(LANE.top + 8);
         expect(p.y).toBeLessThanOrEqual(LANE.bottom - 8);
+        // the whole pin stands on the board, never over its end (Kelvin 2026-12-10)
+        expect(p.x, `level ${L}: pin over the end of the lane`).toBeLessThanOrEqual(PIN_MAX_X);
         for (const q of pins) if (q.id !== p.id) expect(Math.hypot(p.x - q.x, p.y - q.y), `L${L} pins overlap`).toBeGreaterThan(PIN_R * 2);
       }
       const all = new Set(pins.map(p => p.id));

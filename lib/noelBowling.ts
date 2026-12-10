@@ -94,8 +94,12 @@ function layoutSpots(layout: Layout, n: number): [number, number][] {
   });
   return clampLane(out);
 }
+/** the furthest a pin may stand: its whole body on the board, clear of the lane's end (Kelvin 2026-12-10) */
+export const PIN_MAX_X = LANE.x1 - 4 - PIN_W / 2 - 14;
 function clampLane(spots: [number, number][]): [number, number][] {
-  return spots.map(([x, y]) => [x, Math.min(LANE.bottom - 10, Math.max(LANE.top + 10, y))]);
+  // a long layout slides back along the lane so its last pin still stands on the board
+  const over = Math.max(0, ...spots.map(([x]) => x - PIN_MAX_X));
+  return spots.map(([x, y]) => [x - over, Math.min(LANE.bottom - 10, Math.max(LANE.top + 10, y))]);
 }
 
 /** the aim for a finger at (px, py), from Noel's ball: a lean in radians, + = toward the viewer */

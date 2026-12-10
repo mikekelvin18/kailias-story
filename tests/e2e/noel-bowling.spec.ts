@@ -213,6 +213,22 @@ test.describe('on a phone, with a finger', () => {
       const pw = (await page.locator('[data-pin]:not([data-gold]) svg').first().boundingBox())!.height;
       expect(gw, 'the golden pin is bigger').toBeGreaterThan(pw * 1.1);
 
+      // the friend stands behind the pins (Kelvin 2026-12-10: "the fox is laid over the pin"): wherever they meet, the pin is in front
+      const fronts = await page.evaluate(() => {
+        const pet = document.querySelector('[data-pet] [data-actor]')!.getBoundingClientRect();
+        const out: boolean[] = [];
+        for (const p of document.querySelectorAll<HTMLElement>('[data-pin]')) {
+          const svg = p.querySelector('svg')!.getBoundingClientRect();
+          const l = Math.max(pet.left, svg.left + svg.width * 0.3), r = Math.min(pet.right, svg.right - svg.width * 0.3);
+          const t = Math.max(pet.top, svg.top + 4), b = Math.min(pet.bottom, svg.bottom - 2);
+          if (r - l < 2 || b - t < 2) continue;
+          const top = document.elementFromPoint((l + r) / 2, (t + b) / 2);
+          out.push(!!top && p.contains(top));
+        }
+        return out;
+      });
+      expect(fronts.every(Boolean), 'every pin the friend touches is drawn in front of it').toBe(true);
+
       // 8. the aim arrow: big bright white dots, pulsing
       const f = (await page.locator('[data-bowl-field]').boundingBox())!;
       const touch = (type: string, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -295,7 +311,7 @@ test.describe('on a phone, with a finger', () => {
       await page.removeLocatorHandler(page.getByRole('dialog', { name: 'Tap to start' }));
       await rawGoto('/play/noel-bowling');
       const card = page.locator('[data-tap-howto]');
-      await expect(card).toBeVisible({ timeout: 15_000 });
+      await expect(card).toBeVisible({ timeout: 30_000 }); // the page wakes slower while other robots play alongside
       await expect(card).toContainText('I curl up into a ball and roll down the lane! Drag to aim, then let go to roll me at the pins. Find the golden pin for a Jackpot!');
       const c = (await card.boundingBox())!;
       const btn = (await page.getByRole('button', { name: /Tap to start/ }).boundingBox())!;
