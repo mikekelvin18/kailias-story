@@ -121,7 +121,7 @@ export const PET_RIGS: Record<string, PetRig> = {
 
 // Kailia and Noel's front portraits (public/characters/{,painted/}…). The
 // painted and original pictures share one framing, so one rig fits both.
-const KAILIA_FRONT: PetRig = {
+export const KAILIA_FRONT: PetRig = {
   pad: 0.08, shade: true,
   face: { cx: 0.5, cy: 0.37, rx: 0.35, ry: 0.125, soft: 0.15 },
   eyes: [
@@ -144,7 +144,7 @@ const KAILIA_FRONT: PetRig = {
   ],
 };
 
-const NOEL_FRONT: PetRig = {
+export const NOEL_FRONT: PetRig = {
   pad: 0.08, shade: true,
   face: { cx: 0.5, cy: 0.345, rx: 0.29, ry: 0.13, soft: 0.15 },
   eyes: [

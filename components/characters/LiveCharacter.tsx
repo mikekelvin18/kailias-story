@@ -24,6 +24,7 @@ import { useCallback, useId, useState } from 'react';
 import Image from 'next/image';
 import RigCanvas from './RigCanvas';
 import { rigFor } from './rigs';
+import type { PetRig } from './meshRig';
 import { useHiddenUnderOverlay } from './overlayPictures';
 
 // Eye positions measured on portrait-front.png (pixels of the source art).
@@ -48,9 +49,14 @@ interface Props {
   mood: 'calm' | 'excited';
   className?: string;
   style?: React.CSSProperties;
+  /** a game's own version of the character's moving parts (e.g. Gentle
+   *  Garden's clapping Kailia and Noel's fluttering scarf) */
+  rig?: PetRig;
+  /** bump it to make the parts do their burst (as a tap does) */
+  pokeKey?: number;
 }
 
-export default function LiveCharacter({ character, src, size, mood, className, style }: Props) {
+export default function LiveCharacter({ character, src, size, mood, className, style, rig: rigOverride, pokeKey = 0 }: Props) {
   const rig = RIGS[character];
   const id = useId();
   const [poked, setPoked] = useState(0);
@@ -58,7 +64,7 @@ export default function LiveCharacter({ character, src, size, mood, className, s
   const [rigReady, setRigReady] = useState(false);
   const underOverlay = useHiddenUnderOverlay();
   const onRigReady = useCallback((r: boolean) => setRigReady(r), []);
-  const meshRig = rigFor(src);
+  const meshRig = rigOverride ?? rigFor(src);
   // stable per-instance offsets so a row of characters never moves in sync
   const seed = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
   const blinkDelay = `${(seed % 37) / 10}s`;
@@ -100,7 +106,7 @@ export default function LiveCharacter({ character, src, size, mood, className, s
           loading="eager" draggable={false} className="live-art" style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: rigReady ? 0 : 1 }} />}
         {meshRig && (
           <span aria-hidden="true" style={{ position: 'absolute', left: (size - artW) / 2, top: (boxH - artH) / 2, width: artW, height: artH, pointerEvents: 'none' }}>
-            <RigCanvas src={src} rig={meshRig} poke={taps} seed={seed} onReady={onRigReady} />
+            <RigCanvas src={src} rig={meshRig} poke={taps + pokeKey} seed={seed} onReady={onRigReady} />
           </span>
         )}
         {!rigReady && <>

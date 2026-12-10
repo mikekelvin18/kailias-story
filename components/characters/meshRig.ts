@@ -51,6 +51,8 @@ export interface PetRig {
       it as one solid piece, and no other part (a wing, a flipper, hair)
       may pull on it, so a cheek can never stretch. */
   face?: RigRegion;
+  /** how long a tap's burst lasts (seconds); default POKE_SECONDS */
+  pokeSeconds?: number;
 }
 
 const GRID = 56;               // squares per side; fine enough to bend smoothly
@@ -218,7 +220,7 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     resize();
     const blink = blinkAmount(t);
     const sincePoke = t - pokeAt;
-    const excite = still ? 0 : Math.max(0, 1 - sincePoke / POKE_SECONDS);
+    const excite = still ? 0 : Math.max(0, 1 - sincePoke / (rig.pokeSeconds ?? POKE_SECONDS));
     const angles = rig.bones.map(bn => {
       if (still) return 0;
       const idle = bn.swing.deg * Math.sin(2 * Math.PI * (t / bn.swing.period + (bn.swing.phase ?? 0)));

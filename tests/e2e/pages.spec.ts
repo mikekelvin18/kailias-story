@@ -8,7 +8,7 @@ const PAGES = [
   '/', '/play', '/play/garden', '/play/friends', '/activities', '/printables', '/results', '/progress',
   '/family', '/story', '/privacy', '/retention', '/upgrade',
   // the bonus realms' own games (Muse round 5: they used to redirect)
-  '/play/cargo-count', '/play/reef-explorer', '/play/noel-roll',
+  '/play/cargo-count', '/play/reef-explorer', '/play/noel-roll', '/play/gentle-garden',
 ];
 
 for (const path of PAGES) {
