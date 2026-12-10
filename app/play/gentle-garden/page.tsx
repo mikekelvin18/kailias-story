@@ -428,7 +428,10 @@ export default function GentleGardenPage() {
           const id = () => m.nextId++;
           const room = p.sprigs - m.sprigs.length;
           // there is always a row to sweep along for a Critical, now and then two
-          const rowOn = m.sprigs.some(x => x.row != null);
+          // (a row already half trimmed does not count: it can no longer make a Critical)
+          const rowSize = new Map<number, number>();
+          for (const x of m.sprigs) if (x.row != null) rowSize.set(x.row, (rowSize.get(x.row) ?? 0) + 1);
+          const rowOn = [...rowSize.values()].some(n => n >= 3);
           const row = room >= 3 && (!rowOn || m.rand() < 0.3);
           const made = growSprigs(shape, m.sprigs, row ? 3 : Math.min(room, due.length), p, m.rand, id, row);
           made.forEach(s => m.grow.set(s.id, 0));
@@ -632,13 +635,23 @@ export default function GentleGardenPage() {
               style={{ aspectRatio: `${FIELD_W} / ${viewH}`, // on a phone the whole garden, Noel's words and the Cleared card fit on one screen
                 maxWidth: `max(280px, calc((100dvh - 340px) * ${(FIELD_W / viewH).toFixed(3)}))`, touchAction: 'none', cursor: 'crosshair', borderRadius: '26px 8px 26px 8px',
                 border: `3px solid ${INK}`, boxShadow: `0 6px 0 ${INK}` } as CSSProperties}>
+              {/* still layers (sky, wall, grass; the pot) are their own pictures, painted
+                  once: only the swaying tree and what moves are redrawn every frame */}
+              <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true" style={{ transform: 'translateZ(0)' }}>
+                <SceneBack scene={scene.id} sky={sky} layer="still" />
+              </svg>
               <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
-                <SceneBack scene={scene.id} sky={sky} />
-                {/* the tree sways gently around its root */}
-                <g transform={`rotate(${deg.toFixed(3)} ${ROOT.x} ${ROOT.y})`}>
+                <SceneBack scene={scene.id} sky={sky} layer="moving" />
+              </svg>
+              {/* the tree sways gently around its root: the whole tree turns as one
+                  picture (the phone turns it, nothing is repainted), and what
+                  pulses or shimmers sits in its own thin layer */}
+              <div className="absolute inset-0 pointer-events-none" style={{
+                transform: `rotate(${deg.toFixed(3)}deg)`, transformOrigin: `${ROOT.x * k}px ${(ROOT.y + sky) * k}px`, willChange: 'transform',
+              }}>
+                <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
                   <Tree shape={shape} />
                   <BranchTufts shape={shape} fill={Math.max(0, Math.min(1, Math.round((70 - m.shown) / 25 * 20) / 20))} />
-                  <Shimmer shape={shape} scene={scene.id} />
                   {m.sprigs.map(s => {
                     const g = m.grow.get(s.id);
                     const r = m.regrow.get(s.id);
@@ -646,15 +659,28 @@ export default function GentleGardenPage() {
                     return <SprigArt key={s.id} s={s} share={share} glow={r ? 1 - (m.t - r.born) / 0.6 : 0} hint={hintSprig?.id === s.id} />;
                   })}
                   {hintSprig && <HintCut s={hintSprig} />}
-                  {/* the glowing shape to match */}
+                </svg>
+                <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
+                  <Shimmer shape={shape} scene={scene.id} />
+                </svg>
+                {/* the glowing shape to match (the whole layer pulses) */}
+                <svg data-gg-target viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="gg-pulse absolute inset-0 w-full h-full" aria-hidden="true">
                   <TargetLine shape={shape} done={cleared} />
-                  {cleared && m.flowers.map((f, i) => {
-                    const a = m.real - f.at;
-                    if (a < 0) return null;
-                    return <FlowerArt key={i} x={f.x} y={f.y} s={easeOutBack(a / 0.35)} hue={f.hue} />;
-                  })}
-                </g>
+                </svg>
+                {cleared && (
+                  <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
+                    {m.flowers.map((f, i) => {
+                      const a = m.real - f.at;
+                      if (a < 0) return null;
+                      return <FlowerArt key={i} x={f.x} y={f.y} s={easeOutBack(a / 0.35)} hue={f.hue} />;
+                    })}
+                  </svg>
+                )}
+              </div>
+              <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true" style={{ transform: 'translateZ(0)' }}>
                 <Pot />
+              </svg>
+              <svg viewBox={`0 ${-sky} ${FIELD_W} ${viewH}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
                 {/* cut pieces fall with a little bounce */}
                 {m.pieces.map(pc => (
                   <g key={pc.id} transform={`translate(${pc.x.toFixed(1)} ${pc.y.toFixed(1)}) rotate(${(pc.ang + pc.rot).toFixed(1)})`}
@@ -905,9 +931,40 @@ const STARS_AT = (() => {
   return Array.from({ length: 34 }, () => ({ x: 8 + r() * 384, y: -SKY + 6 + r() * (WALL_TOP + SKY - 60), s: 0.8 + r() * 1.4, o: 0.35 + r() * 0.6, d: r() * 4, p: 2.6 + r() * 2.4 }));
 })();
 
-const SceneBack = memo(function SceneBack({ scene, sky }: { scene: string; sky: number }) {
+/** the garden behind the tree, in two layers: `still` is painted once,
+ *  `live` holds everything that twinkles, drifts, flickers or falls (cheap to redraw) */
+const SceneBack = memo(function SceneBack({ scene, sky, layer }: { scene: string; sky: number; layer: 'still' | 'moving' }) {
   const moonY = -sky + 56;
   const rain = scene === 'rain', spring = scene === 'spring';
+  if (layer === 'moving') return (
+    <g>
+      {/* twinkling stars */}
+      {STARS_AT.filter((_, i) => !rain || i % 3 === 0).map((s, i) => (
+        <circle key={i} className="gg-twinkle" cx={s.x} cy={s.y} r={s.s} fill="#FFFFFF"
+          style={{ opacity: s.o, animationDelay: `${-s.d}s`, animationDuration: `${s.p}s`, ['--o' as string]: s.o } as CSSProperties} />
+      ))}
+      {rain && (
+        <g opacity="0.85">
+          {/* soft rain clouds drifting past the moon */}
+          <g className="gg-cloud">
+            <ellipse cx="96" cy={moonY + 4} rx="70" ry="18" fill="#8E8CC4" opacity="0.7" />
+            <ellipse cx="70" cy={moonY - 8} rx="40" ry="16" fill="#9A98CE" opacity="0.7" />
+          </g>
+          <g className="gg-cloud2">
+            <ellipse cx="300" cy={-sky + 32} rx="80" ry="20" fill="#8682BE" opacity="0.6" />
+            <ellipse cx="330" cy={-sky + 20} rx="44" ry="16" fill="#928FC8" opacity="0.6" />
+          </g>
+        </g>
+      )}
+      <Weather scene={scene} />
+      {rain && Array.from({ length: 9 }, (_, i) => (
+        <path key={i} className="gg-drip" style={{ animationDelay: `${-i * 0.37}s` }} d={`M${24 + i * 44} ${-sky + 22} q-2.5 4 0 6 q2.5 -2 0 -6Z`} fill="#DCE6FF" opacity="0.85" />
+      ))}
+      {/* the lanterns' glow flickers */}
+      {[46, 354].map(x => <circle key={x} cx={x} cy={WALL_TOP - 42} r="40" fill="url(#gg-lamp-glow)" className="gg-flicker" opacity="0.5" />)}
+      <Fireflies />
+    </g>
+  );
   return (
     <g>
       <defs>
@@ -932,28 +989,10 @@ const SceneBack = memo(function SceneBack({ scene, sky }: { scene: string; sky: 
       </defs>
       {/* the sky: deep indigo down to soft lavender at the horizon */}
       <rect x="0" y={-SKY} width={FIELD_W} height={FIELD_H + SKY} fill="url(#gg-sky)" />
-      {/* twinkling stars */}
-      {STARS_AT.filter((_, i) => !rain || i % 3 === 0).map((s, i) => (
-        <circle key={i} className="gg-twinkle" cx={s.x} cy={s.y} r={s.s} fill="#FFFFFF"
-          style={{ opacity: s.o, animationDelay: `${-s.d}s`, animationDuration: `${s.p}s`, ['--o' as string]: s.o } as CSSProperties} />
-      ))}
       {/* the moon: a warm cream disc with a soft glow, top left */}
       <circle cx="70" cy={moonY} r="74" fill="url(#gg-moon-glow)" opacity={rain ? 0.6 : 1} />
       <circle cx="70" cy={moonY} r="27" fill="url(#gg-moon-face)" opacity={rain ? 0.75 : 1} />
       <circle cx="62" cy={moonY - 6} r="4.5" fill="#EAD9A0" opacity="0.45" /><circle cx="79" cy={moonY + 8} r="3" fill="#EAD9A0" opacity="0.4" />
-      {rain && (
-        <g opacity="0.85" filter="url(#kp-brush)">
-          {/* soft rain clouds drifting past the moon */}
-          <g className="gg-cloud">
-            <ellipse cx="96" cy={moonY + 4} rx="70" ry="18" fill="#8E8CC4" opacity="0.7" />
-            <ellipse cx="70" cy={moonY - 8} rx="40" ry="16" fill="#9A98CE" opacity="0.7" />
-          </g>
-          <g className="gg-cloud2">
-            <ellipse cx="300" cy={-sky + 32} rx="80" ry="20" fill="#8682BE" opacity="0.6" />
-            <ellipse cx="330" cy={-sky + 20} rx="44" ry="16" fill="#928FC8" opacity="0.6" />
-          </g>
-        </g>
-      )}
       {spring && (
         <g filter="url(#gg-far)" opacity="0.7">
           {/* distant blossom trees, soft and low behind the wall */}
@@ -967,16 +1006,12 @@ const SceneBack = memo(function SceneBack({ scene, sky }: { scene: string; sky: 
           ))}
         </g>
       )}
-      <Weather scene={scene} />
       {rain && (
         <g filter="url(#kp-edge)">
           {/* the veranda's roof edge at the top, rain dripping off it */}
           <rect x="-6" y={-sky - 6} width={FIELD_W + 12} height="22" fill="#5A3E2C" stroke="#3b2416" strokeWidth="2" />
           <rect x="-6" y={-sky + 14} width={FIELD_W + 12} height="7" fill="#7A563C" stroke="#3b2416" strokeWidth="1.6" />
           <path d={`M-4 ${-sky + 15} H${FIELD_W + 4}`} stroke="#A07A58" strokeWidth="1.6" opacity="0.8" />
-          {Array.from({ length: 9 }, (_, i) => (
-            <path key={i} className="gg-drip" style={{ animationDelay: `${-i * 0.37}s` }} d={`M${24 + i * 44} ${-sky + 22} q-2.5 4 0 6 q2.5 -2 0 -6Z`} fill="#DCE6FF" opacity="0.85" />
-          ))}
         </g>
       )}
       <GardenWall rain={rain} />
@@ -1022,7 +1057,7 @@ const GardenWall = memo(function GardenWall({ rain }: { rain: boolean }) {
       </g>
       {[46, 354].map(x => (
         <g key={x} transform={`translate(${x} ${WALL_TOP - 8})`}>
-          <circle cx="0" cy={-34} r="46" fill="url(#gg-lamp-glow)" className="gg-flicker" />
+          <circle cx="0" cy={-34} r="46" fill="url(#gg-lamp-glow)" opacity="0.7" />
           <g filter="url(#kp-brush)">
             <path d="M0 0 V-14" stroke="#4A3A52" strokeWidth="3" />
             <rect x="-7" y={-52} width="14" height="5" rx="2" fill="#4A3220" />
@@ -1042,6 +1077,19 @@ const FLOWERS_AT = (() => {
   const r = artRand(33);
   return Array.from({ length: 16 }, () => ({ x: 6 + r() * 388, y: GRASS_Y + 16 + r() * 70, c: r() < 0.5 ? '#FFFFFF' : '#F7A8C4', s: 0.6 + r() * 0.5 }));
 })();
+function Fireflies() {
+  return (
+    <g>
+      {[[60, GRASS_Y + 30, 0], [150, GRASS_Y + 60, 1.4], [262, GRASS_Y + 22, 2.6], [340, GRASS_Y + 52, 3.7]].map(([x, y, d], i) => (
+        <g key={i} className={i % 2 ? 'gg-fly2' : 'gg-fly'} style={{ animationDelay: `${-d}s` }}>
+          <circle cx={x} cy={y} r="7" fill="#FFF3A8" opacity="0.35" />
+          <circle cx={x} cy={y} r="2.4" fill="#FFF8C8" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 const Grass = memo(function Grass() {
   const blades = Array.from({ length: 40 }, (_, i) => ({ x: i * 10.4 + (i % 3) * 2, h: 6 + ((i * 7) % 5) * 2 }));
   return (
@@ -1056,12 +1104,6 @@ const Grass = memo(function Grass() {
           </g>
         ))}
       </g>
-      {[[60, GRASS_Y + 30, 0], [150, GRASS_Y + 60, 1.4], [262, GRASS_Y + 22, 2.6], [340, GRASS_Y + 52, 3.7]].map(([x, y, d], i) => (
-        <g key={i} className={i % 2 ? 'gg-fly2' : 'gg-fly'} style={{ animationDelay: `${-d}s` }}>
-          <circle cx={x} cy={y} r="7" fill="#FFF3A8" opacity="0.35" />
-          <circle cx={x} cy={y} r="2.4" fill="#FFF8C8" />
-        </g>
-      ))}
     </g>
   );
 });
@@ -1160,7 +1202,7 @@ const Tree = memo(function Tree({ shape }: { shape: TreeShape }) {
           <stop offset="0" stopColor={BARK_LIGHT} /><stop offset="0.45" stopColor={BARK} /><stop offset="1" stopColor={BARK_DARK} />
         </linearGradient>
       </defs>
-      <g filter="url(#kp-edge)">
+      <g>
         {branches.map((d, i) => <path key={i} d={d} fill="url(#gg-bark)" stroke="#3b2416" strokeWidth="2.2" strokeLinejoin="round" />)}
         <path d={trunk} fill="url(#gg-bark)" stroke="#3b2416" strokeWidth="2.6" strokeLinejoin="round" />
         {/* bark lines and the warm moonlight rim on the left */}
@@ -1215,7 +1257,7 @@ function PadArt({ p, id }: { p: Pad; id: string }) {
           <stop offset="0" stopColor={MINT} /><stop offset="0.6" stopColor="#4E9F72" /><stop offset="1" stopColor={DEEP} />
         </radialGradient>
       </defs>
-      <g filter="url(#kp-edge)">
+      <g>
         {/* the dark outline under everything, then the deep body */}
         {outer.map((c, i) => <circle key={`o${i}`} cx={c.x} cy={c.y + 1} r={c.r + 2.2} fill="#1E4A33" />)}
         <ellipse cx={p.cx} cy={p.cy} rx={p.rx - S * 0.7} ry={p.ry - S * 0.7} fill={`url(#gg-pad-${id})`} />
@@ -1304,7 +1346,7 @@ function HintCut({ s }: { s: Sprig }) {
 const TargetLine = memo(function TargetLine({ shape, done }: { shape: TreeShape; done: boolean }) {
   const id = `gg-hole-${shape.id}`;
   return (
-    <g data-gg-target className="gg-pulse" style={{ pointerEvents: 'none' }}>
+    <g style={{ pointerEvents: 'none' }}>
       <defs>
         <mask id={id} maskUnits="userSpaceOnUse" x="0" y={-SKY} width={FIELD_W} height={FIELD_H + SKY}>
           <rect y={-SKY} width={FIELD_W} height={FIELD_H + SKY} fill="white" />

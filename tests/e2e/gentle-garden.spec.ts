@@ -92,7 +92,7 @@ async function sweepRow(page: Page, cdp: CDPSession) {
     if (process.env.GG_DEBUG) console.log('norow', JSON.stringify(ss.map(x => [x.id, x.row])));
     // no row on the tree right now: trim one cleanly to make room for a new row
     const st2 = await state(page);
-    const lone = st2.sprigs.find(x => x.row == null);
+    const lone = st2.sprigs.find(x => x.row == null) ?? st2.sprigs[0];
     if (lone) await swipe(page, cdp, across(lone, 3));
     await page.waitForTimeout(900);
   }
