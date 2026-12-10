@@ -19,6 +19,7 @@ import { usePathname } from 'next/navigation';
 import PandaSprite from '@/components/characters/PandaSprite';
 import { say } from '@/lib/voice';
 import { HELLO } from '@/components/NoelHello';
+import Opening, { type OpeningLook } from '@/components/opening/Openings';
 
 const SOUND_PAGES = ['/', '/story', '/play', '/try'];
 const wantsStart = (path: string) => SOUND_PAGES.includes(path) || path.startsWith('/play/');
@@ -64,7 +65,10 @@ export default function TapToStart() {
   const fresh = useSyncExternalStore(noop, isFresh, () => false);
   const [closing, setClosing] = useState(false);
   const [gone, setGone] = useState(false);
-  if (gone || !fresh || !wantsStart(path)) return null;
+  if (gone || (!fresh && !closing) || !wantsStart(path)) return null;
+  // Preview of the three new opening looks (Kelvin 2026-12-10), ?open=a|b|c on the front page
+  let look: OpeningLook | null = null;
+  try { const o = new URLSearchParams(location.search).get('open'); if (path === '/' && (o === 'a' || o === 'b' || o === 'c')) look = o; } catch { /* fine */ }
 
   const start = () => {
     if (closing) return;
@@ -74,8 +78,19 @@ export default function TapToStart() {
     setClosing(true);
     // On the front page, Noel says hi right away (this tap lets him talk).
     if (path === '/') say(HELLO);
-    setTimeout(() => setGone(true), 380);
+    setTimeout(() => setGone(true), look === 'c' ? 1100 : look ? 520 : 380);
   };
+
+  if (look) {
+    return (
+      <div role="dialog" aria-label="Tap to start" onClick={start}
+        className="fixed inset-0 z-[90] cursor-pointer select-none"
+        style={{ opacity: closing && look !== 'c' ? 0 : 1, transition: `opacity ${look === 'c' ? 0.3 : 0.5}s ease-out ${look === 'c' ? '0.75s' : '0s'}`,
+          background: look === 'c' && closing ? 'transparent' : undefined }}>
+        <Opening look={look} closing={closing} />
+      </div>
+    );
+  }
 
   return (
     <div role="dialog" aria-label="Tap to start" onClick={start}
