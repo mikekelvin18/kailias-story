@@ -1703,7 +1703,7 @@ html[data-sky="night"] .ks-scene-painting {
 /* on the tap the gate's words and button fade while the lanterns brighten;
    the painting and characters underneath are the front page's own */
 .ks-gate { transition: opacity 0.4s ease-out 0.16s; }
-.ks-gate[data-closing] { opacity: 0; }
+.ks-gate[data-closing] { opacity: 0; pointer-events: none; }
 html[data-tap-seen] [data-lantern-gate] { display: none; }
 /* the front page's tagline card slides up from below once the gate opens */
 .ks-card-wait { opacity: 0; transform: translateY(48px); }

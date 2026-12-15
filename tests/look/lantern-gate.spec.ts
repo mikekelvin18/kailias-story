@@ -85,7 +85,7 @@ for (const sky of ['night', 'day'] as const) {
         const kids = [...g.querySelectorAll('.ks-cast-glow')].map(box);
         const glows = [...g.querySelectorAll('[data-lantern-glow]')].map(n => ({ ...box(n), o: parseFloat(getComputedStyle(n).opacity) }));
         const actions = [...g.querySelectorAll('button, a')].map(n => ({ text: (n as HTMLElement).innerText.trim(), ...box(n) }));
-        const title = g.querySelector('h1')!;
+        const title = g.querySelector('[data-gate-title]')!;
         return { kids, glows, actions, title: { ...box(title), sw: title.scrollWidth, cw: title.clientWidth }, text: (g as HTMLElement).innerText, vw: innerWidth, vh: innerHeight };
       });
 

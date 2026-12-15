@@ -80,18 +80,19 @@ export default function LanternGate({ closing, onStart, onLeave }: { closing: bo
   const live = cast !== null;
 
   return (
-    <div role={live ? 'dialog' : undefined} aria-label={live ? 'Tap to start' : undefined} onClick={onStart} data-lantern-gate="" data-live={live ? '' : undefined} data-closing={closing ? '' : undefined}
+    <div role={live && !closing ? 'dialog' : undefined} aria-label={live && !closing ? 'Tap to start' : undefined} onClick={onStart} data-lantern-gate="" data-live={live ? '' : undefined} data-closing={closing ? '' : undefined}
       className="ks-gate fixed inset-0 z-[90] cursor-pointer select-none text-center overflow-hidden">
       <ScenePainting />
       <SceneLights boost={closing} />
 
       {/* the name, exactly where the front page has it */}
       <div className="ks-gate-fade ks-front-title-wrap relative z-10 mx-auto w-full max-w-xl px-4 pt-12 sm:pt-16 pointer-events-none">
-        <h1 className="ks-bubbly ks-front-title" style={{ fontSize: 'clamp(42px, 12.4vw, 76px)' }} aria-label="Kailia's Story">
+        {/* the same name the front page shows (its one heading) */}
+        <div className="ks-bubbly ks-front-title" data-gate-title="" aria-hidden="true" style={{ fontSize: 'clamp(42px, 12.4vw, 76px)' }}>
           {Array.from('Kailia’s Story').map((ch, i) => (
             <span key={i} aria-hidden="true">{ch === ' ' ? ' ' : ch}</span>
           ))}
-        </h1>
+        </div>
       </div>
 
       {/* Kailia on the left, Noel on the right, feet on the painted grass. Drawn
