@@ -51,14 +51,14 @@ const FIREFLIES: ReadonlyArray<[number, number, number, number]> = [
 /** Kailia and Noel side by side on the grass, each with a warm light behind. */
 export function GateCast({ scale }: { scale: number }) {
   return (
-    <div className="ks-cast-bob relative flex items-end justify-center gap-2" data-gate-cast="" style={{ minHeight: Math.round(130 * scale) }}>
+    <div className="ks-cast-bob-2x relative flex items-end justify-center gap-2" data-gate-cast="" style={{ minHeight: Math.round(130 * scale) }}>
       <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 pointer-events-none"
         style={{ bottom: -Math.round(6 * scale), width: '96%', height: Math.round(18 * scale), borderRadius: '50%',
           background: 'radial-gradient(closest-side, rgba(10,20,10,0.42), rgba(10,20,10,0))' }} />
       <div className="ks-cast-glow relative">
         <KailiaSprite size={Math.round(104 * scale)} expression="happy" />
       </div>
-      <div className="ks-cast-glow relative" style={{ animationDelay: '0.08s' }}>
+      <div className="ks-cast-glow relative">
         <PandaSprite size={Math.round(114 * scale)} expression="happy" />
       </div>
     </div>
@@ -75,7 +75,6 @@ export default function LanternGate({ closing, onStart, onLeave }: { closing: bo
     window.addEventListener('resize', m);
     return () => window.removeEventListener('resize', m);
   }, []);
-  const sideways = cast ? cast.compact : false;
   // drawn by the server for a bright first frame; it becomes the "Tap to
   // start" dialog once the page is live (a tap before that can't be heard)
   const live = cast !== null;
@@ -95,23 +94,20 @@ export default function LanternGate({ closing, onStart, onLeave }: { closing: bo
         </h1>
       </div>
 
-      {/* Kailia on the left, Noel on the right, feet on the painted grass */}
-      {cast && (
-        <div className="absolute inset-x-0 top-0 flex justify-center pointer-events-none" style={{ height: cast.feet, zIndex: 5 }}>
-          <div className="self-end" data-ground-feet={cast.feet}>
-            {/* same room above them as the front page's "Tap to say hi!" bubble */}
-            <GateCast scale={cast.scale} />
-          </div>
-        </div>
-      )}
+      {/* Kailia on the left, Noel on the right, feet on the painted grass. Drawn
+          by the server at twice the size and placed by CSS (--cast-feet and
+          --cast-scale from the <head> script), so they fade in within the
+          first second even on a slow phone, before the app is live. */}
+      <div className="ks-gate-cast" data-gate-cast-wrap="">
+        <GateCast scale={2} />
+      </div>
 
       {/* the one action: a big lantern button that gently breathes */}
-      <div className="ks-gate-fade absolute inset-x-0 flex justify-center z-10"
-        style={{ bottom: `calc(${sideways ? 56 : 76}px + env(safe-area-inset-bottom))` }}>
+      <div className="ks-gate-fade ks-gate-btnrow absolute inset-x-0 flex justify-center z-10">
         <div className="relative">
           <button type="button" autoFocus data-gate-start=""
             onClick={e => { e.stopPropagation(); onStart(); }}
-            className="ks-stamp ks-gate-button relative" style={{ minWidth: 264, minHeight: sideways ? 62 : 70, fontSize: 27 }}>
+            className="ks-stamp ks-gate-button relative" style={{ minWidth: 264, fontSize: 27 }}>
             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
             Tap to start
           </button>
@@ -126,7 +122,7 @@ export default function LanternGate({ closing, onStart, onLeave }: { closing: bo
       </div>
 
       {/* footer at the very bottom */}
-      <div className="ks-gate-fade absolute inset-x-0 flex justify-center z-10" style={{ bottom: `calc(${sideways ? 6 : 14}px + env(safe-area-inset-bottom))` }}>
+      <div className="ks-gate-fade ks-gate-footrow absolute inset-x-0 flex justify-center z-10">
         <Link href="/try" data-gate-footer="" onClick={e => { e.stopPropagation(); onLeave(); }}
           className="ks-text ks-gate-footer px-4 py-1.5 text-[15px] font-semibold">
           Try one game first, no sign-up

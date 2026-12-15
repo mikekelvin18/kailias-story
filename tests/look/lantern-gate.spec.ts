@@ -42,7 +42,10 @@ async function open(browser: Browser, sky: string, s: { width: number; height: n
 
 /** Mean brightness (0-255) of what is on screen right now. */
 async function brightness(page: Page): Promise<number> {
-  const { channels } = await sharp(await page.screenshot()).stats();
+  // the very first frames: the browser may not have painted anything yet
+  let shot: Buffer | null = null;
+  for (let i = 0; i < 40 && !shot; i++) shot = await page.screenshot().catch(() => null) ?? (await page.waitForTimeout(25), null);
+  const { channels } = await sharp(shot!).stats();
   return 0.2126 * channels[0].mean + 0.7152 * channels[1].mean + 0.0722 * channels[2].mean;
 }
 
@@ -126,6 +129,9 @@ for (const sky of ['night', 'day'] as const) {
         expect(b, `the screen dims during the tap (${b.toFixed(0)} vs ${full.toFixed(0)})`).toBeGreaterThanOrEqual(full * 0.8);
       }
       await expect(gate).toHaveCount(0);
+      // Kailia and Noel do not jump when the gate opens: same feet line
+      const feetFront = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main [data-cast-row] > :not([aria-hidden])')].map(n => n.getBoundingClientRect().bottom)));
+      expect(Math.abs(feetFront - Math.max(...m.kids.map(k => k.b))), 'Kailia and Noel stand in the same spot on both screens').toBeLessThan(14);
 
       // ── screen 2 ──
       const card = page.locator('main [data-tagline-card]');

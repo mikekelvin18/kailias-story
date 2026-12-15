@@ -1721,3 +1721,18 @@ html:not([data-sky="night"]) .ks-lantern-glow { mix-blend-mode: normal; backgrou
   .ks-front-title-wrap { padding-top: 10px !important; }
   .ks-front-title { font-size: clamp(30px, 6vw, 46px) !important; }
 }
+/* the Lantern Gate's Kailia and Noel: drawn at 2x, placed before the app is live */
+.ks-gate-cast { position: absolute; left: 50%; top: var(--cast-feet, 75%); z-index: 5; pointer-events: none;
+  transform: translate(-50%, -100%) scale(calc(var(--cast-scale, 1) / 2)); transform-origin: 50% 100%; }
+.ks-cast-bob-2x { animation: ks-cast-bob-2x 2.5s ease-in-out infinite; }
+@keyframes ks-cast-bob-2x { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ks-cast-bob-2x { animation: none !important; } }
+html[data-reduced-motion="true"] .ks-cast-bob-2x { animation: none !important; }
+.ks-gate-btnrow { bottom: calc(76px + env(safe-area-inset-bottom)); }
+.ks-gate-button { min-height: 70px; }
+.ks-gate-footrow { bottom: calc(14px + env(safe-area-inset-bottom)); }
+@media (max-height: 599px) {
+  .ks-gate-btnrow { bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .ks-gate-button { min-height: 62px; }
+  .ks-gate-footrow { bottom: calc(6px + env(safe-area-inset-bottom)); }
+}
