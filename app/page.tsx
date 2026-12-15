@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import LivingSky from '@/components/scenery/LivingSky';
-import { FRONT_SCENES, sceneY, type SkyPhase } from '@/lib/frontScene';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { castLayout, type SkyPhase } from '@/lib/frontScene';
+import { ScenePainting, SceneLights } from '@/components/opening/LanternGate';
+import { subscribeTapToStart, tapToStartShowing } from '@/components/TapToStart';
 import NoelHello from '@/components/NoelHello';
 import { useAssessment } from '@/context/AssessmentContext';
 import { SETUP_STEPS } from '@/components/ui/StepGuide';
@@ -33,15 +34,7 @@ function useGroundY(phase: SkyPhase | null): { feet: number; compact: boolean; s
   const [g, setG] = useState<{ feet: number; compact: boolean; scale: number } | null>(null);
   useEffect(() => {
     if (!phase) return;
-    const s = FRONT_SCENES[phase];
-    const measure = () => {
-      const vw = window.innerWidth, vh = window.innerHeight;
-      // characters grow with the painting (same size against the trees on a
-      // phone or a big screen), but never taller than a quarter of the screen
-      const drawn = s.height * Math.max(vw / s.width, vh / s.height);
-      const kailia = Math.min(drawn * 0.123, vh * 0.26);
-      setG({ feet: Math.round(sceneY(s.ground, vw, vh, s)), compact: vh < 600, scale: vh < 600 ? 0.75 : Math.max(0.7, kailia / 104) });
-    };
+    const measure = () => setG(castLayout(window.innerWidth, window.innerHeight, phase));
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
@@ -62,8 +55,9 @@ export default function LandingPage() {
   const { state, loaded } = useAssessment();
   const returning = loaded && state.assessmentCompleted;
   const phase = useSkyPhase();
-  const scene = FRONT_SCENES[phase ?? 'night'];
   const ground = useGroundY(phase);
+  // the tagline card waits under the Lantern Gate and slides up on its tap
+  const gateUp = useSyncExternalStore(subscribeTapToStart, tapToStartShowing, () => true);
   // once the boxes scroll up over the scene, Kailia and Noel step out of view
   // (no feet peeking out between the boxes)
   const [scrolled, setScrolled] = useState(false);
@@ -76,22 +70,17 @@ export default function LandingPage() {
 
   return (
     <main className="min-h-screen flex flex-col relative text-center" data-sky={phase ?? ''}
-      style={{ background: '#151A33', color: 'var(--ks-ink)' }}>
-      {/* ── The painting is the background of the WHOLE page (Kelvin 2026-12-08):
-          it stays put while the page scrolls over it, like the Parent Zone's
-          sky, with soft cloud silhouettes drifting across it ── */}
-      <div aria-hidden="true" className="fixed inset-0" style={{ background: '#151A33', zIndex: 0 }}>
-        {phase && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={scene.painting} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: `50% ${scene.posY * 100}%` }} />
-        )}
-        <div className="absolute inset-0" style={{ background: scene.veil }} />
+      style={{ color: 'var(--ks-ink)' }}>
+      {/* ── The painting is the background of the WHOLE page (Kelvin 2026-12-08),
+          bright from the very first frame (Kelvin 2026-12-10: no dark start):
+          day or night is picked in <head> before anything is drawn. The
+          painted lanterns glow softly and a few fireflies drift, the same
+          lights as the Lantern Gate in front of it. ── */}
+      <div aria-hidden="true" className="fixed inset-0" style={{ zIndex: 0 }}>
+        <ScenePainting />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(21,26,51,0.28) 0%, rgba(21,26,51,0) 22%)' }} />
+        <SceneLights />
       </div>
-      {/* clouds only in the painted sky, never drifting over the grass */}
-      {phase && <div aria-hidden="true" className="fixed inset-0 pointer-events-none"
-        style={{ zIndex: 0, WebkitMaskImage: 'linear-gradient(180deg, #000 0%, #000 22%, transparent 38%)', maskImage: 'linear-gradient(180deg, #000 0%, #000 22%, transparent 38%)' }}>
-        <LivingSky mood={phase} placement="absolute" opacity={phase === 'day' ? 0.55 : 0.35} />
-      </div>}
 
       {/* Kailia and Noel STAND on the painted path: their feet sit on the
           picture's ground line for this screen size (lib/frontScene.ts), and
@@ -99,7 +88,7 @@ export default function LandingPage() {
       {ground && (
         <div className="fixed inset-x-0 flex justify-center pointer-events-none" data-front-cast=""
           style={{ zIndex: 5, top: 0, height: ground.feet, opacity: scrolled ? 0 : 1, transition: 'opacity 0.3s', visibility: scrolled ? 'hidden' : 'visible' }}>
-          <div className="pointer-events-auto self-end" data-ground-feet={ground.feet}>
+          <div className="pointer-events-auto self-end ks-cast-bob" data-ground-feet={ground.feet}>
             <NoelHello scale={ground.scale} />
           </div>
         </div>
@@ -108,16 +97,17 @@ export default function LandingPage() {
       {/* ── The name, over the sky; the page content starts just under their feet ── */}
       <section className="relative z-10 pointer-events-none" style={{ height: ground ? ground.feet + 20 : 'min(620px, 74svh)' }}>
 
-        <div className="relative z-10 mx-auto w-full max-w-xl px-4 pt-12 sm:pt-16">
+        <div className="ks-front-title-wrap relative z-10 mx-auto w-full max-w-xl px-4 pt-12 sm:pt-16">
           {/* the name as a bubbly sticker on one line; letters bounce in */}
-          <h1 className="ks-bubbly pointer-events-auto" style={{ fontSize: 'clamp(42px, 12.4vw, 76px)' }} aria-label="Kailia's Story">
+          <h1 className="ks-bubbly ks-front-title pointer-events-auto" style={{ fontSize: 'clamp(42px, 12.4vw, 76px)' }} aria-label="Kailia's Story">
             {Array.from('Kailia\u2019s Story').map((ch, i) => (
               <span key={i} aria-hidden="true" className={ch === ' ' ? '' : 'gf-letter'}
                 style={{ animationDelay: `${0.05 * i}s` }}>{ch === ' ' ? '\u00a0' : ch}</span>
             ))}
           </h1>
           {/* the promise on a small floating slip, readable over any painting */}
-          {!ground?.compact && <div className="ks-panel ks-float pointer-events-auto mx-auto mt-5 max-w-[20rem] px-4 py-3" style={{ animationDuration: '6s' }}>
+          {!ground?.compact && <div className={`${gateUp ? 'ks-card-wait' : 'ks-card-in'} pointer-events-auto mx-auto mt-5 max-w-[20rem]`} data-tagline-card="">
+          <div className="ks-panel ks-float px-4 py-3" style={{ animationDuration: '6s' }}>
             <p className="ks-text text-[17px] font-medium leading-[1.4]" style={{ color: 'var(--ks-ink)' }}>
               A magical adventure that grows with your child.
             </p>
@@ -125,6 +115,7 @@ export default function LandingPage() {
               {/* a returning family hears "welcome back" up here, clear of the sound button */}
               {returning ? 'Welcome back! Kailia and Noel saved your place.' : 'For ages 6 months to 12 years'}
             </p>
+          </div>
           </div>}
         </div>
       </section>

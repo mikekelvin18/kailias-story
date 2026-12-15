@@ -19,7 +19,7 @@ import { usePathname } from 'next/navigation';
 import PandaSprite from '@/components/characters/PandaSprite';
 import { say } from '@/lib/voice';
 import { HELLO } from '@/components/NoelHello';
-import Opening, { type OpeningLook } from '@/components/opening/Openings';
+import LanternGate from '@/components/opening/LanternGate';
 
 const SOUND_PAGES = ['/', '/story', '/play', '/try'];
 const wantsStart = (path: string) => SOUND_PAGES.includes(path) || path.startsWith('/play/');
@@ -62,35 +62,29 @@ function Note({ color, d }: { color: string; d: string }) {
 
 export default function TapToStart() {
   const path = usePathname() ?? '';
-  const fresh = useSyncExternalStore(noop, isFresh, () => false);
+  // The front page's Lantern Gate is drawn by the server too, so the very
+  // first frame is the bright painted scene (a visit that already tapped is
+  // hidden by CSS from html[data-tap-seen] and removed after hydration).
+  const fresh = useSyncExternalStore(noop, isFresh, () => path === '/');
   const [closing, setClosing] = useState(false);
   const [gone, setGone] = useState(false);
   if (gone || (!fresh && !closing) || !wantsStart(path)) return null;
-  // Preview of the three new opening looks (Kelvin 2026-12-10), ?open=a|b|c on the front page
-  let look: OpeningLook | null = null;
-  try { const o = new URLSearchParams(location.search).get('open'); if (path === '/' && (o === 'a' || o === 'b' || o === 'c')) look = o; } catch { /* fine */ }
 
-  const start = () => {
-    if (closing) return;
+  const markStarted = () => {
     freshVisit = false;
     try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* fine */ }
     startListeners.forEach(l => l());
+  };
+  const start = () => {
+    if (closing) return;
+    markStarted();
     setClosing(true);
     // On the front page, Noel says hi right away (this tap lets him talk).
     if (path === '/') say(HELLO);
-    setTimeout(() => setGone(true), look === 'c' ? 1100 : look ? 520 : 380);
+    setTimeout(() => setGone(true), path === '/' ? 560 : 380);
   };
 
-  if (look) {
-    return (
-      <div role="dialog" aria-label="Tap to start" onClick={start}
-        className="fixed inset-0 z-[90] cursor-pointer select-none"
-        style={{ opacity: closing && look !== 'c' ? 0 : 1, transition: `opacity ${look === 'c' ? 0.3 : 0.5}s ease-out ${look === 'c' ? '0.75s' : '0s'}`,
-          background: look === 'c' && closing ? 'transparent' : undefined }}>
-        <Opening look={look} closing={closing} />
-      </div>
-    );
-  }
+  if (path === '/') return <LanternGate closing={closing} onStart={start} onLeave={markStarted} />;
 
   return (
     <div role="dialog" aria-label="Tap to start" onClick={start}
