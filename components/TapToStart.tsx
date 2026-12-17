@@ -17,8 +17,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import PandaSprite from '@/components/characters/PandaSprite';
-import { say } from '@/lib/voice';
-import { HELLO } from '@/components/NoelHello';
+import { sayHello } from '@/components/NoelHello';
+import LanternGate from '@/components/opening/LanternGate';
 
 const SOUND_PAGES = ['/', '/story', '/play', '/try'];
 const wantsStart = (path: string) => SOUND_PAGES.includes(path) || path.startsWith('/play/');
@@ -61,25 +61,36 @@ function Note({ color, d }: { color: string; d: string }) {
 
 export default function TapToStart() {
   const path = usePathname() ?? '';
-  const fresh = useSyncExternalStore(noop, isFresh, () => false);
+  // The front page's Lantern Gate is drawn by the server too, so the very
+  // first frame is the bright painted scene (a visit that already tapped is
+  // hidden by CSS from html[data-tap-seen] and removed after hydration).
+  const fresh = useSyncExternalStore(noop, isFresh, () => path === '/');
   const [closing, setClosing] = useState(false);
   const [gone, setGone] = useState(false);
-  if (gone || !fresh || !wantsStart(path)) return null;
+  // the front page's Lantern Gate stays while it fades and its lanterns
+  // brighten; on every other page the start screen goes at once, as before
+  if (gone || (!fresh && !(closing && path === '/')) || !wantsStart(path)) return null;
 
-  const start = () => {
-    if (closing) return;
+  const markStarted = () => {
     freshVisit = false;
     try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* fine */ }
     startListeners.forEach(l => l());
+  };
+  const start = () => {
+    if (closing) return;
+    markStarted();
     setClosing(true);
-    // On the front page, Noel says hi right away (this tap lets him talk).
-    if (path === '/') say(HELLO);
-    setTimeout(() => setGone(true), 380);
+    // On the front page, Kailia and Noel say hi right away (this tap lets them talk).
+    if (path === '/') sayHello();
+    setTimeout(() => setGone(true), path === '/' ? 560 : 380);
   };
 
+  if (path === '/') return <LanternGate closing={closing} onStart={start} onLeave={markStarted} />;
+
   return (
-    <div role="dialog" aria-label="Tap to start" onClick={start}
-      className="fixed inset-0 z-[90] flex flex-col items-center justify-center cursor-pointer select-none"
+    // once tapped it is no longer a dialog (it only fades away, taps pass through)
+    <div role={closing ? undefined : 'dialog'} aria-label={closing ? undefined : 'Tap to start'} onClick={start}
+      className={`fixed inset-0 z-[90] flex flex-col items-center justify-center cursor-pointer select-none ${closing ? 'pointer-events-none' : ''}`}
       style={{
         background: 'radial-gradient(120% 90% at 50% 45%, rgba(43,48,92,0.84) 0%, rgba(21,26,51,0.93) 70%)',
         opacity: closing ? 0 : 1, transition: 'opacity 0.35s ease-out',

@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { startRig, type PetRig, type RigPlayer } from './meshRig';
+import type { TalkMouth } from './talkMouths';
 
 function prefersStill() {
   return document.documentElement.dataset.reducedMotion === 'true'
@@ -27,10 +28,15 @@ interface Props {
    *  round 11 QA: hundreds of new contexts per level could crash the tab) */
   active?: boolean;
   seed?: number;
+  /** painted talk mouths, and how open the mouth is right now (0-5) */
+  talk?: TalkMouth | null;
+  mouth?: () => number;
   onReady: (ready: boolean) => void;
 }
 
-export default function RigCanvas({ src, frames, rig, poke, seed = 0, onReady, active = true }: Props) {
+export default function RigCanvas({ src, frames, rig, poke, seed = 0, talk, mouth, onReady, active = true }: Props) {
+  const mouthRef = useRef(mouth);
+  useEffect(() => { mouthRef.current = mouth; }, [mouth]);
   const activeRef = useRef(active);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playerRef = useRef<RigPlayer | null>(null);
@@ -54,19 +60,23 @@ export default function RigCanvas({ src, frames, rig, poke, seed = 0, onReady, a
     if (!canvas) return;
     let cancelled = false;
     const urls = frames ?? [src];
-    Promise.all(urls.map(u => new Promise<HTMLImageElement>((resolve, reject) => {
+    const load = (u: string) => new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
       img.src = u;
-    }))).then(imgs => {
+    });
+    // the talk mouths are a bonus: if their sheet fails, the character still moves
+    const sheet = talk ? load(talk.sheet).catch(() => null) : Promise.resolve(null);
+    Promise.all([Promise.all(urls.map(load)), sheet]).then(([imgs, mouths]) => {
       if (cancelled) return;
       const pics = imgs.length === 1 ? imgs[0] : sameSize(imgs);
       const w = 'naturalWidth' in pics ? pics.naturalWidth : pics[0].width;
       const h = 'naturalHeight' in pics ? pics.naturalHeight : pics[0].height;
       const m = rig.pad * w * 2;
       setAspect(`${w + m} / ${h + m}`);
-      playerRef.current = startRig(canvas, pics, rig, still, seed);
+      playerRef.current = startRig(canvas, pics, rig, still, seed,
+        talk && mouths ? { sheet: mouths, box: talk.box, level: () => mouthRef.current?.() ?? 0 } : undefined);
       if (!activeRef.current) playerRef.current?.play(false);
       onReady(!!playerRef.current);
       // the browser drops the oldest drawing contexts when a page has too
@@ -79,7 +89,7 @@ export default function RigCanvas({ src, frames, rig, poke, seed = 0, onReady, a
       playerRef.current = null;
       onReady(false);
     };
-  }, [src, frames, rig, still, seed, onReady]);
+  }, [src, frames, rig, still, seed, talk, onReady]);
 
   useEffect(() => { if (poke) playerRef.current?.poke(); }, [poke]);
   useEffect(() => { activeRef.current = active; playerRef.current?.play(active); }, [active]);

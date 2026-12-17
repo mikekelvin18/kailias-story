@@ -395,6 +395,7 @@ export function say(text: string, opts: SayOptions = {}) {
 
     const parts = sentences(clean);
     const who = opts.voice ? opts.voice.toLowerCase() : null;
+    speakerNow = who ?? ((opts.pitch ?? 1) >= 1.25 ? 'friend' : 'noel');
 
     // Kailia: her own made-ahead clips (public/audio), else the device voice in a kid pitch.
     if (who === 'kailia') {
@@ -453,6 +454,46 @@ const misses: string[] = [];
 function noteMiss(sentence: string) {
   if (misses.length < 400 && !misses.includes(sentence)) misses.push(sentence);
   try { (window as unknown as { __noelMisses?: string[] }).__noelMisses = misses; } catch { /* ignore */ }
+}
+
+// ── Talking mouths ──
+// Who is saying the current line ('noel', 'kailia', a pet's name, or
+// 'friend' for a raised-pitch device voice), so only that character's
+// mouth moves (components/characters/talkMouths.ts).
+let speakerNow = 'noel';
+let mouthMap: Record<string, string> | null = null;
+let mouthAsked = false;
+/** How open each recorded line's mouth is, 20 times a second
+    (public/voice/mouth.json, made by scripts/mouth-levels.py). */
+export function loadMouths() {
+  if (mouthAsked || typeof window === 'undefined') return;
+  mouthAsked = true;
+  fetch('/voice/mouth.json', { cache: 'force-cache' })
+    .then(r => (r.ok ? r.json() : {}))
+    .then((m: Record<string, string>) => { mouthMap = m ?? {}; })
+    .catch(() => { mouthMap = {}; });
+}
+const CHATTER = [2, 4, 5, 3, 4, 2, 5, 3, 1, 4, 5, 2];
+/**
+ * How open `who`'s mouth is right now: 0 = not talking (the plain picture),
+ * 1 = closed between words, 2-5 = a little open .. wide open. Follows the loudness of the recording that is
+ * playing; a sentence read by the device voice (no recording) chatters at
+ * talking pace instead. 0 whenever someone else is talking.
+ */
+export function mouthOpen(who: string): number {
+  if (!talkingNow || pausedNow || speakerNow !== who) return 0;
+  const a = player;
+  if (a && !a.paused && !a.ended && a.src && a.src !== SILENCE) {
+    let path = '';
+    try { path = decodeURIComponent(new URL(a.src).pathname); } catch { /* ignore */ }
+    const env = mouthMap?.[path];
+    if (env !== undefined) return 1 + (Number(env[Math.floor(a.currentTime * 20)] ?? 0) || 0);
+    return CHATTER[Math.floor(performance.now() / 110) % CHATTER.length];
+  }
+  // the device voice reading a sentence with no recording
+  let deviceTalking = false;
+  try { deviceTalking = !!window.speechSynthesis?.speaking; } catch { /* ignore */ }
+  return deviceTalking ? CHATTER[Math.floor(performance.now() / 110) % CHATTER.length] : 1;
 }
 
 /** Device-voice character for a sentence with no recording. */

@@ -13,15 +13,17 @@ interface Props {
   expression?: Expression;
   className?: string;
   style?: React.CSSProperties;
+  /** the mouth moves with this character's own spoken lines */
+  talks?: boolean;
 }
 
-export default function KailiaSprite({ size = 120, expression = 'happy', className, style }: Props) {
+export default function KailiaSprite({ size = 120, expression = 'happy', className, style, talks }: Props) {
   const imagePath = CHARACTER_IMAGES.kailia[expression];
   if (imagePath) {
     return (
       <LiveCharacter character="kailia" src={imagePath} size={size}
         mood={expression === 'excited' || expression === 'celebrating' ? 'excited' : 'calm'}
-        className={className} style={style} />
+        className={className} style={style} talks={talks} />
     );
   }
 

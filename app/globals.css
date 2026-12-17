@@ -1635,3 +1635,104 @@ html[data-reduced-motion="true"] .home-bounce, html[data-reduced-motion="true"] 
   20%  { opacity: 1; }
   100% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--a))) scale(1); opacity: 0; }
 }
+
+/* ── The painted front scene + Lantern Gate (components/opening/LanternGate.tsx, Kelvin 2026-12-10) ──
+   Painting chosen by html[data-sky] (set in <head> before the first paint);
+   the fallback colours are the paintings' own, never a dark page. Positions
+   follow object-fit: cover of a 941 x 1672 picture held at 70% down. */
+.ks-scene-painting, .ks-scene-lights { --sw: 100vw; --sh: 100vh; }
+@supports (height: 100dvh) { .ks-scene-painting, .ks-scene-lights { --sh: 100dvh; } }
+.ks-scene-painting {
+  background: url('/art/backdrops/forest-path-morning.webp') 50% 70% / cover no-repeat, linear-gradient(180deg, #849574 0%, #9aa88c 40%, #86a142 70%, #728150 100%);
+}
+html[data-sky="night"] .ks-scene-painting {
+  background: url('/art/backdrops/forest-path.webp') 50% 70% / cover no-repeat, linear-gradient(180deg, #4e5a64 0%, #3d6699 40%, #809a4a 70%, #546157 100%);
+}
+.ks-scene-lights {
+  --pw: max(var(--sw), calc(var(--sh) * 941 / 1672));
+  --ph: max(calc(var(--sw) * 1672 / 941), var(--sh));
+}
+/* a small warm halo on each painted lantern: about 1.5x the lantern, breathing 0.7 to 1 */
+.ks-lantern-glow {
+  position: absolute; pointer-events: none; border-radius: 50%;
+  width: calc(var(--pw) * var(--fr) * 3); height: calc(var(--pw) * var(--fr) * 3);
+  left: calc((var(--sw) - var(--pw)) * 0.5 + var(--pw) * var(--fx));
+  top: calc((var(--sh) - var(--ph)) * 0.7 + var(--ph) * var(--fy));
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 214, 120, 0.62) 0%, rgba(255, 190, 80, 0.32) 45%, rgba(255, 170, 60, 0) 100%);
+  mix-blend-mode: screen;
+  opacity: 0.7; animation: ks-lantern-breathe 2.5s ease-in-out infinite alternate;
+}
+@keyframes ks-lantern-breathe { from { opacity: 0.7; } to { opacity: 1; } }
+.ks-scene-lights[data-boost] .ks-lantern-glow { animation: ks-lantern-boost 0.3s ease-out forwards; }
+@keyframes ks-lantern-boost { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.2); filter: brightness(1.2); } }
+/* fireflies: small golden dots, low opacity, slow drift with a gentle bob */
+.ks-firefly {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #FFF4C2 0%, #F4AE3F 55%, rgba(244, 174, 63, 0) 100%);
+  box-shadow: 0 0 10px 4px rgba(244, 174, 63, 0.28);
+  opacity: 0.5; animation: ks-firefly-drift 5s ease-in-out infinite alternate;
+}
+@keyframes ks-firefly-drift {
+  0% { transform: translate(0, 0); opacity: 0.35; }
+  25% { transform: translate(10px, -8px); }
+  50% { transform: translate(22px, 2px); opacity: 0.55; }
+  75% { transform: translate(32px, -9px); }
+  100% { transform: translate(44px, -2px); opacity: 0.4; }
+}
+/* Kailia and Noel: fade in 0 to 1 over 600 ms with a warm light behind that
+   settles to a faint rim; a gentle 4 px idle bob */
+.ks-cast-glow { isolation: isolate; animation: ks-cast-in 0.6s ease-out both; }
+.ks-cast-glow::before {
+  content: ''; position: absolute; left: 50%; top: 52%; width: 120%; height: 100%; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none; z-index: -1;
+  background: radial-gradient(closest-side, rgba(255, 214, 130, 0.55), rgba(255, 200, 110, 0));
+  animation: ks-cast-halo 1.6s ease-out both; animation-delay: inherit;
+}
+@keyframes ks-cast-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ks-cast-halo { 0% { opacity: 0; } 38% { opacity: 1; } 100% { opacity: 0.32; } }
+.ks-cast-bob { animation: ks-cast-bob 2.5s ease-in-out infinite; }
+@keyframes ks-cast-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+/* the one action: gently breathes 1.0 to 1.03 with a soft golden glow */
+.ks-gate-button { animation: ks-gate-pulse 1.8s ease-in-out infinite; }
+@keyframes ks-gate-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 6px 0 var(--ks-ink), 0 0 14px 2px rgba(244, 174, 63, 0.35); }
+  50% { transform: scale(1.03); box-shadow: 0 6px 0 var(--ks-ink), 0 0 30px 8px rgba(244, 174, 63, 0.6); }
+}
+.ks-gate-footer { color: var(--ks-ink); background: rgba(255, 247, 230, 0.92); border: 2px solid var(--ks-ink); border-radius: var(--ks-leaf-sm); box-shadow: 0 3px 0 var(--ks-ink); }
+/* on the tap the gate's words and button fade while the lanterns brighten;
+   the painting and characters underneath are the front page's own */
+.ks-gate { transition: opacity 0.4s ease-out 0.16s; }
+.ks-gate[data-closing] { opacity: 0; pointer-events: none; }
+html[data-tap-seen] [data-lantern-gate] { display: none; }
+/* the front page's tagline card slides up from below once the gate opens */
+.ks-card-wait { opacity: 0; transform: translateY(48px); }
+.ks-card-in { animation: ks-card-up 0.4s ease-out both; }
+@keyframes ks-card-up { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ks-lantern-glow, .ks-firefly, .ks-cast-bob, .ks-gate-button, .ks-card-in { animation: none !important; }
+  .ks-lantern-glow { opacity: 0.85; } .ks-firefly { opacity: 0.45; }
+}
+html[data-reduced-motion="true"] :is(.ks-lantern-glow, .ks-firefly, .ks-cast-bob, .ks-gate-button, .ks-card-in) { animation: none !important; }
+/* by day the lanterns are unlit in the painting: a warm golden light of their own */
+html:not([data-sky="night"]) .ks-lantern-glow { mix-blend-mode: normal; background: radial-gradient(closest-side, rgba(255, 206, 102, 0.62) 0%, rgba(255, 186, 72, 0.3) 48%, rgba(255, 170, 60, 0) 100%); }
+/* a short sideways phone: a smaller name up top, so Noel's "Tap to say hi!" never sits on it */
+@media (max-height: 599px) {
+  .ks-front-title-wrap { padding-top: 10px !important; }
+  .ks-front-title { font-size: clamp(30px, 6vw, 46px) !important; }
+}
+/* the Lantern Gate's Kailia and Noel: drawn at 2x, placed before the app is live */
+.ks-gate-cast { position: absolute; left: 50%; top: var(--cast-feet, 75%); z-index: 5; pointer-events: none;
+  transform: translate(-50%, -100%) scale(calc(var(--cast-scale, 1) / 2)); transform-origin: 50% 100%; }
+.ks-cast-bob-2x { animation: ks-cast-bob-2x 2.5s ease-in-out infinite; }
+@keyframes ks-cast-bob-2x { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ks-cast-bob-2x { animation: none !important; } }
+html[data-reduced-motion="true"] .ks-cast-bob-2x { animation: none !important; }
+.ks-gate-btnrow { bottom: calc(76px + env(safe-area-inset-bottom)); }
+.ks-gate-button { min-height: 70px; }
+.ks-gate-footrow { bottom: calc(14px + env(safe-area-inset-bottom)); }
+@media (max-height: 599px) {
+  .ks-gate-btnrow { bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .ks-gate-button { min-height: 62px; }
+  .ks-gate-footrow { bottom: calc(6px + env(safe-area-inset-bottom)); }
+}

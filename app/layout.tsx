@@ -9,6 +9,7 @@ import BigKidLook from '@/components/BigKidLook';
 import SoundStart from '@/components/SoundStart';
 import GameMusic from '@/components/GameMusic';
 import TapToStart from '@/components/TapToStart';
+import { SCENE_BOOT_SCRIPT } from '@/lib/frontScene';
 import ImageRetry from '@/components/ImageRetry';
 import PressFeedback from '@/components/PressFeedback';
 
@@ -43,7 +44,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${baloo.variable} ${grandstander.variable} ${andika.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`h-full ${baloo.variable} ${grandstander.variable} ${andika.variable}`}>
+      <head>
+        {/* day/night painting chosen before the first paint (no dark first frame) */}
+        <script dangerouslySetInnerHTML={{ __html: SCENE_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider />
         <ImageRetry />

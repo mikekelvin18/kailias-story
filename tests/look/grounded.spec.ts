@@ -28,21 +28,24 @@ for (const sky of ['night', 'day'] as const) {
       await page.waitForTimeout(800);
 
       const m = await page.evaluate(() => {
-        const img = document.querySelector('main img') as HTMLImageElement;
+        // the painting is the page's CSS background (941 x 1672, held 70% down, cover)
+        const img = document.querySelector('main .ks-scene-painting') as HTMLElement;
         const r = img.getBoundingClientRect();
-        const posY = parseFloat(getComputedStyle(img).objectPosition.split(' ')[1]) / 100;
-        const scale = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight);
-        const drawn = img.naturalHeight * scale;
+        const cs = getComputedStyle(img);
+        const posY = parseFloat(cs.backgroundPositionY.split(',')[0]) / 100;
+        const scale = Math.max(r.width / 941, r.height / 1672);
+        const drawn = 1672 * scale;
         const top = r.top + (r.height - drawn) * posY; // where the picture's top row is on screen
         const row = document.querySelector('[data-cast-row]')!.getBoundingClientRect();
         const kids = [...document.querySelectorAll('[data-cast-row] > :not([aria-hidden])')].map(n => n.getBoundingClientRect());
-        const title = document.querySelector('h1')!.getBoundingClientRect();
+        const title = document.querySelector('main h1')!.getBoundingClientRect();
         const bubble = document.querySelector('[data-cast-row]')!.parentElement!.querySelector('button')!.getBoundingClientRect();
-        return { top, drawn, feet: Math.max(...kids.map(k => k.bottom), row.bottom), src: img.currentSrc, titleBottom: title.bottom, bubbleTop: bubble.top, vh: innerHeight };
+        return { top, drawn, feet: Math.max(...kids.map(k => k.bottom), row.bottom), src: cs.backgroundImage, titleBottom: title.bottom, bubbleTop: bubble.top, vh: innerHeight };
       });
       const grassTop = m.top + GROUND_BAND.top * m.drawn;
       const grassBottom = m.top + GROUND_BAND.bottom * m.drawn;
       expect(m.src, 'night and day use their own painting').toContain(sky === 'night' ? 'forest-path.webp' : 'forest-path-morning.webp');
+      expect(m.src.split(',')[0]).not.toContain(sky === 'night' ? 'morning' : 'forest-path.webp');
       expect(m.feet, `feet at ${Math.round(m.feet)}px, grass from ${Math.round(grassTop)} to ${Math.round(grassBottom)}px`).toBeGreaterThanOrEqual(grassTop);
       expect(m.feet).toBeLessThanOrEqual(Math.min(grassBottom, m.vh));
       expect(m.bubbleTop, 'the "say hi" bubble must not cover the title').toBeGreaterThanOrEqual(m.titleBottom - 2);

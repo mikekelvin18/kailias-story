@@ -96,7 +96,17 @@ export interface RigPlayer {
  * nothing sways or bends, but the eyes still blink now and then: a frame is
  * drawn only while a blink is happening (round 16: characters looked frozen).
  */
-export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement | HTMLCanvasElement | (HTMLImageElement | HTMLCanvasElement)[], rig: PetRig, still: boolean, seed = 0): RigPlayer | null {
+/** Talking mouths painted over the picture (components/characters/talkMouths.ts). */
+export interface RigTalk {
+  /** mouths 1-5 stacked top to bottom */
+  sheet: HTMLImageElement;
+  /** where the mouth sits, in picture pixels: x0, y0, x1, y1 */
+  box: [number, number, number, number];
+  /** 0 = the picture as it is, 1 = closed between words, 2-5 = a little .. wide open; asked every frame */
+  level: () => number;
+}
+
+export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement | HTMLCanvasElement | (HTMLImageElement | HTMLCanvasElement)[], rig: PetRig, still: boolean, seed = 0, talk?: RigTalk): RigPlayer | null {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
   if (!gl) return null;
 
@@ -181,6 +191,38 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     return tex;
   });
   const fps = rig.fps ?? 10;
+  // talking: the picture with each open mouth painted in, made the first
+  // time the character talks (most characters on a page never do). The
+  // mouth is part of the picture, so it bends and turns with the head.
+  const talkTex: (WebGLTexture | null)[] = [];
+  const talkTexture = (level: number) => {
+    if (!talk || frames.length !== 1) return null;
+    if (talkTex[level] === undefined) {
+      const [x0, y0, x1, y1] = talk.box;
+      const w = x1 - x0, h = y1 - y0;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      if (!g || !talk.sheet.naturalWidth) { talkTex[level] = null; return null; }
+      g.drawImage(img, 0, 0);
+      g.clearRect(x0, y0, w, h);
+      g.drawImage(talk.sheet, 0, (level - 1) * h, w, h, x0, y0, w, h);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      talkTex[level] = tex;
+    }
+    return talkTex[level];
+  };
+  const mouthLevel = () => {
+    if (!talk) return 0;
+    const l = Math.round(talk.level());
+    return l >= 1 && l <= 5 ? l : 0;
+  };
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -214,8 +256,11 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     return 0;
   };
 
+  let drawnMouth = 0;
   const draw = (t: number) => {
     resize();
+    const mouth = mouthLevel();
+    drawnMouth = mouth;
     const blink = blinkAmount(t);
     const sincePoke = t - pokeAt;
     const excite = still ? 0 : Math.max(0, 1 - sincePoke / POKE_SECONDS);
@@ -249,7 +294,8 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     const f = Math.floor(t * fps);
-    gl.bindTexture(gl.TEXTURE_2D, textures[still ? (rig.once ? textures.length - 1 : 0) : rig.once ? Math.min(f, textures.length - 1) : f % textures.length]);
+    const open = mouth ? talkTexture(mouth) : null;
+    gl.bindTexture(gl.TEXTURE_2D, open ?? textures[still ? (rig.once ? textures.length - 1 : 0) : rig.once ? Math.min(f, textures.length - 1) : f % textures.length]);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
   };
@@ -263,7 +309,8 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     else {
       // still: redraw only while the eyelids move (cheap when nothing does)
       const b = rig.eyes.length && !rig.once ? blinkAmount(t) : 0;
-      if (b > 0 || lastBlink > 0) draw(t);
+      // the mouth still talks with Reduce motion on (it is the voice, not motion)
+      if (b > 0 || lastBlink > 0 || mouthLevel() !== drawnMouth) draw(t);
       lastBlink = b;
     }
     raf = requestAnimationFrame(loop);
@@ -288,6 +335,7 @@ export function startRig(canvas: HTMLCanvasElement, pictures: HTMLImageElement |
     destroy() {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      talkTex.forEach(tx => { if (tx) gl.deleteTexture(tx); });
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };

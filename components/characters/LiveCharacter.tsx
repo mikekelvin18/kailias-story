@@ -20,11 +20,13 @@
 // Math.random, so server and browser agree). "Reduce motion" turns it
 // all off via globals.css.
 
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import RigCanvas from './RigCanvas';
 import { rigFor } from './rigs';
 import { useHiddenUnderOverlay } from './overlayPictures';
+import { talkMouthFor } from './talkMouths';
+import { loadMouths, mouthOpen, onTalking } from '@/lib/voice';
 
 // Eye positions measured on portrait-front.png (pixels of the source art).
 // The overlay SVG uses the same pixel grid, so these line up exactly.
@@ -48,9 +50,11 @@ interface Props {
   mood: 'calm' | 'excited';
   className?: string;
   style?: React.CSSProperties;
+  /** the mouth moves with this character's own spoken lines (talkMouths.ts) */
+  talks?: boolean;
 }
 
-export default function LiveCharacter({ character, src, size, mood, className, style }: Props) {
+export default function LiveCharacter({ character, src, size, mood, className, style, talks = false }: Props) {
   const rig = RIGS[character];
   const id = useId();
   const [poked, setPoked] = useState(0);
@@ -59,6 +63,38 @@ export default function LiveCharacter({ character, src, size, mood, className, s
   const underOverlay = useHiddenUnderOverlay();
   const onRigReady = useCallback((r: boolean) => setRigReady(r), []);
   const meshRig = rigFor(src);
+  const talk = talks ? talkMouthFor(character, src) : null;
+  const mouth = useCallback(() => mouthOpen(character), [character]);
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const mouthRef = useRef<HTMLSpanElement>(null);
+  // while anyone talks, follow this character's mouth: the moving (rig)
+  // version reads it itself every frame; here it is written on the page
+  // (data-mouth, for the robot checks) and onto the still picture's mouth
+  useEffect(() => {
+    if (!talk) return;
+    loadMouths();
+    let raf = 0;
+    let shown = -1;
+    const tick = () => {
+      const l = mouth();
+      if (l !== shown) {
+        shown = l;
+        rootRef.current?.setAttribute('data-mouth', String(l));
+        const el = mouthRef.current;
+        if (el) {
+          el.style.visibility = l ? 'visible' : 'hidden';
+          el.style.backgroundPosition = `0 ${((Math.max(1, l) - 1) / 4) * 100}%`;
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const off = onTalking(on => {
+      cancelAnimationFrame(raf);
+      if (on) raf = requestAnimationFrame(tick);
+      else { shown = -1; tick(); cancelAnimationFrame(raf); }
+    });
+    return () => { off(); cancelAnimationFrame(raf); };
+  }, [talk, mouth]);
   // stable per-instance offsets so a row of characters never moves in sync
   const seed = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
   const blinkDelay = `${(seed % 37) / 10}s`;
@@ -79,7 +115,9 @@ export default function LiveCharacter({ character, src, size, mood, className, s
 
   return (
     <span
+      ref={rootRef}
       className={className}
+      data-talks={talk ? character : undefined}
       style={{ display: 'inline-block', position: 'relative', width: size, height: size * rig.aspect, cursor: 'pointer', ...style }}
       onClick={() => { setPoked(p => p + 1); setTaps(t => t + 1); }}
     >
@@ -100,13 +138,23 @@ export default function LiveCharacter({ character, src, size, mood, className, s
           loading="eager" draggable={false} className="live-art" style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: rigReady ? 0 : 1 }} />}
         {meshRig && (
           <span aria-hidden="true" style={{ position: 'absolute', left: (size - artW) / 2, top: (boxH - artH) / 2, width: artW, height: artH, pointerEvents: 'none' }}>
-            <RigCanvas src={src} rig={meshRig} poke={taps} seed={seed} onReady={onRigReady} />
+            <RigCanvas src={src} rig={meshRig} poke={taps} seed={seed} talk={talk} mouth={mouth} onReady={onRigReady} />
           </span>
         )}
         {!rigReady && <>
         {/* light and shade, clipped to the character's outline */}
         <span aria-hidden="true" className="live-shade" style={mask} />
         <span aria-hidden="true" className="live-light" style={mask} />
+        {/* the talking mouth on the plain picture (no WebGL): one sheet of
+            mouths as a background, never an <img> whose file changes */}
+        {talk && (
+          <span ref={mouthRef} aria-hidden="true" style={{
+            position: 'absolute', pointerEvents: 'none', visibility: 'hidden',
+            left: (size - artW) / 2 + talk.box[0] / rig.w * artW, top: (boxH - artH) / 2 + talk.box[1] / rig.h * artH,
+            width: (talk.box[2] - talk.box[0]) / rig.w * artW, height: (talk.box[3] - talk.box[1]) / rig.h * artH,
+            backgroundImage: `url(${talk.sheet})`, backgroundSize: '100% 500%', backgroundRepeat: 'no-repeat',
+          }} />
+        )}
         <svg viewBox={`0 0 ${rig.w} ${rig.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true"
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
           {rig.eyes.map(([cx, cy]) => (
