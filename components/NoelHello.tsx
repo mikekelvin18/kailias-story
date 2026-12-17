@@ -15,6 +15,14 @@ import { loadA11y, updateA11yPrefs } from '@/lib/accessibility';
 
 // Recorded in Noel's voice (scripts/voice-lines.mjs picks these up).
 export const HELLO = "Hi, friend! I'm Noel. Kailia and I are going on a big adventure. Will you come with us?";
+// Kailia says hi first, in her own recorded voice (public/audio/kailia), so
+// both of them talk and both mouths move (Kelvin 2026-12-17).
+export const KAILIA_HELLO = "Hi! I'm Kailia.";
+
+/** Kailia says hi, then Noel. Call from inside a tap (phones need one for sound). */
+export function sayHello() {
+  say(KAILIA_HELLO, { voice: 'kailia', onDone: () => say(HELLO) });
+}
 
 export default function NoelHello({ scale = 1 }: { scale?: number } = {}) {
   const [talking, setTalking] = useState(false);
@@ -34,7 +42,7 @@ export default function NoelHello({ scale = 1 }: { scale?: number } = {}) {
     if (a.reducedSound || !(Number(a.volume) > 0)) {
       updateA11yPrefs({ reducedSound: false, volume: Number(a.volume) > 0 ? a.volume : 0.8, musicOn: true });
     }
-    say(HELLO);
+    sayHello();
   };
 
   return (
@@ -63,8 +71,8 @@ export default function NoelHello({ scale = 1 }: { scale?: number } = {}) {
         <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 pointer-events-none"
           style={{ bottom: -Math.round(6 * scale), width: '96%', height: Math.round(18 * scale), borderRadius: '50%',
             background: 'radial-gradient(closest-side, rgba(10,20,10,0.42), rgba(10,20,10,0))' }} />
-        <KailiaSprite size={Math.round(104 * scale)} expression="happy" />
-        <PandaSprite size={Math.round(114 * scale)} expression="happy" />
+        <KailiaSprite size={Math.round(104 * scale)} expression="happy" talks />
+        <PandaSprite size={Math.round(114 * scale)} expression="happy" talks />
       </div>
     </div>
   );

@@ -17,8 +17,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import PandaSprite from '@/components/characters/PandaSprite';
-import { say } from '@/lib/voice';
-import { HELLO } from '@/components/NoelHello';
+import { sayHello } from '@/components/NoelHello';
 import LanternGate from '@/components/opening/LanternGate';
 
 const SOUND_PAGES = ['/', '/story', '/play', '/try'];
@@ -81,8 +80,8 @@ export default function TapToStart() {
     if (closing) return;
     markStarted();
     setClosing(true);
-    // On the front page, Noel says hi right away (this tap lets him talk).
-    if (path === '/') say(HELLO);
+    // On the front page, Kailia and Noel say hi right away (this tap lets them talk).
+    if (path === '/') sayHello();
     setTimeout(() => setGone(true), path === '/' ? 560 : 380);
   };
 

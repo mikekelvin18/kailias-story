@@ -56,10 +56,10 @@ export function GateCast({ scale }: { scale: number }) {
         style={{ bottom: -Math.round(6 * scale), width: '96%', height: Math.round(18 * scale), borderRadius: '50%',
           background: 'radial-gradient(closest-side, rgba(10,20,10,0.42), rgba(10,20,10,0))' }} />
       <div className="ks-cast-glow relative">
-        <KailiaSprite size={Math.round(104 * scale)} expression="happy" />
+        <KailiaSprite size={Math.round(104 * scale)} expression="happy" talks />
       </div>
       <div className="ks-cast-glow relative">
-        <PandaSprite size={Math.round(114 * scale)} expression="happy" />
+        <PandaSprite size={Math.round(114 * scale)} expression="happy" talks />
       </div>
     </div>
   );
